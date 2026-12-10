@@ -3,6 +3,15 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>1.8</title>
+            <pubDate>Thu, 10 Dec 2026 08:54:59 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>52</sparkle:version>
+            <sparkle:shortVersionString>1.8</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.8/Better-Battery.zip" length="3410934" type="application/octet-stream" sparkle:edSignature="Foi6uLuQtmIPP2Y/pdGQOwBqMRJrSOa156V0rBGCiq+ctxGEAn7M7NnWycwrlVD1VYW9F4ZrEEtNVxzcNpM0CQ=="/>
+        </item>
+        <item>
             <title>1.7.3</title>
             <pubDate>Tue, 20 Oct 2026 13:00:56 -0500</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -19,15 +28,6 @@
             <sparkle:shortVersionString>1.7.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.7.2/Better-Battery.zip" length="3134505" type="application/octet-stream" sparkle:edSignature="GM9Hvp7cbf9K2DsEyiHLrD1hnqp7eUTtnx6JSSpn279+5c7+W7vShl/1ZaBufjdFW2QT0zZ7BECWNIrusnmmBQ=="/>
-        </item>
-        <item>
-            <title>1.7.1</title>
-            <pubDate>Fri, 09 Oct 2026 16:12:35 -0500</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>49</sparkle:version>
-            <sparkle:shortVersionString>1.7.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.7.1/Better-Battery.zip" length="2983669" type="application/octet-stream" sparkle:edSignature="ptbzaWS5Vc7sHh1Ea0Xd7rIGR9Q7xCqUpHLauU2e9NaYwfokQxxNsYjpNCzUNGkSVtCZ/ynm29JN/y1E9DzCDQ=="/>
         </item>
     </channel>
 </rss>
