@@ -3,6 +3,15 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>1.8.1</title>
+            <pubDate>Thu, 10 Dec 2026 11:42:45 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>53</sparkle:version>
+            <sparkle:shortVersionString>1.8.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.8.1/Better-Battery.zip" length="3460034" type="application/octet-stream" sparkle:edSignature="1eE9QRCfXUqdAFW6hzoMKEbkGIzIOiKs/qfecRwSVLuzMUS15P/tl42LHZD0JZ1pYOciZNTdvyCDCG04ZpycDQ=="/>
+        </item>
+        <item>
             <title>1.8</title>
             <pubDate>Thu, 10 Dec 2026 08:54:59 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -19,15 +28,6 @@
             <sparkle:shortVersionString>1.7.3</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.7.3/Better-Battery.zip" length="3142798" type="application/octet-stream" sparkle:edSignature="9U0wRRyC9mYxdmBsax22noMOcf4MxA0oxTTRjRSW5/0ORDXGtA1qBCOF+AruovIRwWWLkNe4UAvWx8BfimRSBA=="/>
-        </item>
-        <item>
-            <title>1.7.2</title>
-            <pubDate>Tue, 20 Oct 2026 12:29:14 -0500</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>50</sparkle:version>
-            <sparkle:shortVersionString>1.7.2</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.7.2/Better-Battery.zip" length="3134505" type="application/octet-stream" sparkle:edSignature="GM9Hvp7cbf9K2DsEyiHLrD1hnqp7eUTtnx6JSSpn279+5c7+W7vShl/1ZaBufjdFW2QT0zZ7BECWNIrusnmmBQ=="/>
         </item>
     </channel>
 </rss>
