@@ -585,7 +585,7 @@ enum SettingsVisuals {
         func battery(_ value: Int) -> NSView {
             let image = NSImageView(image: BatteryIconRenderer.image(percentage: value, isConnectedToPower: charging, chargingIconStyle: .percentageFill, batteryDesign: .modern))
             image.contentTintColor = charging ? .systemGreen : .systemOrange
-            let number = label("\(value)%", size: 18, weight: .medium)
+            let number = label(L10n.percentage(value), size: 18, weight: .medium)
             number.font = .monospacedDigitSystemFont(ofSize: 18, weight: .medium)
             let row = NSStackView(views: [image, number])
             row.spacing = 6

@@ -71,9 +71,16 @@ swift test --disable-sandbox
 ```
 
 Local app builds and release packaging also run `bash script/test_localizations.sh`
-before replacing the app or release. This checks translations and formatting, then
-exercises the suggested configurations and manual controls in each of the
-ten supported languages. It does not change the Mac’s language settings.
+before replacing the app or release. This checks key uniqueness, paragraph breaks,
+safe formatted arguments, localized percentages and dates, then
+runs the full test suite, including suggested configurations and manual controls,
+in each of the 19 supported languages. It does not change the Mac’s language
+settings.
+
+The interface supports English, German, Spanish, French, Italian, Brazilian
+Portuguese, Japanese, Korean, Simplified and Traditional Chinese, Russian, Dutch,
+Polish, Turkish, Ukrainian, Indonesian, Vietnamese, Hindi, and Thai.
+Regional language preferences select the corresponding bundled translation.
 
 Maintainers can create signed and notarized ZIP and DMG releases with:
 
@@ -85,7 +92,7 @@ After uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 for that version with:
 
 ```sh
-./script/generate_appcast.sh 1.8
+./script/generate_appcast.sh 1.8.1
 ```
 
 ## Privacy

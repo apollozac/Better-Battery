@@ -43,7 +43,7 @@
 "Start the 5% preview first. Dismissed previews are not brought back." = "Start the 5% preview first. Dismissed previews are not brought back.";
 "%d%% Battery Remaining — Preview" = "%d%% Battery Remaining — Preview";
 "Simulated battery level. Your actual battery level and alerts are unchanged." = "Simulated battery level. Your actual battery level and alerts are unchanged.";
-"%d%% preview sent. Choose Alerts/Persistent in macOS notification settings to keep it onscreen." = "%d%% preview sent. Choose Alerts/Persistent in macOS notification settings to keep it onscreen.";
+"%d%% preview sent. Choose Alerts/Persistent in macOS notification settings to keep it onscreen." = "%d%% preview sent. Choose Persistent in macOS notification settings to keep it onscreen.";
 "Could not send preview: %@" = "Could not send preview: %@";
 "Connect your Mac to power. This warning updates as your battery level changes." = "Connect your Mac to power. This warning updates as your battery level changes.";
 "Reading Battery…" = "Reading Battery…";
@@ -62,7 +62,7 @@
 "Check Battery" = "Check Battery";
 "Replace Soon" = "Replace Soon";
 "Replace Now" = "Replace Now";
-"5% → 4% → 3% → 2% → 1%\nOne warning updates as the battery drops. Dismiss it to stop quiet updates, or plug in to clear it. Sound plays only at selected levels; 1% has its own tone.\n\nFor an onscreen alert that stays until dismissed, choose Alerts/Persistent in macOS notification settings. This applies to all Better Battery notifications. Sound and banners follow your notification and Focus settings." = "5% → 4% → 3% → 2% → 1%\nOne warning updates as the battery drops. Dismiss it to stop quiet updates, or plug in to clear it. Sound plays only at selected levels; 1% has its own tone.\n\nFor an onscreen alert that stays until dismissed, choose Alerts/Persistent in macOS notification settings. This applies to all Better Battery notifications. Sound and banners follow your notification and Focus settings.";
+"5% → 4% → 3% → 2% → 1%\nOne warning updates as the battery drops. Dismiss it to stop quiet updates, or plug in to clear it. Sound plays only at selected levels; 1% has its own tone.\n\nFor an onscreen alert that stays until dismissed, choose Alerts/Persistent in macOS notification settings. This applies to all Better Battery notifications. Sound and banners follow your notification and Focus settings." = "5% → 4% → 3% → 2% → 1%\nOne warning updates as the battery drops. Dismiss it to stop quiet updates, or plug in to clear it. Sound plays only at selected levels; 1% has its own tone.\n\nFor an onscreen alert that stays until dismissed, choose Persistent in macOS notification settings. This applies to all Better Battery notifications. Sound and banners follow your notification and Focus settings.";
 "About Low Battery Alerts…" = "About Low Battery Alerts…";
 "Approval is required in System Settings." = "Approval is required in System Settings.";
 "Automatically open Better Battery when you log in." = "Automatically open Better Battery when you log in.";

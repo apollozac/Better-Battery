@@ -42,7 +42,7 @@
 "Start the 5% preview first. Dismissed previews are not brought back." = "Inicie primeiro a prévia de 5%. Prévias dispensadas não reaparecem.";
 "%d%% Battery Remaining — Preview" = "Bateria restante: %d%% — Prévia";
 "Simulated battery level. Your actual battery level and alerts are unchanged." = "Nível de bateria simulado. O nível real da bateria e seus alertas não mudam.";
-"%d%% preview sent. Choose Alerts/Persistent in macOS notification settings to keep it onscreen." = "Prévia de %d%% enviada. Escolha Alertas/Persistente nos ajustes de notificações do macOS para mantê-la na tela.";
+"%d%% preview sent. Choose Alerts/Persistent in macOS notification settings to keep it onscreen." = "Prévia de %d%% enviada. Escolha “Persistente” nos ajustes de notificações do macOS para mantê-la na tela.";
 "Could not send preview: %@" = "Não foi possível enviar a prévia: %@";
 "Connect your Mac to power. This warning updates as your battery level changes." = "Conecte seu Mac à energia. Este aviso é atualizado conforme o nível da bateria muda.";
 "Reading Battery…" = "Lendo a bateria…";
@@ -61,7 +61,7 @@
 "Check Battery" = "Verificar bateria";
 "Replace Soon" = "Substituir em breve";
 "Replace Now" = "Substituir agora";
-"5% → 4% → 3% → 2% → 1%\nOne warning updates as the battery drops. Dismiss it to stop quiet updates, or plug in to clear it. Sound plays only at selected levels; 1% has its own tone.\n\nFor an onscreen alert that stays until dismissed, choose Alerts/Persistent in macOS notification settings. This applies to all Better Battery notifications. Sound and banners follow your notification and Focus settings." = "5% → 4% → 3% → 2% → 1%\nUm único aviso é atualizado conforme a bateria diminui. Dispense-o para interromper as atualizações silenciosas ou conecte o Mac à energia para removê-lo. O som toca apenas nos níveis selecionados; 1% tem um som próprio.\n\nPara manter o alerta na tela até dispensá-lo, escolha Alertas/Persistente nos ajustes de notificações do macOS. Isso se aplica a todas as notificações do Better Battery. Sons e banners seguem seus ajustes de notificações e Foco.";
+"5% → 4% → 3% → 2% → 1%\nOne warning updates as the battery drops. Dismiss it to stop quiet updates, or plug in to clear it. Sound plays only at selected levels; 1% has its own tone.\n\nFor an onscreen alert that stays until dismissed, choose Alerts/Persistent in macOS notification settings. This applies to all Better Battery notifications. Sound and banners follow your notification and Focus settings." = "5% → 4% → 3% → 2% → 1%\nUm único aviso é atualizado conforme a bateria diminui. Dispense-o para interromper as atualizações silenciosas ou conecte o Mac à energia para removê-lo. O som toca apenas nos níveis selecionados; 1% tem um som próprio.\n\nPara manter o alerta na tela até dispensá-lo, escolha “Persistente” nos ajustes de notificações do macOS. Isso se aplica a todas as notificações do Better Battery. Sons e banners seguem seus ajustes de notificações e Foco.";
 "About Low Battery Alerts…" = "Sobre os alertas de bateria…";
 "Approval is required in System Settings." = "É necessária uma autorização nos Ajustes do Sistema.";
 "Automatically open Better Battery when you log in." = "Abrir o Better Battery automaticamente ao iniciar sessão.";
@@ -169,7 +169,7 @@
 "Suggestions" = "Sugestões";
 "Manual" = "Manual";
 "Current: %@" = "Atual: %@";
-"Digit weight" = "Peso dos dígitos";
+"Digit weight" = "Espessura dos dígitos";
 "Regular" = "Normal";
 "Medium" = "Médio";
 "Semibold" = "Seminegrito";
@@ -177,7 +177,7 @@
 "High-contrast fill" = "Preenchimento de alto contraste";
 "Follow macOS" = "Seguir o macOS";
 "On" = "Ativado";
-"Follow Increase Contrast or Differentiate Without Color in macOS." = "Segue os ajustes do macOS para aumentar o contraste ou diferenciar sem cor.";
+"Follow Increase Contrast or Differentiate Without Color in macOS." = "Segue os ajustes “Aumentar Contraste” ou “Diferenciar Sem Cor” do macOS.";
 "Actual size" = "Tamanho real";
 "Light" = "Claro";
 "Dark" = "Escuro";

@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.8.1
+
+- Adds Traditional Chinese, Dutch, Polish, Turkish, Ukrainian, Indonesian,
+  Vietnamese, Hindi, and Thai, bringing the interface to 19 languages.
+- Refines translations for charging and draining alerts, battery appearance,
+  and macOS settings.
+- Uses localized percentage placement and spacing throughout the indicator
+  and settings, while preserving steady-width alignment.
+- Localizes battery-health dates and numbers while retaining regional
+  preferences.
+- Expands localization checks for formatting, paragraph breaks, and settings
+  layouts. No additional battery polling or background work.
+
 ## 1.7.3
 
 - Fixes notification sounds falling back to the macOS default tone.

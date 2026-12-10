@@ -35,7 +35,7 @@ final class BatteryHealthPane {
         let cycleRow = SettingsVisuals.row("Cycle Count", control: cycles)
         var cycleViews = [cycleRow]
         if let cycleLimit {
-            let limit = NSTextField(labelWithString: cycleLimit.formatted())
+            let limit = NSTextField(labelWithString: cycleLimit.formatted(.number.locale(L10n.formattingLocale)))
             limit.font = .monospacedDigitSystemFont(ofSize: 15, weight: .medium)
             limit.identifier = .init("health.cycleLimit")
             cycleViews.append(SettingsVisuals.row("Design cycle limit for this model", control: limit))
@@ -78,21 +78,23 @@ final class BatteryHealthPane {
     func update(snapshot: BatteryHealthSnapshot?, lastChecked: Date?, journal: BatteryHealthJournal, loading: Bool) {
         dial.update(snapshot?.maximumCapacity)
         condition.stringValue = snapshot?.condition.map { L10n.tr($0) } ?? L10n.tr(loading ? "Loading…" : "Unavailable")
-        cycles.stringValue = snapshot?.cycleCount?.formatted() ?? "—"
-        checked.stringValue = lastChecked.map { L10n.tr("Last checked: %@", $0.formatted(date: .abbreviated, time: .shortened)) }
+        cycles.stringValue = snapshot?.cycleCount?.formatted(.number.locale(L10n.formattingLocale)) ?? "—"
+        checked.stringValue = lastChecked.map {
+            L10n.tr("Last checked: %@", $0.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(L10n.formattingLocale)))
+        }
             ?? L10n.tr("Not checked yet")
 
         guard let (first, latest) = journal.comparison else {
             journalCard.isHidden = true
             return
         }
-        journalDate.stringValue = L10n.tr("Since %@", first.date.formatted(date: .abbreviated, time: .omitted))
+        journalDate.stringValue = L10n.tr("Since %@", first.date.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(L10n.formattingLocale)))
         var hasComparison = false
         for (index, values) in [(first.maximumCapacity, latest.maximumCapacity), (first.cycleCount, latest.cycleCount)].enumerated() {
             let row = journalStack.arrangedSubviews[index]
             if let old = values.0, let new = values.1 {
                 let label = index == 0 ? deltaCapacity : deltaCycles
-                label.stringValue = (new - old).formatted(.number.sign(strategy: .always(includingZero: false)))
+                label.stringValue = (new - old).formatted(.number.sign(strategy: .always(includingZero: false)).locale(L10n.formattingLocale))
                 row.isHidden = false
                 hasComparison = true
             } else {
@@ -128,7 +130,7 @@ final class CapacityDial: NSView {
 
     func update(_ reading: Int?) {
         capacity = reading.flatMap { (0...100).contains($0) ? $0 : nil }
-        value.stringValue = capacity.map { (Double($0) / 100).formatted(.percent) } ?? "—"
+        value.stringValue = capacity.map { L10n.percentage($0) } ?? "—"
         setAccessibilityValue(capacity == nil ? L10n.tr("Unavailable") : value.stringValue)
         needsDisplay = true
     }

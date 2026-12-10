@@ -26,21 +26,24 @@ fi
 
 checks=(
     LocalizationTests/testActiveConfigurationStringsMatchRequestedCatalog
+    LocalizationTests/testCatalogsHaveUniqueKeysAndPreserveParagraphsWithoutInvalidCharacters
+    LocalizationTests/testEveryParameterizedTranslationFormatsEveryArgument
+    LocalizationTests/testPercentageFormattingRespectsLanguageConvention
+    LocalizationTests/testFormattingLocaleUsesAppLanguageAndRetainsRegionalPreferences
+    BatteryDigitLegibilityTests/testLocalizedPercentPlacementKeepsSteadyWidthAndBatteryAnchor
+    SettingsVisualTests/testNotificationPercentagesFollowLocalizedPlacement
+    SettingsVisualTests/testAllPanesLayOutAndRender
     SettingsVisualTests/testPresetSamplesAreFixedAndComparisonColumnsAlignWithoutClipping
     SettingsVisualTests/testCompactLiveHeaderAndAllPresetsFitTheInitialViewportWithoutOverlap
     SettingsVisualTests/testConfigurationRoutesPreserveAppearance
     SettingsVisualTests/testManualGroupsHaveDistinctSurfacesAndReadableControls
     SettingsVisualTests/testLegibilityAidsSurvivePresetChangesAndActualSizeFits
 )
-selectors=""
-for test in "${checks[@]}"; do
-    selectors="${selectors:+$selectors,}BatteryBarTests.$test"
-done
 # Enumerate actual catalog folders; LocalizationTests checks that the set
 # exactly matches the languages the app declares.
 for catalog in "$ROOT_DIR"/Resources/Localization/*.lproj; do
     language="$(basename "$catalog" .lproj)"
-    if ! result="$(BETTER_BATTERY_PREVIEW_LANGUAGE="$language" xcrun xctest -XCTest "$selectors" "$bundle" 2>&1)"; then
+    if ! result="$(BETTER_BATTERY_PREVIEW_LANGUAGE="$language" xcrun xctest "$bundle" 2>&1)"; then
         # On runner setup errors xctest may append the process environment.
         # Keep actionable test output, not unrelated credentials.
         printf 'Localization gate failed for %s:\n' "$language" >&2
@@ -55,5 +58,5 @@ for catalog in "$ROOT_DIR"/Resources/Localization/*.lproj; do
             exit 1
         fi
     done
-    printf 'Localization gate: %s ✓ (%d checks)\n' "$language" "${#checks[@]}" >&2
+    printf 'Localization gate: %s ✓ (full suite; %d required checks)\n' "$language" "${#checks[@]}" >&2
 done

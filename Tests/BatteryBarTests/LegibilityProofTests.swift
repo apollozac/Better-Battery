@@ -31,7 +31,7 @@ final class LegibilityProofTests: XCTestCase {
         for index in samples.indices {
             let sample = samples[index]
             let level = [1, 11, 100][index % 3]
-            let title = BatteryStatusController.attributedPercentageTitle("\(level)%", style: .readable, weight: .semibold,
+            let title = BatteryStatusController.attributedPercentageTitle(L10n.percentage(level), style: .readable, weight: .semibold,
                 steadyWidth: true, position: .rightOfBattery, percentageOnly: false)
             XCTAssertEqual(sample.attributedTitle.string, title.string)
             XCTAssertEqual(sample.attributedTitle.attribute(.font, at: 0, effectiveRange: nil) as? NSFont,

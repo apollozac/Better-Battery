@@ -40,7 +40,9 @@ final class CustomBatteryAlertRow: NSStackView, NSTextFieldDelegate {
         stepper.setAccessibilityLabel(L10n.tr(direction == "charging" ? "Custom charging percentage" : "Custom draining percentage"))
         let percent = NSTextField(labelWithString: "%")
         percent.font = .systemFont(ofSize: 14)
-        [checkbox, field, stepper, percent].forEach { addArrangedSubview($0) }
+        let controls = L10n.percentSymbolPrecedesNumber
+            ? [checkbox, percent, field, stepper] : [checkbox, field, stepper, percent]
+        controls.forEach { addArrangedSubview($0) }
         field.isEnabled = enabled
         stepper.isEnabled = enabled
     }
@@ -732,7 +734,7 @@ final class SettingsWindowController:
         func thresholds(charging: Bool) -> NSView {
             let levels = charging ? AppPreferences.chargingNotificationPresets : AppPreferences.dischargingNotificationPresets
             let buttons: [NSButton] = levels.map { level in
-                let button = NSButton(checkboxWithTitle: "\(level)%", target: self,
+                let button = NSButton(checkboxWithTitle: L10n.percentage(level), target: self,
                     action: charging ? #selector(toggleChargingNotificationThreshold(_:)) : #selector(toggleDischargingNotificationThreshold(_:)))
                 button.tag = level
                 button.font = .systemFont(ofSize: 13)
@@ -901,7 +903,8 @@ final class SettingsWindowController:
         let percentLabel = NSTextField(labelWithString: "%")
         percentLabel.font = .systemFont(ofSize: 14)
         let row = NSStackView(
-            views: [checkbox, field, stepper, percentLabel]
+            views: L10n.percentSymbolPrecedesNumber
+                ? [checkbox, percentLabel, field, stepper] : [checkbox, field, stepper, percentLabel]
         )
         row.orientation = .horizontal
         row.alignment = .centerY

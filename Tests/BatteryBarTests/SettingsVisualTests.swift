@@ -9,6 +9,29 @@ private final class VisualTestUpdater: NSObject {
 
 @MainActor
 final class SettingsVisualTests: XCTestCase {
+    func testNotificationPercentagesFollowLocalizedPlacement() throws {
+        _ = NSApplication.shared
+        let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil)
+        defer { controller.close() }
+        controller.selectPane(.notifications)
+        let content = try XCTUnwrap(controller.window?.contentView)
+        let presets = descendants(in: content, of: NSButton.self).filter { button in
+            button.action == NSSelectorFromString("toggleChargingNotificationThreshold:")
+                || button.action == NSSelectorFromString("toggleDischargingNotificationThreshold:")
+        }
+        XCTAssertEqual(presets.count, AppPreferences.chargingNotificationPresets.count + AppPreferences.dischargingNotificationPresets.count)
+        for preset in presets {
+            XCTAssertEqual(preset.title, L10n.percentage(preset.tag))
+        }
+        let customRows = descendants(in: content, of: CustomBatteryAlertRow.self)
+        XCTAssertGreaterThanOrEqual(customRows.count, 2)
+        for row in customRows {
+            let fieldIndex = try XCTUnwrap(row.arrangedSubviews.firstIndex { $0 === row.field })
+            let symbolIndex = try XCTUnwrap(row.arrangedSubviews.firstIndex { ($0 as? NSTextField)?.stringValue == "%" })
+            XCTAssertEqual(symbolIndex < fieldIndex, L10n.percentSymbolPrecedesNumber)
+        }
+    }
+
     func testAllPanesLayOutAndRender() throws {
         _ = NSApplication.shared
         let previousAppearance = NSApp.appearance

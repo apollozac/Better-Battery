@@ -75,4 +75,30 @@ final class BatteryDigitLegibilityTests: XCTestCase {
             XCTAssertTrue(iconFrames.allSatisfy { $0 == iconFrames[0] })
         }
     }
+
+    func testLocalizedPercentPlacementKeepsSteadyWidthAndBatteryAnchor() throws {
+        _ = NSApplication.shared
+        let button = NSButton()
+        button.isBordered = false
+        button.imageHugsTitle = true
+        button.image = NSImage(size: NSSize(width: 31, height: 15))
+        let cell = try XCTUnwrap(button.cell as? NSButtonCell)
+        for language in L10n.supportedLanguageCodes {
+            for position in [PercentagePosition.leftOfBattery, .rightOfBattery] {
+                button.imagePosition = position == .rightOfBattery ? .imageLeading : .imageTrailing
+                var widths = [CGFloat]()
+                var iconFrames = [NSRect]()
+                for level in [1, 9, 10, 99, 100] {
+                    let title = L10n.percentage(level, language: language)
+                    button.attributedTitle = BatteryStatusController.attributedPercentageTitle(title,
+                        steadyWidth: true, position: position)
+                    button.sizeToFit()
+                    widths.append(button.bounds.width)
+                    iconFrames.append(cell.imageRect(forBounds: button.bounds))
+                }
+                XCTAssertEqual(Set(widths).count, 1, language)
+                XCTAssertTrue(iconFrames.allSatisfy { $0 == iconFrames[0] }, language)
+            }
+        }
+    }
 }

@@ -288,7 +288,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         percentage: Int,
         hidesPercentSymbol: Bool
     ) -> String {
-        "\(percentage)\(hidesPercentSymbol ? "" : "%")"
+        L10n.percentage(percentage, hidesPercentSymbol: hidesPercentSymbol)
     }
 
     static func attributedPercentageTitle(
@@ -303,7 +303,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         // U+2007 has exactly one tabular digit's advance in the system font.
         // Put spare space away from the icon so it cannot introduce a gap or
         // recenter the button's image/title pair as the number of digits changes.
-        let digits = title.prefix(while: \.isNumber).count
+        let digits = title.filter(\.isNumber).count
         let pad = steadyWidth && (1...2).contains(digits) ? String(repeating: "\u{2007}", count: 3 - digits) : ""
         let displayed = percentageOnly || position == .leftOfBattery ? pad + title : title + pad
         return NSAttributedString(

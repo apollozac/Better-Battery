@@ -14,7 +14,7 @@ final class BatteryHealthPaneTests: XCTestCase {
         for reading in readings {
             dial.update(reading)
             XCTAssertEqual(dial.capacity, reading)
-            let expected = reading.map { (Double($0) / 100).formatted(.percent) } ?? "—"
+            let expected = reading.map { L10n.percentage($0) } ?? "—"
             XCTAssertEqual(label.stringValue, expected)
             XCTAssertEqual(dial.accessibilityValue() as? String, reading == nil ? L10n.tr("Unavailable") : expected)
         }
@@ -48,7 +48,7 @@ final class BatteryHealthPaneTests: XCTestCase {
             pane.update(snapshot: nil, lastChecked: nil, journal: BatteryHealthJournal(), loading: false)
             let limitLabels = descendants(in: pane.view, of: NSTextField.self).filter { $0.identifier?.rawValue == "health.cycleLimit" }
             XCTAssertEqual(limitLabels.count, limit == nil ? 0 : 1)
-            if let limit { XCTAssertEqual(limitLabels.first?.stringValue, limit.formatted()) }
+            if let limit { XCTAssertEqual(limitLabels.first?.stringValue, limit.formatted(.number.locale(L10n.formattingLocale))) }
             XCTAssertEqual(try rowValue("Cycle Count", in: pane.view).stringValue, "—")
             XCTAssertTrue(try identifiedView("health.journal", in: pane.view).isHidden)
             let support = try XCTUnwrap(descendants(in: pane.view, of: NSButton.self).first {
@@ -75,9 +75,9 @@ final class BatteryHealthPaneTests: XCTestCase {
         for loading in [false, true] {
             pane.update(snapshot: snapshot, lastChecked: baselineDate, journal: BatteryHealthJournal(), loading: loading)
             XCTAssertEqual(pane.dial.capacity, 87)
-            XCTAssertEqual(try rowValue("Cycle Count", in: pane.view).stringValue, 1_234.formatted())
+            XCTAssertEqual(try rowValue("Cycle Count", in: pane.view).stringValue, 1_234.formatted(.number.locale(L10n.formattingLocale)))
             XCTAssertEqual(checked.stringValue,
-                           L10n.tr("Last checked: %@", baselineDate.formatted(date: .abbreviated, time: .shortened)))
+                           L10n.tr("Last checked: %@", baselineDate.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened).locale(L10n.formattingLocale))))
 #if !APP_STORE
             XCTAssertTrue(labels(in: pane.view).contains(L10n.tr("Good")), "Refreshing must not discard the last known condition")
 #endif
@@ -134,7 +134,7 @@ final class BatteryHealthPaneTests: XCTestCase {
         XCTAssertFalse(card.isHidden)
         XCTAssertEqual(try rowValue("Capacity change (percentage points)", in: card).stringValue, signed(-3))
         XCTAssertEqual(try rowValue("Additional cycles", in: card).stringValue, signed(40))
-        XCTAssertTrue(labels(in: card).contains(L10n.tr("Since %@", baselineDate.formatted(date: .abbreviated, time: .omitted))))
+        XCTAssertTrue(labels(in: card).contains(L10n.tr("Since %@", baselineDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted).locale(L10n.formattingLocale)))))
 
         pane.update(snapshot: nil, lastChecked: nil,
                     journal: twoDayJournal(firstCapacity: 95, lastCapacity: 95, firstCycles: 200, lastCycles: 200), loading: false)
@@ -250,7 +250,7 @@ final class BatteryHealthPaneTests: XCTestCase {
     }
 
     private func signed(_ value: Int) -> String {
-        value.formatted(.number.sign(strategy: .always(includingZero: false)))
+        value.formatted(.number.sign(strategy: .always(includingZero: false)).locale(L10n.formattingLocale))
     }
 
     private func labels(in root: NSView) -> [String] {

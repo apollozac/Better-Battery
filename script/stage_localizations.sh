@@ -4,8 +4,11 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DESTINATION="${1:?Pass the app Resources directory}"
 mkdir -p "$DESTINATION"
-for language in en de es fr it pt-BR ja ko zh-Hans ru; do
-    source_file="$ROOT_DIR/Resources/Localization/$language.lproj/Localizable.strings"
+# The build gate verifies these catalogs exactly match both bundle manifests
+# and L10n. Discover them here so a new language cannot be silently omitted.
+for catalog in "$ROOT_DIR"/Resources/Localization/*.lproj; do
+    language="$(basename "$catalog" .lproj)"
+    source_file="$catalog/Localizable.strings"
     if [[ ! -f "$source_file" ]]; then
         echo "Missing localization: $source_file" >&2
         exit 1

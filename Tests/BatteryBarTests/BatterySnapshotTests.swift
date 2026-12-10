@@ -174,14 +174,14 @@ final class BatterySnapshotTests: XCTestCase {
                 percentage: 54,
                 hidesPercentSymbol: false
             ),
-            "54%"
+            L10n.percentage(54)
         )
         XCTAssertEqual(
             BatteryStatusController.percentageTitle(
                 percentage: 54,
                 hidesPercentSymbol: true
             ),
-            "54"
+            L10n.percentage(54, hidesPercentSymbol: true)
         )
     }
 
