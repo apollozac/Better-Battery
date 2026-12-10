@@ -8,7 +8,7 @@ final class BatteryNotificationSoundTests: XCTestCase {
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: destination) }
         let source = resourceURL(for: .low).deletingLastPathComponent()
-        XCTAssertEqual(try BatteryNotificationSound.install(from: source, to: destination), 3)
+        XCTAssertEqual(try BatteryNotificationSound.install(from: source, to: destination), 4)
         var dates: [URL: Date] = [:]
         for sound in BatteryNotificationSound.allCases {
             let url = destination.appendingPathComponent(sound.notificationFilename)
@@ -16,7 +16,7 @@ final class BatteryNotificationSoundTests: XCTestCase {
             XCTAssertEqual(try Data(contentsOf: url), try Data(contentsOf: resourceURL(for: sound)))
             dates[url] = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         }
-        XCTAssertEqual(Set(BatteryNotificationSound.allCases.map(\.notificationFilename)).count, 3)
+        XCTAssertEqual(Set(BatteryNotificationSound.allCases.map(\.notificationFilename)).count, 4)
         XCTAssertEqual(try BatteryNotificationSound.install(from: source, to: destination), 0)
         for (url, date) in dates {
             XCTAssertEqual(try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate, date)
@@ -51,23 +51,34 @@ final class BatteryNotificationSoundTests: XCTestCase {
     }
 
     func testSoundNamesAndFiles() {
-        XCTAssertEqual(BatteryNotificationSound.allCases, [.low, .target, .full])
-        XCTAssertEqual(BatteryNotificationSound.low.displayName, "Low Battery")
-        XCTAssertEqual(BatteryNotificationSound.target.displayName, "Charge Target")
-        XCTAssertEqual(BatteryNotificationSound.full.displayName, "Full Charge")
+        XCTAssertEqual(BatteryNotificationSound.allCases, [.low, .critical, .target, .full])
+        XCTAssertEqual(BatteryNotificationSound.critical.displayName, L10n.tr("1% Battery"))
+        XCTAssertEqual(BatteryNotificationSound.low.displayName, L10n.tr("Low Battery"))
+        XCTAssertEqual(BatteryNotificationSound.target.displayName, L10n.tr("Charge Target"))
+        XCTAssertEqual(BatteryNotificationSound.full.displayName, L10n.tr("Full Charge"))
         XCTAssertEqual(BatteryNotificationSound.low.rawValue, "BetterBattery-Low.wav")
         XCTAssertEqual(BatteryNotificationSound.target.rawValue, "BetterBattery-Target.wav")
         XCTAssertEqual(BatteryNotificationSound.full.rawValue, "BetterBattery-Full.wav")
     }
 
-    func testEveryDischargingThresholdUsesLowSound() {
-        for threshold in [1, 5, 10, 20, 35, 80, 100] {
+    func testDischargingAboveOnePercentUsesLowSound() {
+        for threshold in [5, 10, 20, 35, 80, 100] {
             let event = BatteryNotificationEvent(
                 threshold: threshold,
                 percentage: max(0, threshold - 1),
                 direction: .discharging
             )
             XCTAssertEqual(BatteryNotificationSound.selection(for: event), .low)
+        }
+    }
+
+    func testOnePercentAndSkippedCriticalLevelUseSadTone() {
+        for threshold in [1, 5, 20] {
+            for percentage in [0, 1] {
+                XCTAssertEqual(BatteryNotificationSound.selection(for: BatteryNotificationEvent(
+                    threshold: threshold, percentage: percentage, direction: .discharging
+                )), .critical)
+            }
         }
     }
 
@@ -114,11 +125,12 @@ final class BatteryNotificationSoundTests: XCTestCase {
         XCTAssertEqual(BatteryNotificationSound.selection(for: event), .full)
     }
 
-    func testResourcesMatchApprovedL1FilesExactly() throws {
+    func testResourcesMatchLouderL1AndCriticalFilesExactly() throws {
         let expectedHashes: [BatteryNotificationSound: String] = [
-            .low: "7e27ee63d13439d0e518939104b124fd0a8ac6e50b76258c85d9bd6178efc1b9",
-            .target: "e7a9eebd371b7fc54128880de6ca68a2923e76486dc5cda8fc3f610c067bde6c",
-            .full: "ea62c7ace6119936eb56a8cf744f9e33d50942ce14802538869c50421b859cf4"
+            .low: "259037785f0e523373d813e5ebc82690fa74603a4d52ce4d13ffc744b21ae217",
+            .target: "640399143f7079406f02759e4397cf95a2b8539d53f09e21ea1db6dea7cd9c02",
+            .full: "b057b442ff244b9e1b03a3ba451df32ff65c6f1b36e524686fb0731beaa90392",
+            .critical: "929eee62d83d0a2814b7c5e5984083494b8c62ebfe8eed17aa9fe6b804642644"
         ]
         for sound in BatteryNotificationSound.allCases {
             let data = try Data(contentsOf: resourceURL(for: sound))
@@ -168,12 +180,17 @@ final class BatteryNotificationSoundTests: XCTestCase {
             }
             let duration = Double(samples.count) / 48_000
             XCTAssertGreaterThanOrEqual(duration, 0.45, sound.rawValue)
-            XCTAssertLessThanOrEqual(duration, 1.1, sound.rawValue)
+            XCTAssertLessThanOrEqual(duration, sound == .critical ? 1.5 : 1.1, sound.rawValue)
             XCTAssertTrue(samples.prefix(480).allSatisfy { $0 == 0 }, sound.rawValue)
             XCTAssertTrue(samples.suffix(480).allSatisfy { $0 == 0 }, sound.rawValue)
             let peak = try XCTUnwrap(samples.map { abs($0) }.max())
             XCTAssertGreaterThan(peak, 0, sound.rawValue)
-            XCTAssertLessThan(Double(peak) / 32_768, pow(10, -8.0 / 20), sound.rawValue)
+            XCTAssertLessThan(Double(peak) / 32_768, pow(10, -4.0 / 20), sound.rawValue)
+            let window = 4800
+            let rms = stride(from: 0, through: samples.count - window, by: window / 4).map { offset in
+                sqrt(samples[offset..<(offset + window)].reduce(0.0) { $0 + pow(Double($1) / 32_768, 2) } / Double(window))
+            }.max()!
+            XCTAssertEqual(20 * log10(rms), -14.5, accuracy: 0.01, sound.rawValue)
         }
     }
 

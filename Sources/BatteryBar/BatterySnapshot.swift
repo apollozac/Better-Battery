@@ -29,45 +29,45 @@ struct BatterySnapshot: Equatable {
     }
 
     var powerSourceDescription: String {
-        isConnectedToPower ? "Power Adapter" : "Battery"
+        isConnectedToPower ? L10n.tr("Power Adapter") : L10n.tr("Battery")
     }
 
     var stateDescription: String {
         if isFinishingCharge {
-            return "Finishing Charge"
+            return L10n.tr("Finishing Charge")
         }
         if isCharging {
-            return "Charging"
+            return L10n.tr("Charging")
         }
         if isFullyCharged {
-            return "Fully Charged"
+            return L10n.tr("Fully Charged")
         }
         if isConnectedToPower {
-            return "Power Adapter"
+            return L10n.tr("Power Adapter")
         }
-        return "On Battery"
+        return L10n.tr("On Battery")
     }
 
     var timeDescription: String? {
         if isConnectedToPower, isCharging, let minutesToFull, minutesToFull > 0 {
-            return "\(Self.formattedDuration(minutes: minutesToFull)) until full"
+            return L10n.tr("%@ until full", Self.formattedDuration(minutes: minutesToFull))
         }
         if isConnectedToPower, isFinishingCharge {
-            return "Finishing Charge"
+            return L10n.tr("Finishing Charge")
         }
         if isFullyCharged {
-            return "Fully Charged"
+            return L10n.tr("Fully Charged")
         }
 
         guard !isConnectedToPower, let minutesRemaining, minutesRemaining > 0 else {
             return nil
         }
 
-        return "\(Self.formattedDuration(minutes: minutesRemaining)) remaining"
+        return L10n.tr("%@ remaining", Self.formattedDuration(minutes: minutesRemaining))
     }
 
     var hoverDescription: String {
-        var lines = ["\(percentage)% — \(stateDescription)", "Power Source: \(powerSourceDescription)"]
+        var lines = [L10n.tr("%d%% — %@", percentage, stateDescription), L10n.tr("Power Source: %@", powerSourceDescription)]
         if let timeDescription { lines.append(timeDescription) }
         return lines.joined(separator: "\n")
     }
@@ -77,12 +77,12 @@ struct BatterySnapshot: Equatable {
         let minutes = totalMinutes % 60
 
         if hours == 0 {
-            return "\(minutes) min"
+            return L10n.tr("%d min", minutes)
         }
         if minutes == 0 {
-            return "\(hours) hr"
+            return L10n.tr("%d hr", hours)
         }
-        return "\(hours) hr \(minutes) min"
+        return L10n.tr("%d hr %d min", hours, minutes)
     }
 
     static func percentage(current: Int, maximum: Int) -> Int? {

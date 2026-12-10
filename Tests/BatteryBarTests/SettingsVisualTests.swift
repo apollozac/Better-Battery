@@ -1,0 +1,837 @@
+import AppKit
+import XCTest
+@testable import BatteryBar
+
+private final class VisualTestUpdater: NSObject {
+    @objc dynamic var canCheckForUpdates = true
+    @objc func checkForUpdates(_ sender: Any?) {}
+}
+
+@MainActor
+final class SettingsVisualTests: XCTestCase {
+    func testAllPanesLayOutAndRender() throws {
+        _ = NSApplication.shared
+        let previousAppearance = NSApp.appearance
+        defer { NSApp.appearance = previousAppearance }
+        switch ProcessInfo.processInfo.environment["BETTER_BATTERY_PREVIEW_APPEARANCE"] {
+        case "light": NSApp.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp.appearance = NSAppearance(named: .darkAqua)
+        default: break
+        }
+        let cache = BatteryHealthCache()
+        let condition = ProcessInfo.processInfo.environment["BETTER_BATTERY_LONG_CONDITION"] == "1" ? "Service Recommended" : "Good"
+        cache.snapshot = BatteryHealthSnapshot(condition: condition, maximumCapacity: 92, cycleCount: 444)
+        cache.lastRefresh = Date()
+        let controller = SettingsWindowController(batteryHealthCache: cache, notificationManager: nil,
+            batterySnapshot: BatterySnapshot(percentage: 73, isCharging: false, isConnectedToPower: false, minutesRemaining: 240), applicationInfo: [
+            "CFBundleShortVersionString": "1.7.3",
+            "BetterBatteryTipURL": "https://buy.stripe.com/7sY289aGy9Orf23g5a5EY01"
+        ])
+        let updater = VisualTestUpdater()
+        controller.configureUpdates(target: updater, availability: updater, action: #selector(VisualTestUpdater.checkForUpdates(_:)))
+        defer { controller.close() }
+        for pane in BetterBatterySettingsPane.allCases {
+            controller.selectPane(pane)
+            let root = try XCTUnwrap(controller.window?.contentView)
+            root.layoutSubtreeIfNeeded()
+            let view = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
+            let document = try XCTUnwrap(view.documentView)
+            document.layoutSubtreeIfNeeded()
+            XCTAssertGreaterThan(document.frame.height, 100)
+            XCTAssertGreaterThan(document.frame.width, 500)
+            XCTAssertLessThanOrEqual(document.frame.width, view.contentView.bounds.width + 1)
+            if pane == .general {
+                let previews = descendants(in: root, of: BatterySettingsPreview.self).filter(\.usesCurrentAppearance)
+                XCTAssertEqual(previews.count, 1, "Collapsed examples should not reserve space or appear in VoiceOver")
+                for preview in previews where !preview.isHiddenOrHasHiddenAncestor {
+                    XCTAssertGreaterThan(preview.frame.width, 50)
+                    let content = try XCTUnwrap(preview.subviews.first as? NSStackView)
+                    XCTAssertLessThanOrEqual(content.frame.width, preview.bounds.width + 1)
+                }
+                let rows = descendants(in: document, of: SettingsPresetButton.self)
+                XCTAssertEqual(rows.count, BatteryAppearancePreset.allCases.count)
+                let route = try control(ConfigurationRoutePicker.self, "general.configurationRoute", in: document)
+                XCTAssertEqual(descendants(in: route, of: NSButton.self).count, 2)
+                let live = try XCTUnwrap(previews.first { $0.scale == 2 })
+                let before = live.convert(live.bounds, to: root)
+                view.contentView.scroll(to: NSPoint(x: 0, y: 200))
+                root.layoutSubtreeIfNeeded()
+                XCTAssertEqual(live.convert(live.bounds, to: root), before, "Live preview stays pinned while options scroll")
+                view.contentView.scroll(to: .zero)
+            }
+            if pane == .batteryHealth {
+                let stack = try XCTUnwrap(document.subviews.first as? NSStackView)
+                for card in stack.arrangedSubviews where card is SettingsCardView && !card.isHidden {
+                    XCTAssertGreaterThan(card.frame.height, 45, "Health cards must contain their metric without overlap")
+                }
+            }
+            if let output = ProcessInfo.processInfo.environment["BETTER_BATTERY_RENDER_PREVIEWS"] {
+                let directory = URL(fileURLWithPath: output, isDirectory: true)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                for (name, renderView) in [(pane.rawValue, pane == .general ? root : document), (pane.rawValue + "-controls", document)] {
+                    let bitmap = try XCTUnwrap(renderView.bitmapImageRepForCachingDisplay(in: renderView.bounds))
+                    renderView.cacheDisplay(in: renderView.bounds, to: bitmap)
+                    let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+                    try data.write(to: directory.appendingPathComponent("settings-\(name)-\(L10n.currentLanguageCode).png"))
+                }
+            }
+        }
+    }
+
+    func testTipButtonOnlyAppearsWithConfiguredCheckout() throws {
+        _ = NSApplication.shared
+        func buttons(in view: NSView) -> [NSButton] {
+            (view as? NSButton).map { [$0] } ?? []
+                + view.subviews.flatMap { buttons(in: $0) }
+        }
+        for configured in [false, true] {
+            let info = configured ? ["BetterBatteryTipURL": "https://buy.stripe.com/7sY289aGy9Orf23g5a5EY01"] : [:]
+            let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil, applicationInfo: info)
+            defer { controller.close() }
+            let content = try XCTUnwrap(controller.window?.contentView)
+            let tips = buttons(in: content).filter { $0.title == L10n.tr("Tip the Developer…") }
+            XCTAssertEqual(tips.count, configured ? 1 : 0)
+            if let tip = tips.first {
+                XCTAssertNotNil(tip.target)
+                XCTAssertEqual(tip.action, NSSelectorFromString("openTipPage"))
+                XCTAssertTrue(tip.isEnabled)
+            }
+        }
+    }
+
+    func testAppearancePreviewDoesNotChangePreferences() {
+        let before = (AppPreferences.batteryDesign, AppPreferences.percentageTextStyle, AppPreferences.reverseBattery, AppPreferences.showsPercentageOnly)
+        let preview = BatterySettingsPreview()
+        preview.update(snapshot: BatterySnapshot(percentage: 80, isCharging: true, isConnectedToPower: true, minutesRemaining: nil))
+        preview.update(snapshot: BatterySnapshot(percentage: 19, isCharging: false, isConnectedToPower: false, minutesRemaining: 40))
+        preview.refresh()
+        XCTAssertEqual(AppPreferences.batteryDesign, before.0)
+        XCTAssertEqual(AppPreferences.percentageTextStyle, before.1)
+        XCTAssertEqual(AppPreferences.reverseBattery, before.2)
+        XCTAssertEqual(AppPreferences.showsPercentageOnly, before.3)
+    }
+
+    func testLivePreviewChangesWithoutChangingExampleLevels() throws {
+        _ = NSApplication.shared
+        let initial = BatterySnapshot(percentage: 73, isCharging: false, isConnectedToPower: false, minutesRemaining: 240)
+        let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil, batterySnapshot: initial)
+        defer { controller.close() }
+        let content = try XCTUnwrap(controller.window?.contentView)
+        let previews = descendants(in: content, of: BatterySettingsPreview.self).filter(\.usesCurrentAppearance)
+        let live = try XCTUnwrap(previews.first { $0.scale == 2 })
+        let disclosure = try control(NSButton.self, "general.showExamples", in: content)
+        XCTAssertFalse(previews.contains { $0.scale == 1 })
+        disclosure.performClick(nil)
+        let strip = try control(NSView.self, "general.examples", in: content)
+        let examples = descendants(in: strip, of: BatterySettingsPreview.self)
+        content.layoutSubtreeIfNeeded()
+        let scroll = try XCTUnwrap(descendants(in: content, of: NSScrollView.self).first)
+        XCTAssertFalse(strip.isDescendant(of: scroll), "Examples belong to the live preview, not either route")
+        XCTAssertGreaterThan(strip.bounds.height, 0)
+        XCTAssertLessThanOrEqual(strip.convert(strip.bounds, to: content).maxY, scroll.frame.minY)
+        let exampleSnapshots = examples.map(\.snapshot)
+        XCTAssertEqual(live.snapshot, initial)
+        XCTAssertEqual(exampleSnapshots.compactMap { $0?.percentage }, [5, 20, 50, 80, 100])
+        XCTAssertEqual(exampleSnapshots.compactMap { $0?.isConnectedToPower }, [false, false, false, true, true])
+
+        let states = [
+            BatterySnapshot(percentage: 72, isCharging: false, isConnectedToPower: false, minutesRemaining: 230),
+            BatterySnapshot(percentage: 72, isCharging: true, isConnectedToPower: true, minutesRemaining: nil),
+            BatterySnapshot(percentage: 80, isCharging: false, isConnectedToPower: true, minutesRemaining: nil),
+            BatterySnapshot(percentage: 100, isCharging: false, isConnectedToPower: true, minutesRemaining: nil)
+        ]
+        for snapshot in states {
+            controller.updateBatterySnapshot(snapshot)
+            XCTAssertEqual(live.snapshot, snapshot)
+            XCTAssertEqual(live.toolTip, snapshot.hoverDescription)
+            XCTAssertEqual(descendants(in: live, of: NSTextField.self).first?.stringValue,
+                           BatteryStatusController.percentageTitle(percentage: snapshot.percentage, hidesPercentSymbol: AppPreferences.hidesPercentSymbol))
+            XCTAssertTrue(descendants(in: content, of: NSTextField.self).contains {
+                $0.stringValue == L10n.tr("Live • %@", snapshot.stateDescription)
+            })
+            XCTAssertEqual(examples.map(\.snapshot), exampleSnapshots)
+        }
+        controller.updateBatterySnapshot(nil)
+        XCTAssertNil(live.snapshot)
+        XCTAssertEqual(descendants(in: live, of: NSTextField.self).first?.stringValue, "—")
+        XCTAssertEqual(live.toolTip, L10n.tr("Battery information unavailable"))
+        XCTAssertEqual(examples.map(\.snapshot), exampleSnapshots)
+        disclosure.performClick(nil)
+        XCTAssertFalse(strip.isDescendant(of: content))
+    }
+
+    func testAllPreviewsFollowPercentageOnlyPreference() throws {
+        _ = NSApplication.shared
+        let before = AppPreferences.showsPercentageOnly
+        defer { AppPreferences.showsPercentageOnly = before }
+        let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil,
+            batterySnapshot: BatterySnapshot(percentage: 32, isCharging: false, isConnectedToPower: false, minutesRemaining: nil))
+        defer { controller.close() }
+        for onlyPercentage in [false, true] {
+            AppPreferences.showsPercentageOnly = onlyPercentage
+            controller.selectPane(.general)
+            let content = try XCTUnwrap(controller.window?.contentView)
+            for preview in descendants(in: content, of: BatterySettingsPreview.self).filter(\.usesCurrentAppearance) {
+                XCTAssertEqual(descendants(in: preview, of: NSImageView.self).count, onlyPercentage ? 0 : 1)
+                XCTAssertEqual(descendants(in: preview, of: NSTextField.self).count, 1)
+            }
+        }
+    }
+
+    func testNativeControlsApplyPreferencesAndReflectCurrentSelection() throws {
+        _ = NSApplication.shared
+        let keys = appearancePreferenceKeys
+        let defaults = UserDefaults.standard
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, saved) {
+                if let value { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+        let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil,
+            batterySnapshot: BatterySnapshot(percentage: 8, isCharging: false, isConnectedToPower: false, minutesRemaining: nil))
+        defer { controller.close() }
+        let content = try XCTUnwrap(controller.window?.contentView)
+        try chooseRoute(1, in: content)
+        let layout = try control(NSSegmentedControl.self, "general.layout", in: content)
+        layout.selectedSegment = 2
+        XCTAssertTrue(layout.sendAction(layout.action, to: layout.target))
+        XCTAssertTrue(AppPreferences.showsPercentageOnly)
+        layout.selectedSegment = 1
+        XCTAssertTrue(layout.sendAction(layout.action, to: layout.target))
+        XCTAssertFalse(AppPreferences.showsPercentageOnly)
+        XCTAssertEqual(AppPreferences.percentagePosition, .leftOfBattery)
+        try choosePopup("Classic", in: content)
+        XCTAssertEqual(AppPreferences.batteryDesign, .classic)
+        let reverse = try control(NSButton.self, "general.reverse", in: content)
+        if reverse.state != .on { reverse.performClick(nil) }
+        XCTAssertTrue(AppPreferences.reverseBattery)
+        try choosePopup("Full Battery + Bolt", in: content)
+        XCTAssertEqual(AppPreferences.chargingIconStyle, .original)
+        try choosePopup("Compact", in: content)
+        XCTAssertEqual(AppPreferences.percentageTextStyle, .compact)
+        let symbol = try control(NSButton.self, "general.showPercent", in: content)
+        if symbol.state != .off { symbol.performClick(nil) }
+        XCTAssertTrue(AppPreferences.hidesPercentSymbol)
+        try choosePopup("Battery Status", in: content)
+        XCTAssertEqual(AppPreferences.batteryColorStyle, .batteryStatus)
+        let live = try XCTUnwrap(descendants(in: content, of: BatterySettingsPreview.self).first { $0.scale == 2 })
+        XCTAssertFalse(try XCTUnwrap(descendants(in: live, of: NSImageView.self).first?.image).isTemplate)
+        try choosePopup("Off", in: content)
+        try choosePopup("Off", in: content)
+        XCTAssertEqual(AppPreferences.batteryColorStyle, .off)
+        XCTAssertTrue(try XCTUnwrap(descendants(in: live, of: NSImageView.self).first?.image).isTemplate)
+    }
+
+    func testComparisonRowSupportsHitTestingKeyboardAndAccessibilityPress() throws {
+        _ = NSApplication.shared
+        let choice = SettingsPresetButton(preset: .standard)
+        choice.refresh(current: BatteryAppearancePreset.color.appearance)
+        var activations = 0
+        choice.onSelect = { activations += 1; choice.refresh(current: BatteryAppearancePreset.standard.appearance) }
+        defer { choice.onSelect = nil }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 100), styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        let root = try XCTUnwrap(window.contentView)
+        choice.frame = NSRect(x: 10, y: 8, width: 580, height: choice.fittingSize.height)
+        root.addSubview(choice)
+        root.layoutSubtreeIfNeeded()
+        for x in [28, 100, 305, 536] {
+            XCTAssertTrue(root.hitTest(NSPoint(x: CGFloat(x), y: 25)) === choice, "The entire row, including both previews, must be clickable")
+        }
+        XCTAssertTrue(window.makeFirstResponder(choice))
+        let key = try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0,
+            windowNumber: window.windowNumber, context: nil, characters: " ", charactersIgnoringModifiers: " ", isARepeat: false, keyCode: 49))
+        choice.keyDown(with: key)
+        XCTAssertEqual(activations, 1)
+        XCTAssertEqual(choice.state, .on)
+        XCTAssertTrue(choice.accessibilityPerformPress())
+        XCTAssertEqual(activations, 2)
+        XCTAssertEqual(choice.state, .on)
+    }
+
+    func testComparisonSheetOpensWithoutChangingPreferencesAndMatchesExactAppearance() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            var custom = BatteryAppearancePreset.classic.appearance
+            custom.reversed = true
+            custom.colorStyle = .lowBattery
+            for appearance in [custom] + BatteryAppearancePreset.allCases.map(\.appearance) {
+                AppPreferences.applyAppearance(appearance)
+                let stored = appearancePreferenceKeys.map { UserDefaults.standard.object(forKey: $0) as? NSObject }
+                let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil)
+                defer { controller.close() }
+                let root = try XCTUnwrap(controller.window?.contentView)
+                let presets = descendants(in: root, of: SettingsPresetButton.self)
+                XCTAssertEqual(presets.count, BatteryAppearancePreset.allCases.count)
+                XCTAssertEqual(presets.map { $0.title }, BatteryAppearancePreset.allCases.map(\.title))
+                for button in presets {
+                    XCTAssertEqual(button.title, button.preset.title)
+                    XCTAssertEqual(button.state, button.preset.appearance == appearance ? .on : .off)
+                    let mark = try control(NSView.self, "general.presets.checkmark", in: button)
+                    XCTAssertEqual(mark.isHidden || mark.alphaValue == 0, button.state == .off)
+                }
+                let matched = BatteryAppearancePreset.allCases.first { $0.appearance == appearance }
+                XCTAssertEqual(try currentConfiguration(in: root).stringValue, L10n.tr("Current: %@", matched?.title ?? L10n.tr("Custom")))
+                XCTAssertEqual(BatteryPreviewAppearance.current, appearance)
+                XCTAssertEqual(appearancePreferenceKeys.map { UserDefaults.standard.object(forKey: $0) as? NSObject }, stored,
+                               "Opening the sheet must not normalize or replace saved choices")
+                controller.selectPane(.notifications)
+                controller.selectPane(.general)
+                XCTAssertEqual(BatteryPreviewAppearance.current, appearance)
+                XCTAssertEqual(appearancePreferenceKeys.map { UserDefaults.standard.object(forKey: $0) as? NSObject }, stored)
+            }
+        }
+    }
+
+    func testComparisonRowsApplyCompleteAppearanceAndKeepIndividualChoices() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(BatteryAppearancePreset.standard.appearance)
+            let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil)
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            let presets = descendants(in: root, of: SettingsPresetButton.self)
+
+            for preset in BatteryAppearancePreset.allCases {
+                let button = try XCTUnwrap(presets.first { $0.preset == preset })
+                button.performClick(nil)
+                XCTAssertEqual(BatteryPreviewAppearance.current, preset.appearance)
+                XCTAssertEqual(button.state, .on)
+                XCTAssertEqual(presets.filter { $0.state == .on }.count, 1)
+                try chooseRoute(1, in: root)
+                try assertControlsMatch(preset.appearance, in: root)
+                try chooseRoute(0, in: root)
+                XCTAssertEqual(try currentConfiguration(in: root).stringValue, L10n.tr("Current: %@", preset.title))
+
+                button.performClick(nil)
+                XCTAssertEqual(button.state, .on, "Clicking the active preset cannot deselect the current appearance")
+                XCTAssertEqual(BatteryPreviewAppearance.current, preset.appearance)
+            }
+
+            let classic = try XCTUnwrap(presets.first { $0.preset == .classic })
+            XCTAssertTrue(classic.accessibilityPerformPress())
+            XCTAssertEqual(BatteryPreviewAppearance.current, BatteryAppearancePreset.classic.appearance)
+            XCTAssertEqual(classic.state, .on)
+            XCTAssertEqual(try currentConfiguration(in: root).stringValue, L10n.tr("Current: %@", BatteryAppearancePreset.classic.title))
+        }
+    }
+
+    func testChangingOnlyTheNumberSideManuallyMatchesTheOtherReversedPreset() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(BatteryAppearancePreset.reversed.appearance)
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            let rows = descendants(in: root, of: SettingsPresetButton.self)
+            for (iconPosition, expected) in [(1, BatteryAppearancePreset.reversedNumberLeft), (0, .reversed)] {
+                try chooseRoute(1, in: root)
+                let layout = try control(NSSegmentedControl.self, "general.layout", in: root)
+                layout.selectedSegment = iconPosition
+                XCTAssertTrue(layout.sendAction(layout.action, to: layout.target))
+                XCTAssertEqual(try control(NSButton.self, "general.reverse", in: root).state, .on)
+                XCTAssertEqual(BatteryPreviewAppearance.current, expected.appearance)
+                try chooseRoute(0, in: root)
+                XCTAssertEqual(rows.filter { $0.state == .on }.map(\.preset), [expected])
+                XCTAssertEqual(try currentConfiguration(in: root).stringValue, L10n.tr("Current: %@", expected.title))
+            }
+        }
+    }
+
+    func testFineTuningMarksCustomAndDefaultRestoresEveryAppearanceChoice() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(BatteryAppearancePreset.classic.appearance)
+            let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil)
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            let presets = descendants(in: root, of: SettingsPresetButton.self)
+            try chooseRoute(1, in: root)
+            let reverse = try control(NSButton.self, "general.reverse", in: root)
+            reverse.performClick(nil)
+            var customized = BatteryAppearancePreset.classic.appearance
+            customized.reversed = true
+            XCTAssertEqual(BatteryPreviewAppearance.current, customized, "Fine tuning preserves the other selected settings")
+            XCTAssertEqual(reverse.state, .on)
+            XCTAssertTrue(presets.allSatisfy { $0.state == .off })
+            XCTAssertEqual(try currentConfiguration(in: root).stringValue, L10n.tr("Current: %@", L10n.tr("Custom")))
+
+            try choosePopup("Battery Status", in: root)
+            customized.colorStyle = .batteryStatus
+            XCTAssertEqual(BatteryPreviewAppearance.current, customized)
+            XCTAssertTrue(presets.allSatisfy { $0.state == .off })
+
+            try chooseRoute(0, in: root)
+            let standard = try XCTUnwrap(presets.first { $0.preset == .standard })
+            standard.performClick(nil)
+            XCTAssertEqual(BatteryPreviewAppearance.current, BatteryAppearancePreset.standard.appearance)
+            XCTAssertEqual(standard.state, .on)
+            XCTAssertEqual(presets.filter { $0.state == .on }.count, 1)
+            XCTAssertEqual(try currentConfiguration(in: root).stringValue, L10n.tr("Current: %@", BatteryAppearancePreset.standard.title))
+            try chooseRoute(1, in: root)
+            try assertControlsMatch(.init(), in: root)
+        }
+    }
+
+    func testPresetSamplesAreFixedAndComparisonColumnsAlignWithoutClipping() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(BatteryAppearancePreset.numberOnly.appearance)
+            let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil,
+                batterySnapshot: BatterySnapshot(percentage: 73, isCharging: false, isConnectedToPower: false, minutesRemaining: nil))
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            root.layoutSubtreeIfNeeded()
+            let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
+            let document = try XCTUnwrap(scroll.documentView)
+            document.layoutSubtreeIfNeeded()
+            let presets = descendants(in: document, of: SettingsPresetButton.self)
+            XCTAssertEqual(presets.count, BatteryAppearancePreset.allCases.count)
+            let panel = try control(SettingsCardView.self, "general.comparisonPanel", in: document)
+            for preset in presets {
+                let rowFrame = preset.convert(preset.bounds, to: panel)
+                XCTAssertGreaterThanOrEqual(rowFrame.minX, 15, "Comparison rows need space inside the group boundary")
+                XCTAssertLessThanOrEqual(rowFrame.maxX, panel.bounds.maxX - 15)
+            }
+            let header = try control(NSView.self, "general.presets.header", in: document)
+            let columnLabels = descendants(in: header, of: NSTextField.self)
+            let columns = try ["On Battery", "Charging"].map { key in
+                try XCTUnwrap(columnLabels.first { $0.stringValue == L10n.tr(key) }, key)
+            }
+            let frames = presets.map { $0.convert($0.bounds, to: document) }
+            for (index, button) in presets.enumerated() {
+                let caption = try XCTUnwrap(descendants(in: button, of: NSTextField.self).first { $0.stringValue == button.title })
+                let captionCell = try XCTUnwrap(caption.cell)
+                let requiredSize = captionCell.cellSize(forBounds: NSRect(x: 0, y: 0, width: caption.bounds.width, height: 1000))
+                XCTAssertLessThanOrEqual(requiredSize.height, caption.bounds.height + 1, "Translated preset titles must fit without clipping")
+                XCTAssertGreaterThan(button.frame.width, document.bounds.width * 0.8)
+                XCTAssertGreaterThanOrEqual(button.frame.height, 52)
+                XCTAssertLessThan(button.frame.height, 60)
+                XCTAssertEqual(frames[index].minX, frames[0].minX, accuracy: 0.5)
+                XCTAssertEqual(frames[index].maxX, frames[0].maxX, accuracy: 0.5)
+                XCTAssertTrue(document.bounds.insetBy(dx: -1, dy: -1).contains(frames[index]))
+                for otherFrame in frames.dropFirst(index + 1) {
+                    XCTAssertLessThanOrEqual(frames[index].maxY, otherFrame.minY + 0.5, "Each preset occupies its own table row")
+                }
+                let samples = descendants(in: button, of: BatterySettingsPreview.self)
+                XCTAssertEqual(samples.count, 2)
+                XCTAssertEqual(samples.compactMap { $0.snapshot?.percentage }, [20, 80])
+                XCTAssertEqual(samples.compactMap { $0.snapshot?.isCharging }, [false, true])
+                XCTAssertEqual(samples.compactMap { $0.snapshot?.isConnectedToPower }, [false, true])
+                let sampleFrames = samples.map { $0.convert($0.bounds, to: button) }
+                for (sampleIndex, sample) in samples.enumerated() {
+                    XCTAssertFalse(sample.usesCurrentAppearance)
+                    XCTAssertEqual(sample.appearanceOverride, button.preset.appearance)
+                    XCTAssertGreaterThan(sample.frame.width, 30)
+                    XCTAssertGreaterThan(sample.frame.height, 0)
+                    XCTAssertTrue(button.bounds.insetBy(dx: -1, dy: -1).contains(sampleFrames[sampleIndex]))
+                    let content = try XCTUnwrap(sample.subviews.first as? NSStackView)
+                    if button.preset == .reversed || button.preset == .reversedNumberLeft {
+                        let icon = try XCTUnwrap(descendants(in: sample, of: NSImageView.self).first)
+                        let number = try XCTUnwrap(descendants(in: sample, of: NSTextField.self).first)
+                        let iconFrame = icon.convert(icon.bounds, to: sample)
+                        let numberFrame = number.convert(number.bounds, to: sample)
+                        if button.preset == .reversedNumberLeft {
+                            XCTAssertLessThanOrEqual(numberFrame.maxX, iconFrame.minX, "Both new preset samples must show the number on the left")
+                        } else {
+                            XCTAssertLessThanOrEqual(iconFrame.maxX, numberFrame.minX, "The existing reversed preset keeps its number on the right")
+                        }
+                    }
+                    XCTAssertLessThanOrEqual(content.frame.width, sample.bounds.width + 1)
+                    XCTAssertLessThanOrEqual(content.frame.height, sample.bounds.height + 1)
+                    if sampleIndex < columns.count {
+                        let label = columns[sampleIndex]
+                        XCTAssertEqual(sample.convert(sample.bounds, to: document).midX,
+                                       label.convert(label.bounds, to: document).midX, accuracy: 1)
+                    }
+                    XCTAssertEqual(descendants(in: sample, of: NSImageView.self).count, button.preset.appearance.percentageOnly ? 0 : 1)
+                }
+                if sampleFrames.count == 2 {
+                    XCTAssertFalse(sampleFrames[0].intersects(sampleFrames[1]), "Both preset examples must remain readable")
+                    XCTAssertLessThan(sampleFrames[0].midX, sampleFrames[1].midX)
+                    if index > 0 {
+                        let first = descendants(in: presets[0], of: BatterySettingsPreview.self)
+                        for (reference, sample) in zip(first, samples) {
+                            XCTAssertEqual(sample.convert(sample.bounds, to: document).midX,
+                                           reference.convert(reference.bounds, to: document).midX, accuracy: 1,
+                                           "Sample columns must be consistently aligned")
+                        }
+                    }
+                }
+            }
+
+            AppPreferences.applyAppearance(BatteryAppearancePreset.classic.appearance)
+            controller.selectPane(.general)
+            controller.updateBatterySnapshot(BatterySnapshot(percentage: 9, isCharging: true, isConnectedToPower: true, minutesRemaining: nil))
+            for button in presets {
+                let samples = descendants(in: button, of: BatterySettingsPreview.self)
+                XCTAssertEqual(samples.compactMap { $0.snapshot?.percentage }, [20, 80])
+                XCTAssertEqual(samples.compactMap { $0.snapshot?.isCharging }, [false, true])
+                XCTAssertTrue(samples.allSatisfy { $0.appearanceOverride == button.preset.appearance })
+            }
+        }
+    }
+
+    func testTopLevelCardsHaveAtLeast24PointsOfActualVerticalSeparationInEveryPane() throws {
+        _ = NSApplication.shared
+        let controller = makeGeometryController()
+        defer { controller.close() }
+        for pane in BetterBatterySettingsPane.allCases {
+            controller.selectPane(pane)
+            let root = try XCTUnwrap(controller.window?.contentView)
+            root.layoutSubtreeIfNeeded()
+            let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
+            let document = try XCTUnwrap(scroll.documentView)
+            document.layoutSubtreeIfNeeded()
+            XCTAssertTrue(document.isFlipped, "This test measures top-to-bottom gaps in document coordinates")
+            let stack = try XCTUnwrap(document.subviews.first as? NSStackView)
+            let cards = stack.arrangedSubviews.filter { !$0.isHidden && (pane == .general || $0 is SettingsCardView) }
+            XCTAssertGreaterThanOrEqual(cards.count, 2, "\(pane) must exercise adjacent card spacing")
+            let frames = cards.map { $0.convert($0.bounds, to: document) }
+            for (upper, lower) in zip(frames, frames.dropFirst()) {
+                XCTAssertGreaterThanOrEqual(lower.minY - upper.maxY, 24 - 0.01,
+                    "\(pane): actual adjacent card frames need 24pt, not merely a stack spacing value")
+                XCTAssertFalse(upper.intersects(lower))
+            }
+        }
+    }
+
+    func testCompactLiveHeaderAndAllPresetsFitTheInitialViewportWithoutOverlap() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(BatteryAppearancePreset.standard.appearance)
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            controller.selectPane(.general)
+            let root = try XCTUnwrap(controller.window?.contentView)
+            root.layoutSubtreeIfNeeded()
+            XCTAssertEqual(root.bounds.width, 620, accuracy: 0.5)
+            XCTAssertEqual(root.bounds.height, 650, accuracy: 0.5)
+            XCTAssertTrue(root.isFlipped)
+            let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
+            let document = try XCTUnwrap(scroll.documentView)
+            document.layoutSubtreeIfNeeded()
+            XCTAssertEqual(scroll.contentView.bounds.minY, 0, accuracy: 0.5, "The initial sheet opens at the top")
+            let live = try XCTUnwrap(descendants(in: root, of: BatterySettingsPreview.self).first {
+                $0.usesCurrentAppearance && $0.scale == 2
+            })
+            let header = try XCTUnwrap(root.subviews.first { live.isDescendant(of: $0) })
+            let headerFrame = header.convert(header.bounds, to: root)
+            XCTAssertGreaterThanOrEqual(headerFrame.height, live.bounds.height)
+            XCTAssertLessThanOrEqual(headerFrame.height, 190,
+                "The compact live header must leave enough room for the complete comparison sheet")
+            XCTAssertTrue(root.bounds.contains(headerFrame))
+
+            let presets = descendants(in: document, of: SettingsPresetButton.self)
+            XCTAssertEqual(presets.count, BatteryAppearancePreset.allCases.count)
+            XCTAssertTrue(presets.contains { $0.preset == .reversedNumberLeft })
+            XCTAssertTrue(presets.contains { $0.preset == .reversed })
+            let viewport = scroll.contentView.convert(scroll.contentView.bounds, to: root)
+            for button in presets {
+                let frame = button.convert(button.bounds, to: root)
+                XCTAssertTrue(viewport.insetBy(dx: -0.5, dy: -0.5).contains(frame),
+                    "\(button.title) must be fully visible without scrolling at 620×650")
+                XCTAssertGreaterThanOrEqual(frame.minY, headerFrame.maxY + 8 - 0.01)
+                XCTAssertFalse(frame.intersects(headerFrame))
+            }
+            let columnHeader = try control(NSView.self, "general.presets.header", in: document)
+            XCTAssertFalse(headerFrame.intersects(columnHeader.convert(columnHeader.bounds, to: root)))
+
+            // Check the labels and icon views themselves, not only their card
+            // containers: a compressed row must not overlap its siblings.
+            let visibleHeaderLeaves: [NSView] = descendants(in: header, of: NSTextField.self).map { $0 as NSView }
+                + descendants(in: header, of: NSImageView.self).map { $0 as NSView }
+            let leafFrames = visibleHeaderLeaves.filter { !$0.isHiddenOrHasHiddenAncestor }.map {
+                // AppKit text fields have optical alignment insets; compare the
+                // content they align, not the transparent two-point text gutter.
+                let localFrame = $0.alignmentRect(forFrame: $0.frame)
+                return $0.superview!.convert(localFrame, to: header)
+            }
+            for (index, frame) in leafFrames.enumerated() {
+                XCTAssertGreaterThan(frame.width, 0)
+                XCTAssertGreaterThan(frame.height, 0)
+                XCTAssertTrue(header.bounds.insetBy(dx: -0.5, dy: -0.5).contains(frame), "Header \(header.bounds), leaf \(frame)")
+                for other in leafFrames.dropFirst(index + 1) {
+                    XCTAssertFalse(frame.insetBy(dx: 0.25, dy: 0.25).intersects(other.insetBy(dx: 0.25, dy: 0.25)),
+                        "Live preview, status, examples, and their labels must not overlap")
+                }
+            }
+        }
+    }
+
+    func testGeneralGroupOrderRetainsAccessibleIndividualControls() throws {
+        _ = NSApplication.shared
+        let controller = makeGeometryController()
+        defer { controller.close() }
+        controller.selectPane(.general)
+        let root = try XCTUnwrap(controller.window?.contentView)
+        root.layoutSubtreeIfNeeded()
+        let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
+        let document = try XCTUnwrap(scroll.documentView)
+        let rows = descendants(in: document, of: SettingsPresetButton.self)
+        XCTAssertEqual(rows.count, BatteryAppearancePreset.allCases.count)
+        try chooseRoute(1, in: root)
+        root.layoutSubtreeIfNeeded()
+        document.layoutSubtreeIfNeeded()
+        let headings = try ["Configurations", "Layout & Percentage", "Battery Icon", "App"].map { key in
+            try XCTUnwrap(descendants(in: document, of: NSTextField.self).first { $0.stringValue == L10n.tr(key) }, key)
+        }
+        let frames = headings.map { $0.convert($0.bounds, to: document) }
+        for (earlier, later) in zip(frames, frames.dropFirst()) {
+            XCTAssertLessThan(earlier.maxY, later.minY)
+        }
+        let layoutCard = try XCTUnwrap(headings[1].superview), batteryCard = try XCTUnwrap(headings[2].superview)
+        let appCard = try XCTUnwrap(headings[3].superview)
+        let layout = try control(NSSegmentedControl.self, "general.layout", in: layoutCard)
+        XCTAssertEqual(layout.segmentCount, 3)
+        let symbol = try control(NSButton.self, "general.showPercent", in: layoutCard)
+        let reverse = try control(NSButton.self, "general.reverse", in: batteryCard)
+        let text = try popup(containing: "Compact", in: layoutCard)
+        let design = try popup(containing: "Classic", in: batteryCard)
+        let bolt = try popup(containing: "Full Battery + Bolt", in: batteryCard)
+        let color = try popup(containing: "Battery Status", in: batteryCard)
+        XCTAssertEqual(Set(text.itemTitles), Set(PercentageTextStyle.allCases.map(\.title)))
+        XCTAssertEqual(Set(design.itemTitles), Set(BatteryDesign.allCases.map(\.title)))
+        XCTAssertEqual(Set(bolt.itemTitles), Set(ChargingIconStyle.allCases.map(\.title)))
+        XCTAssertEqual(Set(color.itemTitles), Set(BatteryColorStyle.allCases.map(\.title)))
+        let appTitles = Set(descendants(in: appCard, of: NSButton.self).map(\.title))
+        XCTAssertTrue(appTitles.contains(L10n.tr("Open at Login")))
+        XCTAssertTrue(appTitles.contains(L10n.tr("Hide Apple’s Battery…")))
+
+        let choices: [NSControl] = [layout, symbol, reverse, text, design, bolt, color]
+        for choice in choices {
+            XCTAssertFalse(choice.isHiddenOrHasHiddenAncestor)
+            XCTAssertNotNil(choice.target)
+            XCTAssertNotNil(choice.action)
+            XCTAssertTrue(document.bounds.insetBy(dx: -0.5, dy: -0.5).contains(choice.convert(choice.bounds, to: document)))
+        }
+        for row in rows {
+            XCTAssertEqual(row.accessibilityRole(), .radioButton)
+            XCTAssertTrue(row.accessibilityLabel()?.contains(row.title) == true)
+            XCTAssertTrue(row.acceptsFirstResponder)
+        }
+    }
+
+    private func chooseRoute(_ index: Int, in root: NSView) throws {
+        let route = try control(ConfigurationRoutePicker.self, "general.configurationRoute", in: root)
+        route.select(index, notify: true)
+        XCTAssertEqual(route.selectedIndex, index)
+        root.layoutSubtreeIfNeeded()
+    }
+
+    func testConfigurationRoutesPreserveAppearance() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            var custom = BatteryAppearancePreset.standard.appearance
+            custom.reversed = true
+            custom.hidesPercentSymbol = true
+            AppPreferences.applyAppearance(custom)
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            root.layoutSubtreeIfNeeded()
+            let route = try control(ConfigurationRoutePicker.self, "general.configurationRoute", in: root)
+            let routeButtons = descendants(in: route, of: NSButton.self)
+            XCTAssertEqual(routeButtons.map(\.title), [L10n.tr("Suggested configurations"), L10n.tr("Configure manually")])
+            for button in routeButtons {
+                XCTAssertGreaterThanOrEqual(button.bounds.width, button.intrinsicContentSize.width - 1,
+                                            "Route labels should not be clipped in longer languages")
+                XCTAssertGreaterThanOrEqual(button.bounds.height, 30, "Native text tabs retain useful click targets")
+            }
+            let saved = appearancePreferenceKeys.map { UserDefaults.standard.object(forKey: $0) as? NSObject }
+            XCTAssertEqual(route.selectedIndex, 0)
+            XCTAssertFalse(descendants(in: root, of: NSView.self).contains { $0.identifier?.rawValue == "general.manual" })
+            let table = try control(NSView.self, "general.comparisonTable", in: root)
+            XCTAssertEqual(descendants(in: table, of: SettingsPresetButton.self).count, BatteryAppearancePreset.allCases.count)
+            try chooseRoute(1, in: root)
+            XCTAssertFalse(table.isDescendant(of: root))
+            XCTAssertTrue(descendants(in: root, of: SettingsPresetButton.self).isEmpty)
+            let manual = try control(NSView.self, "general.manual", in: root)
+            for field in descendants(in: manual, of: NSControl.self) where !field.isHiddenOrHasHiddenAncestor {
+                let frame = field.convert(field.bounds, to: root)
+                XCTAssertGreaterThanOrEqual(frame.minX, 0)
+                XCTAssertLessThanOrEqual(frame.maxX, root.bounds.width)
+            }
+            try chooseRoute(0, in: root)
+            XCTAssertFalse(manual.isDescendant(of: root))
+            XCTAssertTrue(table.isDescendant(of: root))
+            XCTAssertEqual(descendants(in: root, of: SettingsPresetButton.self).count, BatteryAppearancePreset.allCases.count)
+            XCTAssertEqual(BatteryPreviewAppearance.current, custom)
+            XCTAssertEqual(appearancePreferenceKeys.map { UserDefaults.standard.object(forKey: $0) as? NSObject }, saved)
+        }
+    }
+
+    func testManualGroupsHaveDistinctSurfacesAndReadableControls() throws {
+        _ = NSApplication.shared
+        let previousAppearance = NSApp.appearance
+        defer { NSApp.appearance = previousAppearance }
+        if let requested = ProcessInfo.processInfo.environment["BETTER_BATTERY_PREVIEW_APPEARANCE"] {
+            NSApp.appearance = NSAppearance(named: requested == "dark" ? .darkAqua : .aqua)
+        }
+        let controller = makeGeometryController()
+        defer { controller.close() }
+        let root = try XCTUnwrap(controller.window?.contentView)
+        try chooseRoute(1, in: root)
+        let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
+        let document = try XCTUnwrap(scroll.documentView)
+        document.layoutSubtreeIfNeeded()
+        let groups = try ["general.layoutGroup", "general.iconGroup", "general.appGroup"].map {
+            try control(SettingsCardView.self, $0, in: document)
+        }
+        let groupFrames = groups.map { $0.convert($0.bounds, to: document) }
+        for (earlier, later) in zip(groupFrames, groupFrames.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(later.minY - earlier.maxY, 24 - 0.01,
+                "Separate topics need clear space between their surfaces, not only between headings")
+        }
+        for group in groups {
+            XCTAssertTrue(document.bounds.insetBy(dx: -1, dy: -1).contains(group.convert(group.bounds, to: document)))
+            for field in descendants(in: group, of: NSControl.self) where !field.isHiddenOrHasHiddenAncestor {
+                let frame = field.convert(field.bounds, to: group)
+                XCTAssertTrue(group.bounds.insetBy(dx: -1, dy: -1).contains(frame),
+                              "Manual controls stay within their topic: \(field.identifier?.rawValue ?? String(describing: type(of: field)))")
+                if let label = field as? NSTextField, let cell = label.cell {
+                    let required = cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: label.bounds.width, height: 1000))
+                    XCTAssertLessThanOrEqual(required.height, label.bounds.height + 1, label.stringValue)
+                }
+            }
+        }
+        try render(root, named: "settings-general-manual")
+        try render(document, named: "settings-general-manual-controls")
+        try control(NSButton.self, "general.showProof", in: root).performClick(nil)
+        root.layoutSubtreeIfNeeded()
+        try render(root, named: "settings-general-manual-proof")
+        let proof = try XCTUnwrap(descendants(in: root, of: LegibilityProofView.self).first)
+        XCTAssertLessThanOrEqual(proof.convert(proof.bounds, to: root).maxY, scroll.frame.minY + 1)
+    }
+
+    private func render(_ view: NSView, named name: String) throws {
+        guard let path = ProcessInfo.processInfo.environment["BETTER_BATTERY_RENDER_PREVIEWS"] else { return }
+        let directory = URL(fileURLWithPath: path, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let bitmap = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            .write(to: directory.appendingPathComponent("\(name)-\(L10n.currentLanguageCode).png"))
+    }
+
+    private func makeGeometryController() -> SettingsWindowController {
+        let cache = BatteryHealthCache()
+        cache.snapshot = BatteryHealthSnapshot(condition: "Good", maximumCapacity: 92, cycleCount: 444)
+        cache.lastRefresh = Date()
+        return SettingsWindowController(batteryHealthCache: cache, notificationManager: nil,
+            batterySnapshot: BatterySnapshot(percentage: 73, isCharging: false, isConnectedToPower: false, minutesRemaining: 240),
+            applicationInfo: ["CFBundleShortVersionString": "1.7.3"])
+    }
+
+    private func control<T: NSView>(_ type: T.Type, _ id: String, in root: NSView,
+                                    file: StaticString = #filePath, line: UInt = #line) throws -> T {
+        try XCTUnwrap(descendants(in: root, of: type).first { $0.identifier?.rawValue == id },
+                      id, file: file, line: line)
+    }
+
+    private func popup(containing title: String, in root: NSView,
+                       file: StaticString = #filePath, line: UInt = #line) throws -> NSPopUpButton {
+        try XCTUnwrap(descendants(in: root, of: NSPopUpButton.self).first { $0.itemTitles.contains(L10n.tr(title)) },
+                      title, file: file, line: line)
+    }
+
+    private func choosePopup(_ title: String, in root: NSView) throws {
+        let picker = try popup(containing: title, in: root)
+        picker.selectItem(withTitle: L10n.tr(title))
+        XCTAssertTrue(picker.sendAction(picker.action, to: picker.target))
+        XCTAssertEqual(picker.titleOfSelectedItem, L10n.tr(title))
+    }
+
+    private func assertControlsMatch(_ appearance: BatteryPreviewAppearance, in root: NSView) throws {
+        let layout = try control(NSSegmentedControl.self, "general.layout", in: root)
+        XCTAssertEqual(layout.selectedSegment, appearance.percentageOnly ? 2 : appearance.position == .rightOfBattery ? 0 : 1)
+        XCTAssertEqual(try control(NSButton.self, "general.reverse", in: root).state, appearance.reversed ? .on : .off)
+        XCTAssertEqual(try control(NSButton.self, "general.showPercent", in: root).state, appearance.hidesPercentSymbol ? .off : .on)
+        XCTAssertEqual(try popup(containing: "Classic", in: root).titleOfSelectedItem, appearance.design.title)
+        XCTAssertEqual(try popup(containing: "Compact", in: root).titleOfSelectedItem, appearance.textStyle.title)
+        XCTAssertEqual(try popup(containing: "Full Battery + Bolt", in: root).titleOfSelectedItem, appearance.chargingStyle.title)
+        XCTAssertEqual(try popup(containing: "Battery Status", in: root).titleOfSelectedItem, appearance.colorStyle.title)
+    }
+
+    private let appearancePreferenceKeys = [
+        "ShowPercentageOnly", "PercentagePosition", "BatteryDesign", "ReverseBattery",
+        "ChargingIconStyle", "PercentageTextStyle", "HidePercentSymbol", "BatteryColorStyle",
+        "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode"
+    ]
+
+    func testLegibilityAidsSurvivePresetChangesAndActualSizeFits() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(.init())
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            try chooseRoute(1, in: root)
+            try choosePopup("Semibold", in: root)
+            try choosePopup("Follow macOS", in: root)
+            let steady = try control(NSButton.self, "general.steadyWidth", in: root)
+            steady.performClick(nil)
+            XCTAssertEqual(AppPreferences.percentageTextStyle, .readable)
+            XCTAssertEqual(AppPreferences.percentageDigitWeight, .semibold)
+            XCTAssertTrue(AppPreferences.steadyWidth)
+            XCTAssertEqual(AppPreferences.contrastMode, .followSystem)
+            try chooseRoute(0, in: root)
+            let row = try XCTUnwrap(descendants(in: root, of: SettingsPresetButton.self).first { $0.preset == .reversedNumberLeft })
+            row.performClick(nil)
+            var expected = row.preset.appearance
+            expected.digitWeight = .semibold
+            expected.steadyWidth = true
+            expected.contrastMode = .followSystem
+            XCTAssertEqual(BatteryPreviewAppearance.current, expected)
+            XCTAssertEqual(row.state, .on)
+            let proofButton = try control(NSButton.self, "general.showProof", in: root)
+            proofButton.performClick(nil)
+            root.layoutSubtreeIfNeeded()
+            let proof = try XCTUnwrap(descendants(in: root, of: LegibilityProofView.self).first)
+            let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
+            let frame = proof.convert(proof.bounds, to: root)
+            XCTAssertTrue(root.bounds.insetBy(dx: -1, dy: -1).contains(frame))
+            XCTAssertGreaterThan(frame.height, 30)
+            XCTAssertLessThanOrEqual(frame.maxY, scroll.frame.minY + 1)
+            for label in descendants(in: proof, of: NSTextField.self) where !label.isHiddenOrHasHiddenAncestor {
+                XCTAssertTrue(proof.bounds.insetBy(dx: -2, dy: -2).contains(label.convert(label.bounds, to: proof)), label.stringValue)
+            }
+            if let path = ProcessInfo.processInfo.environment["BETTER_BATTERY_RENDER_PREVIEWS"] {
+                let directory = URL(fileURLWithPath: path, isDirectory: true)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let rep = try XCTUnwrap(root.bitmapImageRepForCachingDisplay(in: root.bounds))
+                root.cacheDisplay(in: root.bounds, to: rep)
+                try XCTUnwrap(rep.representation(using: .png, properties: [:]))
+                    .write(to: directory.appendingPathComponent("actual-size-\(L10n.currentLanguageCode).png"))
+            }
+            try control(NSButton.self, "general.showExamples", in: root).performClick(nil)
+            XCTAssertFalse(proof.isDescendant(of: root))
+            XCTAssertEqual(proofButton.state, .off)
+        }
+    }
+
+    private func withSavedAppearancePreferences(_ body: () throws -> Void) rethrows {
+        let defaults = UserDefaults.standard
+        let saved = appearancePreferenceKeys.map { defaults.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(appearancePreferenceKeys, saved) {
+                if let value { defaults.set(value, forKey: key) }
+                else { defaults.removeObject(forKey: key) }
+            }
+        }
+        try body()
+    }
+
+    private func currentConfiguration(in root: NSView) throws -> NSTextField {
+        try XCTUnwrap(descendants(in: root, of: NSTextField.self).first {
+            $0.identifier?.rawValue == "currentConfiguration"
+        })
+    }
+
+    private func descendants<T: NSView>(in view: NSView, of type: T.Type) -> [T] {
+        let current = (view as? T).map { [$0] } ?? []
+        return current + view.subviews.flatMap { descendants(in: $0, of: type) }
+    }
+}

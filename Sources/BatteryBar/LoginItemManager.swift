@@ -58,31 +58,31 @@ struct LoginItemManager {
         switch status {
         case .notRegistered:
             LoginItemPresentation(
-                title: "Open at Login",
+                title: L10n.tr("Open at Login"),
                 indicator: .off,
                 action: .register
             )
         case .enabled:
             LoginItemPresentation(
-                title: "Open at Login",
+                title: L10n.tr("Open at Login"),
                 indicator: .on,
                 action: .unregister
             )
         case .requiresApproval:
             LoginItemPresentation(
-                title: "Open at Login — Approval Required",
+                title: L10n.tr("Open at Login — Approval Required"),
                 indicator: .approvalRequired,
                 action: .openSettings
             )
         case .notFound:
             LoginItemPresentation(
-                title: "Open at Login",
+                title: L10n.tr("Open at Login"),
                 indicator: .off,
                 action: .register
             )
         @unknown default:
             LoginItemPresentation(
-                title: "Open at Login — Unavailable",
+                title: L10n.tr("Open at Login — Unavailable"),
                 indicator: .unavailable,
                 action: .none
             )

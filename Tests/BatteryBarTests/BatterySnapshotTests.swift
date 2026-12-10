@@ -20,9 +20,9 @@ final class BatterySnapshotTests: XCTestCase {
             minutesRemaining: nil,
             minutesToFull: 33
         )
-        XCTAssertEqual(charging.stateDescription, "Charging")
-        XCTAssertEqual(charging.powerSourceDescription, "Power Adapter")
-        XCTAssertEqual(charging.timeDescription, "33 min until full")
+        XCTAssertEqual(charging.stateDescription, L10n.tr("Charging"))
+        XCTAssertEqual(charging.powerSourceDescription, L10n.tr("Power Adapter"))
+        XCTAssertEqual(charging.timeDescription, L10n.tr("%@ until full", L10n.tr("%d min", 33)))
 
         let roundedToOneHundredWhileCharging = BatterySnapshot(
             percentage: 100,
@@ -34,11 +34,11 @@ final class BatterySnapshotTests: XCTestCase {
         )
         XCTAssertEqual(
             roundedToOneHundredWhileCharging.stateDescription,
-            "Charging"
+            L10n.tr("Charging")
         )
         XCTAssertEqual(
             roundedToOneHundredWhileCharging.timeDescription,
-            "10 min until full"
+            L10n.tr("%@ until full", L10n.tr("%d min", 10))
         )
 
         let finishingCharge = BatterySnapshot(
@@ -50,8 +50,8 @@ final class BatterySnapshotTests: XCTestCase {
             minutesRemaining: nil,
             minutesToFull: 17
         )
-        XCTAssertEqual(finishingCharge.stateDescription, "Finishing Charge")
-        XCTAssertEqual(finishingCharge.timeDescription, "17 min until full")
+        XCTAssertEqual(finishingCharge.stateDescription, L10n.tr("Finishing Charge"))
+        XCTAssertEqual(finishingCharge.timeDescription, L10n.tr("%@ until full", L10n.tr("%d min", 17)))
 
         let finishingChargeWithoutEstimate = BatterySnapshot(
             percentage: 99,
@@ -63,7 +63,7 @@ final class BatterySnapshotTests: XCTestCase {
         )
         XCTAssertEqual(
             finishingChargeWithoutEstimate.timeDescription,
-            "Finishing Charge"
+            L10n.tr("Finishing Charge")
         )
 
         XCTAssertEqual(
@@ -73,7 +73,7 @@ final class BatterySnapshotTests: XCTestCase {
                 isConnectedToPower: true,
                 minutesRemaining: nil
             ).stateDescription,
-            "Fully Charged"
+            L10n.tr("Fully Charged")
         )
         XCTAssertEqual(
             BatterySnapshot(
@@ -82,7 +82,7 @@ final class BatterySnapshotTests: XCTestCase {
                 isConnectedToPower: false,
                 minutesRemaining: 135
             ).powerSourceDescription,
-            "Battery"
+            L10n.tr("Battery")
         )
         XCTAssertEqual(
             BatterySnapshot(
@@ -91,7 +91,7 @@ final class BatterySnapshotTests: XCTestCase {
                 isConnectedToPower: false,
                 minutesRemaining: 135
             ).timeDescription,
-            "2 hr 15 min remaining"
+            L10n.tr("%@ remaining", L10n.tr("%d hr %d min", 2, 15))
         )
     }
 
@@ -147,18 +147,18 @@ final class BatterySnapshotTests: XCTestCase {
         )
         XCTAssertEqual(
             ChargingIconStyle.percentageFill.title,
-            "Battery Level + Bolt"
+            L10n.tr("Battery Level + Bolt")
         )
         XCTAssertEqual(
             ChargingIconStyle.original.title,
-            "Full Battery + Bolt"
+            L10n.tr("Full Battery + Bolt")
         )
     }
 
     func testBatteryDesignsHaveStableTitles() {
         XCTAssertEqual(BatteryDesign.allCases, [.modern, .classic])
-        XCTAssertEqual(BatteryDesign.modern.title, "Modern")
-        XCTAssertEqual(BatteryDesign.classic.title, "Classic")
+        XCTAssertEqual(BatteryDesign.modern.title, L10n.tr("Modern"))
+        XCTAssertEqual(BatteryDesign.classic.title, L10n.tr("Classic"))
     }
 
     func testModernFillTracksBatteryLevelOnRetinaPixelGrid() {
@@ -188,11 +188,11 @@ final class BatterySnapshotTests: XCTestCase {
     func testPercentSymbolSettingUsesCurrentBatteryLevel() {
         XCTAssertEqual(
             SettingsWindowController.percentSymbolDetail(percentage: 87),
-            "Display 87 instead of 87%."
+            L10n.tr("Display %d instead of %d%%.", 87, 87)
         )
         XCTAssertEqual(
             SettingsWindowController.percentSymbolDetail(percentage: nil),
-            "Display the battery level without the percent symbol."
+            L10n.tr("Display the battery level without the percent symbol.")
         )
     }
 
@@ -203,11 +203,11 @@ final class BatterySnapshotTests: XCTestCase {
         )
         XCTAssertEqual(
             PercentagePosition.rightOfBattery.title,
-            "Right of Battery"
+            L10n.tr("Right of Battery")
         )
         XCTAssertEqual(
             PercentagePosition.leftOfBattery.title,
-            "Left of Battery"
+            L10n.tr("Left of Battery")
         )
     }
 
@@ -342,7 +342,7 @@ final class BatterySnapshotTests: XCTestCase {
         )
         XCTAssertEqual(
             BatteryStatusController.powerSourceTitle(snapshot: connected),
-            "Power Source: Power Adapter"
+            L10n.tr("Power Source: %@", L10n.tr("Power Adapter"))
         )
 
         let battery = BatterySnapshot(
@@ -353,7 +353,7 @@ final class BatterySnapshotTests: XCTestCase {
         )
         XCTAssertEqual(
             BatteryStatusController.powerSourceTitle(snapshot: battery),
-            "Power Source: Battery"
+            L10n.tr("Power Source: %@", L10n.tr("Battery"))
         )
     }
 
@@ -454,7 +454,7 @@ final class BatterySnapshotTests: XCTestCase {
         XCTAssertEqual(
             LoginItemManager.presentation(for: .notRegistered),
             LoginItemPresentation(
-                title: "Open at Login",
+                title: L10n.tr("Open at Login"),
                 indicator: .off,
                 action: .register
             )
@@ -462,7 +462,7 @@ final class BatterySnapshotTests: XCTestCase {
         XCTAssertEqual(
             LoginItemManager.presentation(for: .enabled),
             LoginItemPresentation(
-                title: "Open at Login",
+                title: L10n.tr("Open at Login"),
                 indicator: .on,
                 action: .unregister
             )
@@ -470,7 +470,7 @@ final class BatterySnapshotTests: XCTestCase {
         XCTAssertEqual(
             LoginItemManager.presentation(for: .requiresApproval),
             LoginItemPresentation(
-                title: "Open at Login — Approval Required",
+                title: L10n.tr("Open at Login — Approval Required"),
                 indicator: .approvalRequired,
                 action: .openSettings
             )
@@ -478,7 +478,7 @@ final class BatterySnapshotTests: XCTestCase {
         XCTAssertEqual(
             LoginItemManager.presentation(for: .notFound),
             LoginItemPresentation(
-                title: "Open at Login",
+                title: L10n.tr("Open at Login"),
                 indicator: .off,
                 action: .register
             )
@@ -491,14 +491,14 @@ final class BatterySnapshotTests: XCTestCase {
             BetterBatterySettingsPane.allCases,
             [.general, .notifications, .batteryHealth]
         )
-        XCTAssertEqual(BetterBatterySettingsPane.general.title, "General")
+        XCTAssertEqual(BetterBatterySettingsPane.general.title, L10n.tr("General"))
         XCTAssertEqual(
             BetterBatterySettingsPane.general.symbolName,
             "gearshape"
         )
         XCTAssertEqual(
             BetterBatterySettingsPane.notifications.title,
-            "Notifications"
+            L10n.tr("Notifications")
         )
         XCTAssertEqual(
             BetterBatterySettingsPane.notifications.symbolName,
@@ -506,7 +506,7 @@ final class BatterySnapshotTests: XCTestCase {
         )
         XCTAssertEqual(
             BetterBatterySettingsPane.batteryHealth.title,
-            "Battery Health"
+            L10n.tr("Battery Health")
         )
         XCTAssertEqual(
             BetterBatterySettingsPane.batteryHealth.symbolName,
@@ -518,8 +518,7 @@ final class BatterySnapshotTests: XCTestCase {
         )
         XCTAssertEqual(
             SettingsWindowController.systemBatteryGuidance,
-            "Hide Apple’s battery by Command-dragging it out of the menu bar, " +
-                "or unchecking Battery in System Settings › Menu Bar."
+            L10n.tr("Hold ⌘ and drag Apple’s battery out of the menu bar. Or open System Settings › Menu Bar and turn off Battery.")
         )
     }
 

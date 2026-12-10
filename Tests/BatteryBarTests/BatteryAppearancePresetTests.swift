@@ -1,0 +1,138 @@
+import Foundation
+import XCTest
+@testable import BatteryBar
+
+final class BatteryAppearancePresetTests: XCTestCase {
+    private let appearanceKeys = [
+        "BatteryDesign", "ChargingIconStyle", "PercentagePosition", "PercentageTextStyle",
+        "ReverseBattery", "ShowPercentageOnly", "HidePercentSymbol", "BatteryColorStyle",
+        "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode"
+    ]
+
+    func testDefaultPresetMatchesFreshInstall() {
+        withSavedDefaults(keys: appearanceKeys) {
+            appearanceKeys.forEach { UserDefaults.standard.removeObject(forKey: $0) }
+            XCTAssertEqual(BatteryAppearancePreset.standard.appearance, .current)
+            XCTAssertEqual(BatteryAppearancePreset.standard.appearance, BatteryPreviewAppearance())
+
+            let recorder = NotificationRecorder()
+            let observer = observeAppearanceChanges(recorder)
+            defer { NotificationCenter.default.removeObserver(observer) }
+            AppPreferences.applyAppearance(BatteryAppearancePreset.standard.appearance)
+            XCTAssertTrue(recorder.snapshots.isEmpty)
+            XCTAssertTrue(appearanceKeys.allSatisfy { UserDefaults.standard.object(forKey: $0) == nil })
+        }
+    }
+
+    func testPresetDefinitionsAreCompleteAndIndependent() {
+        let expected: [(BatteryAppearancePreset, String, BatteryPreviewAppearance)] = [
+            (.standard, "Default", BatteryPreviewAppearance()),
+            (.color, "Color", BatteryPreviewAppearance(colorStyle: .batteryStatus)),
+            (.classic, "Classic", BatteryPreviewAppearance(
+                design: .classic, chargingStyle: .original,
+                position: .leftOfBattery, textStyle: .compact
+            )),
+            (.compact, "Compact", BatteryPreviewAppearance(textStyle: .compact, hidesPercentSymbol: true)),
+            (.reversed, "Number Right · Reversed", BatteryPreviewAppearance(reversed: true)),
+            (.reversedNumberLeft, "Number Left · Reversed", BatteryPreviewAppearance(position: .leftOfBattery, reversed: true)),
+            (.numberOnly, "Number Only", BatteryPreviewAppearance(percentageOnly: true))
+        ]
+        XCTAssertEqual(BatteryAppearancePreset.allCases.count, expected.count)
+        for (preset, title, appearance) in expected {
+            XCTAssertEqual(preset.title, L10n.tr(title))
+            XCTAssertEqual(preset.appearance, appearance)
+        }
+        for (index, preset) in BatteryAppearancePreset.allCases.enumerated() {
+            XCTAssertEqual(preset.appearance, expected[index].2)
+            for other in BatteryAppearancePreset.allCases.dropFirst(index + 1) {
+                XCTAssertNotEqual(preset.appearance, other.appearance)
+            }
+        }
+    }
+
+    func testBatchNotifiesOnceWithCompleteAppearanceAndIsIdempotent() {
+        withSavedDefaults(keys: appearanceKeys) {
+            AppPreferences.applyAppearance(BatteryAppearancePreset.numberOnly.appearance)
+            let recorder = NotificationRecorder()
+            let observer = observeAppearanceChanges(recorder)
+            defer { NotificationCenter.default.removeObserver(observer) }
+
+            let requested = BatteryPreviewAppearance(
+                design: .classic, chargingStyle: .original, position: .leftOfBattery,
+                textStyle: .compact, reversed: true, percentageOnly: false,
+                hidesPercentSymbol: true, colorStyle: .lowBattery
+            )
+            AppPreferences.applyAppearance(requested)
+            XCTAssertEqual(BatteryPreviewAppearance.current, requested)
+            XCTAssertEqual(recorder.snapshots, [requested], "Observers must never receive a partially applied appearance")
+            let persisted = appearanceKeys.map { UserDefaults.standard.object(forKey: $0) as? NSObject }
+            AppPreferences.applyAppearance(requested)
+            XCTAssertEqual(recorder.snapshots, [requested])
+            XCTAssertEqual(appearanceKeys.map { UserDefaults.standard.object(forKey: $0) as? NSObject }, persisted)
+        }
+    }
+
+    func testAllPresetsPersistAndLeaveNotificationAndLoginPreferencesUnchanged() {
+        let unrelated: [String: Any] = [
+            "AppliedOpenAtLoginDefault": true,
+            "DischargingNotificationThresholds": [5, 20],
+            "ChargingNotificationThresholds": [80, 100],
+            "CustomDischargingNotificationEnabled": true,
+            "CustomDischargingNotificationPercentage": 35,
+            "CustomChargingNotificationEnabled": true,
+            "CustomChargingNotificationPercentage": 90,
+            "BetterBatteryPresetTestUnrelatedValue": "preserve me"
+        ]
+        withSavedDefaults(keys: appearanceKeys + unrelated.keys.sorted()) {
+            for (key, value) in unrelated { UserDefaults.standard.set(value, forKey: key) }
+            AppPreferences.applyAppearance(BatteryAppearancePreset.numberOnly.appearance)
+            let recorder = NotificationRecorder()
+            let observer = observeAppearanceChanges(recorder)
+            defer { NotificationCenter.default.removeObserver(observer) }
+
+            for preset in BatteryAppearancePreset.allCases {
+                AppPreferences.applyAppearance(preset.appearance)
+                XCTAssertEqual(BatteryPreviewAppearance.current, preset.appearance)
+                for (key, value) in unrelated {
+                    XCTAssertEqual(UserDefaults.standard.object(forKey: key) as? NSObject, value as? NSObject)
+                }
+            }
+            XCTAssertEqual(recorder.snapshots, BatteryAppearancePreset.allCases.map(\.appearance))
+        }
+    }
+
+    private func withSavedDefaults(keys: [String], _ body: () -> Void) {
+        let defaults = UserDefaults.standard
+        let original = keys.map { defaults.object(forKey: $0) }
+        defer {
+            for (key, value) in zip(keys, original) {
+                if let value { defaults.set(value, forKey: key) }
+                else { defaults.removeObject(forKey: key) }
+            }
+        }
+        body()
+    }
+
+    private func observeAppearanceChanges(_ recorder: NotificationRecorder) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(
+            forName: AppPreferences.displayModeDidChangeNotification, object: nil, queue: nil
+        ) { _ in recorder.captureCurrentAppearance() }
+    }
+
+    private final class NotificationRecorder: @unchecked Sendable {
+        private let lock = NSLock()
+        private var captured: [BatteryPreviewAppearance] = []
+
+        var snapshots: [BatteryPreviewAppearance] {
+            lock.lock()
+            defer { lock.unlock() }
+            return captured
+        }
+
+        func captureCurrentAppearance() {
+            lock.lock()
+            defer { lock.unlock() }
+            captured.append(.current)
+        }
+    }
+}

@@ -23,9 +23,20 @@ signed and notarized by Apple.
 ## What it does
 
 - Shows a percentage-matched battery icon with the percentage beside it.
-- Shows charging and external-power states.
+- Shows a lightning bolt while charging and an upright plug when connected to
+  power without charging, including when the battery is full.
+- Lets you compare seven suggested configurations or fine-tune the indicator
+  manually. The reversed battery is available with the number on either side,
+  with a live menu bar preview and optional examples at other levels.
+- Offers three digit weights independently of size, optional fixed-width numbers,
+  and high-contrast fill that can follow macOS accessibility settings. An
+  actual-size preview compares 1%, 11%, and 100% on light and dark backgrounds.
+  Choosing a different suggested layout keeps these reading preferences.
 - Offers a percentage-only mode designed to sit beside Apple's battery icon.
-- Displays battery condition, maximum capacity, and cycle count in Settings.
+- Shows maximum capacity relative to when the battery was new, battery condition,
+  cycle count, and Apple's design cycle limit when the Mac model is recognized.
+- Shows when battery health was last checked. After readings on two different
+  days, a local journal compares capacity and cycles with the first reading.
 - Offers independent charging and draining alerts at preset or custom battery
   levels.
 - Uses distinct original tones for low battery, charge targets, and full charge,
@@ -59,6 +70,11 @@ Run the tests with:
 swift test --disable-sandbox
 ```
 
+Local app builds and release packaging also run `bash script/test_localizations.sh`
+before replacing the app or release. This checks translations and formatting, then
+exercises the suggested configurations and manual controls in each of the
+ten supported languages. It does not change the Mac’s language settings.
+
 Maintainers can create signed and notarized ZIP and DMG releases with:
 
 ```sh
@@ -69,7 +85,7 @@ After uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 for that version with:
 
 ```sh
-./script/generate_appcast.sh 1.7.0
+./script/generate_appcast.sh 1.8
 ```
 
 ## Privacy
@@ -78,6 +94,8 @@ Better Battery reads battery and power-source information supplied locally by
 macOS. Its only network activity is checking the public signed update feed and
 downloading an update when one is available. It does not collect, transmit, or
 sell user data, and it contains no analytics or advertising frameworks.
+Health readings stay on this Mac. The journal uses the existing health check
+when you open Battery Health; it does not schedule background sampling.
 
 ## License
 

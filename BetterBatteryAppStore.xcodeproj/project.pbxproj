@@ -6,6 +6,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A1000000000000000000001C /* ConfigurationRoutePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001C /* ConfigurationRoutePicker.swift */; };
+		A1000000000000000000001A /* BatteryHealthPane.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001A /* BatteryHealthPane.swift */; };
+		A1000000000000000000001B /* BatteryHealthJournal.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2000000000000000000001B /* BatteryHealthJournal.swift */; };
+		A10000000000000000000015 /* L10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* L10n.swift */; };
+		A10000000000000000000016 /* SettingsVisuals.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* SettingsVisuals.swift */; };
 		A10000000000000000000001 /* AppPreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000001 /* AppPreferences.swift */; };
 		A10000000000000000000002 /* BatteryHealthReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000002 /* BatteryHealthReader.swift */; };
 		A10000000000000000000003 /* BatteryIconRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000003 /* BatteryIconRenderer.swift */; };
@@ -25,9 +30,15 @@
 		A10000000000000000000011 /* BetterBattery-Low.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000014 /* BetterBattery-Low.wav */; };
 		A10000000000000000000012 /* BetterBattery-Target.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000015 /* BetterBattery-Target.wav */; };
 		A10000000000000000000013 /* BetterBattery-Full.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* BetterBattery-Full.wav */; };
+		A10000000000000000000014 /* BetterBattery-Critical.wav in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* BetterBattery-Critical.wav */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		A2000000000000000000001C /* ConfigurationRoutePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfigurationRoutePicker.swift; sourceTree = "<group>"; };
+		A2000000000000000000001A /* BatteryHealthPane.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryHealthPane.swift; sourceTree = "<group>"; };
+		A2000000000000000000001B /* BatteryHealthJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryHealthJournal.swift; sourceTree = "<group>"; };
+		A20000000000000000000018 /* L10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = L10n.swift; sourceTree = "<group>"; };
+		A20000000000000000000019 /* SettingsVisuals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsVisuals.swift; sourceTree = "<group>"; };
 		A20000000000000000000001 /* AppPreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPreferences.swift; sourceTree = "<group>"; };
 		A20000000000000000000002 /* BatteryHealthReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryHealthReader.swift; sourceTree = "<group>"; };
 		A20000000000000000000003 /* BatteryIconRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryIconRenderer.swift; sourceTree = "<group>"; };
@@ -50,6 +61,7 @@
 		A20000000000000000000014 /* BetterBattery-Low.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "BetterBattery-Low.wav"; sourceTree = "<group>"; };
 		A20000000000000000000015 /* BetterBattery-Target.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "BetterBattery-Target.wav"; sourceTree = "<group>"; };
 		A20000000000000000000016 /* BetterBattery-Full.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "BetterBattery-Full.wav"; sourceTree = "<group>"; };
+		A20000000000000000000017 /* BetterBattery-Critical.wav */ = {isa = PBXFileReference; lastKnownFileType = audio.wav; path = "BetterBattery-Critical.wav"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,6 +95,8 @@
 			children = (
 				A20000000000000000000001 /* AppPreferences.swift */,
 				A20000000000000000000002 /* BatteryHealthReader.swift */,
+				A2000000000000000000001A /* BatteryHealthPane.swift */,
+				A2000000000000000000001B /* BatteryHealthJournal.swift */,
 				A20000000000000000000003 /* BatteryIconRenderer.swift */,
 				A20000000000000000000004 /* BatteryNotificationManager.swift */,
 				A20000000000000000000013 /* BatteryNotificationSound.swift */,
@@ -91,6 +105,9 @@
 				A20000000000000000000007 /* BatteryStatusController.swift */,
 				A20000000000000000000008 /* BetterBatteryApp.swift */,
 				A20000000000000000000009 /* LoginItemManager.swift */,
+				A20000000000000000000018 /* L10n.swift */,
+				A20000000000000000000019 /* SettingsVisuals.swift */,
+				A2000000000000000000001C /* ConfigurationRoutePicker.swift */,
 				A2000000000000000000000A /* SettingsWindowController.swift */,
 			);
 			name = Sources;
@@ -130,6 +147,7 @@
 				A20000000000000000000014 /* BetterBattery-Low.wav */,
 				A20000000000000000000015 /* BetterBattery-Target.wav */,
 				A20000000000000000000016 /* BetterBattery-Full.wav */,
+				A20000000000000000000017 /* BetterBattery-Critical.wav */,
 			);
 			name = Sounds;
 			path = Resources/Sounds;
@@ -169,7 +187,7 @@
 			compatibilityVersion = "Xcode 16.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
-			knownRegions = (en, Base);
+			knownRegions = (en, de, es, fr, it, "pt-BR", ja, ko, "zh-Hans", ru, Base);
 			mainGroup = A40000000000000000000001;
 			productRefGroup = A40000000000000000000005 /* Products */;
 			projectDirPath = "";
@@ -187,6 +205,7 @@
 				A10000000000000000000011 /* BetterBattery-Low.wav in Resources */,
 				A10000000000000000000012 /* BetterBattery-Target.wav in Resources */,
 				A10000000000000000000013 /* BetterBattery-Full.wav in Resources */,
+				A10000000000000000000014 /* BetterBattery-Critical.wav in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -198,12 +217,12 @@
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = ();
-			inputPaths = ("$(SRCROOT)/Resources/AppIcon.icon",);
+			inputPaths = ("$(SRCROOT)/Resources/AppIcon.icon", "$(SRCROOT)/Resources/Localization", "$(SRCROOT)/script/stage_localizations.sh",);
 			name = "Compile App Icon";
-			outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/AppIcon.icns", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Assets.car",);
+			outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/AppIcon.icns", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/Assets.car", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/en.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/de.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/es.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/fr.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/it.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/pt-BR.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ja.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ko.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/zh-Hans.lproj", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/ru.lproj",);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "\"$SRCROOT/script/compile_app_icon.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\n";
+			shellScript = "\"$SRCROOT/script/compile_app_icon.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\" \"$PRODUCT_BUNDLE_IDENTIFIER\"\nbash \"$SRCROOT/script/stage_localizations.sh\" \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -214,6 +233,8 @@
 			files = (
 				A10000000000000000000001 /* AppPreferences.swift in Sources */,
 				A10000000000000000000002 /* BatteryHealthReader.swift in Sources */,
+				A1000000000000000000001A /* BatteryHealthPane.swift in Sources */,
+				A1000000000000000000001B /* BatteryHealthJournal.swift in Sources */,
 				A10000000000000000000003 /* BatteryIconRenderer.swift in Sources */,
 				A10000000000000000000004 /* BatteryNotificationManager.swift in Sources */,
 				A10000000000000000000010 /* BatteryNotificationSound.swift in Sources */,
@@ -222,6 +243,9 @@
 				A10000000000000000000007 /* BatteryStatusController.swift in Sources */,
 				A10000000000000000000008 /* BetterBatteryApp.swift in Sources */,
 				A10000000000000000000009 /* LoginItemManager.swift in Sources */,
+				A10000000000000000000015 /* L10n.swift in Sources */,
+				A10000000000000000000016 /* SettingsVisuals.swift in Sources */,
+				A1000000000000000000001C /* ConfigurationRoutePicker.swift in Sources */,
 				A1000000000000000000000A /* SettingsWindowController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -237,7 +261,7 @@
 				ARCHS = arm64;
 				CODE_SIGN_ENTITLEMENTS = AppStore/BetterBattery.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 48;
+				CURRENT_PROJECT_VERSION = 52;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XWKP9KZ69G;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -245,7 +269,7 @@
 				INFOPLIST_FILE = AppStore/AppStore-Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.apollozac.BetterBattery;
 				EXECUTABLE_NAME = BetterBattery;
@@ -261,7 +285,7 @@
 				ARCHS = arm64;
 				CODE_SIGN_ENTITLEMENTS = AppStore/BetterBattery.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 48;
+				CURRENT_PROJECT_VERSION = 52;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = XWKP9KZ69G;
@@ -270,7 +294,7 @@
 				INFOPLIST_FILE = AppStore/AppStore-Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.apollozac.BetterBattery;
 				EXECUTABLE_NAME = BetterBattery;

@@ -66,7 +66,15 @@ final class BatteryNotificationTrackerTests: XCTestCase {
     }
 
     func testHoverIncludesLiveEstimateAndPowerSource() {
-        XCTAssertEqual(snapshot(75).hoverDescription, "75% — Charging\nPower Source: Power Adapter\n30 min until full")
-        XCTAssertEqual(snapshot(20, power: false).hoverDescription, "20% — On Battery\nPower Source: Battery\n2 hr remaining")
+        XCTAssertEqual(snapshot(75).hoverDescription, [
+            L10n.tr("%d%% — %@", 75, L10n.tr("Charging")),
+            L10n.tr("Power Source: %@", L10n.tr("Power Adapter")),
+            L10n.tr("%@ until full", L10n.tr("%d min", 30))
+        ].joined(separator: "\n"))
+        XCTAssertEqual(snapshot(20, power: false).hoverDescription, [
+            L10n.tr("%d%% — %@", 20, L10n.tr("On Battery")),
+            L10n.tr("Power Source: %@", L10n.tr("Battery")),
+            L10n.tr("%@ remaining", L10n.tr("%d hr", 2))
+        ].joined(separator: "\n"))
     }
 }

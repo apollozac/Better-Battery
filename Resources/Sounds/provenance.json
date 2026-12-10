@@ -1,8 +1,10 @@
 {
-  "set": "L1 · Precision",
+  "set": "L1 · Precision v2",
   "provenance": "Original synthesized notification tones. No Apple sound recordings, samples, or melodies.",
-  "source_script": "script/render_notification_finalists.py",
-  "selection": "User-approved L1 finalist, preserved without audio changes.",
+  "source_script": "script/render_release_notification_sounds.py",
+  "selection": "User-approved L1 melodies and timing, with a 4 dB gain increase. New original Critical cue extends the low-battery descent into a slower semitone sigh.",
+  "gain_change_db": 4.0,
+  "loudest_100ms_rms_dbfs": -14.5,
   "format": {
     "encoding": "PCM",
     "channels": 1,
@@ -12,18 +14,19 @@
   "sounds": [
     {
       "file": "BetterBattery-Low.wav",
-      "source": "outputs/sound-studies/five-options/finalists/l1-low.wav",
-      "sha256": "7e27ee63d13439d0e518939104b124fd0a8ac6e50b76258c85d9bd6178efc1b9"
+      "sha256": "259037785f0e523373d813e5ebc82690fa74603a4d52ce4d13ffc744b21ae217"
     },
     {
       "file": "BetterBattery-Target.wav",
-      "source": "outputs/sound-studies/five-options/finalists/l1-target.wav",
-      "sha256": "e7a9eebd371b7fc54128880de6ca68a2923e76486dc5cda8fc3f610c067bde6c"
+      "sha256": "640399143f7079406f02759e4397cf95a2b8539d53f09e21ea1db6dea7cd9c02"
     },
     {
       "file": "BetterBattery-Full.wav",
-      "source": "outputs/sound-studies/five-options/finalists/l1-full.wav",
-      "sha256": "ea62c7ace6119936eb56a8cf744f9e33d50942ce14802538869c50421b859cf4"
+      "sha256": "b057b442ff244b9e1b03a3ba451df32ff65c6f1b36e524686fb0731beaa90392"
+    },
+    {
+      "file": "BetterBattery-Critical.wav",
+      "sha256": "929eee62d83d0a2814b7c5e5984083494b8c62ebfe8eed17aa9fe6b804642644"
     }
   ]
 }

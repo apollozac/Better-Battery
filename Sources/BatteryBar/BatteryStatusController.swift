@@ -21,12 +21,20 @@ private func batteryPowerSourceDidChange(_ context: UnsafeMutableRawPointer?) {
 private struct StatusPresentation: Equatable {
     let percentage: Int
     let isConnectedToPower: Bool
+    let isCharging: Bool
+    let isFullyCharged: Bool
     let stateDescription: String
     let showsPercentageOnly: Bool
     let hidesPercentSymbol: Bool
     let batteryDesign: BatteryDesign
     let chargingIconStyle: ChargingIconStyle
     let percentagePosition: PercentagePosition
+    let percentageTextStyle: PercentageTextStyle
+    let digitWeight: PercentageDigitWeight
+    let steadyWidth: Bool
+    let highContrast: Bool
+    let reverseBattery: Bool
+    let batteryColorStyle: BatteryColorStyle
 }
 
 @MainActor
@@ -100,25 +108,47 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         weight: .regular
     )
     static let percentageBatteryAlignmentOffset: CGFloat = -0.75
+    static let systemBatterySettingsURL = URL(
+        string: "x-apple.systempreferences:com.apple.Battery-Settings.extension"
+    )!
+
+    static func percentageFont(for style: PercentageTextStyle, weight: PercentageDigitWeight = .regular,
+                               scale: CGFloat = 1) -> NSFont {
+        let nativeWeight: NSFont.Weight = switch weight {
+        case .regular: .regular
+        case .medium: .medium
+        case .semibold: .semibold
+        }
+        return NSFont.monospacedDigitSystemFont(
+            ofSize: (percentageFont.pointSize - (style == .compact ? 1 : 0)) * scale, weight: nativeWeight)
+    }
+
+    static func percentageBaselineOffset(for style: PercentageTextStyle, weight: PercentageDigitWeight = .regular) -> CGFloat {
+        guard style == .compact else { return percentageBatteryAlignmentOffset }
+        let font = percentageFont(for: style, weight: weight)
+        // Smaller text would otherwise be vertically recentered, raising its
+        // baseline. Keep the natural menu-bar font baseline instead.
+        return (font.ascender + font.descender - percentageFont.ascender - percentageFont.descender) / 2
+    }
 
     private let reader = BatteryReader()
 #if !APP_STORE
     private let updaterController: SPUStandardUpdaterController?
 #endif
-    private let batteryHealthCache = BatteryHealthCache()
+    private lazy var batteryHealthCache = BatteryHealthCache()
     private let notificationManager = BatteryNotificationManager()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let powerSourceItem = NSMenuItem(
-        title: "Reading Battery…",
+        title: L10n.tr("Reading Battery…"),
         action: nil,
         keyEquivalent: ""
     )
     private let timeItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    private let powerSourceRow = InformationalMenuRowView(title: "Reading Battery…")
+    private let powerSourceRow = InformationalMenuRowView(title: L10n.tr("Reading Battery…"))
     private let timeRow = InformationalMenuRowView(title: "")
     private lazy var settingsItem: NSMenuItem = {
         let item = NSMenuItem(
-            title: "Settings…",
+            title: L10n.tr("Settings…"),
             action: #selector(openSettings),
             keyEquivalent: ","
         )
@@ -131,6 +161,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     private var timerInterval: TimeInterval?
     private var powerSourceRunLoopSource: CFRunLoopSource?
     private var settingsWindowController: SettingsWindowController?
+    private var latestSnapshot: BatterySnapshot?
     private var lastStatusPresentation: StatusPresentation?
     private var isShowingUnavailableStatus = false
     private var lastSuccessfulRefreshUptime: TimeInterval?
@@ -160,6 +191,12 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             self,
             selector: #selector(systemDidWake),
             name: NSWorkspace.didWakeNotification,
+            object: nil
+        )
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self,
+            selector: #selector(accessibilityDisplayOptionsDidChange),
+            name: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
             object: nil
         )
         refresh()
@@ -201,22 +238,18 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         menu.addItem(powerSourceItem)
         menu.addItem(timeItem)
         menu.addItem(.separator())
-#if !APP_STORE
-        if let updaterController {
-            let updateItem = NSMenuItem(
-                title: "Check for Updates…",
-                action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
-                keyEquivalent: ""
-            )
-            updateItem.target = updaterController
-            menu.addItem(updateItem)
-        }
-#endif
+        let batterySettingsItem = NSMenuItem(
+            title: L10n.tr("Battery Settings…"),
+            action: #selector(openSystemBatterySettings),
+            keyEquivalent: ""
+        )
+        batterySettingsItem.target = self
+        menu.addItem(batterySettingsItem)
         menu.addItem(settingsItem)
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: "Quit",
+            title: L10n.tr("Quit"),
             action: #selector(quit),
             keyEquivalent: "q"
         )
@@ -248,7 +281,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
     static func powerSourceTitle(snapshot: BatterySnapshot) -> String {
-        "Power Source: \(snapshot.powerSourceDescription)"
+        L10n.tr("Power Source: %@", snapshot.powerSourceDescription)
     }
 
     nonisolated static func percentageTitle(
@@ -258,12 +291,26 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         "\(percentage)\(hidesPercentSymbol ? "" : "%")"
     }
 
-    static func attributedPercentageTitle(_ title: String) -> NSAttributedString {
-        NSAttributedString(
-            string: title,
+    static func attributedPercentageTitle(
+        _ title: String,
+        style: PercentageTextStyle = .readable,
+        weight: PercentageDigitWeight = .regular,
+        steadyWidth: Bool = false,
+        position: PercentagePosition = .rightOfBattery,
+        percentageOnly: Bool = false,
+        scale: CGFloat = 1
+    ) -> NSAttributedString {
+        // U+2007 has exactly one tabular digit's advance in the system font.
+        // Put spare space away from the icon so it cannot introduce a gap or
+        // recenter the button's image/title pair as the number of digits changes.
+        let digits = title.prefix(while: \.isNumber).count
+        let pad = steadyWidth && (1...2).contains(digits) ? String(repeating: "\u{2007}", count: 3 - digits) : ""
+        let displayed = percentageOnly || position == .leftOfBattery ? pad + title : title + pad
+        return NSAttributedString(
+            string: displayed,
             attributes: [
-                .font: percentageFont,
-                .baselineOffset: percentageBatteryAlignmentOffset
+                .font: percentageFont(for: style, weight: weight, scale: scale),
+                .baselineOffset: percentageBaselineOffset(for: style, weight: weight) * scale
             ]
         )
     }
@@ -293,8 +340,19 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
     @objc private func refresh() {
-        guard let snapshot = reader.currentSnapshot() else {
-            updateSafetyRefreshTimer(for: nil)
+        let currentSnapshot = reader.currentSnapshot()
+        latestSnapshot = currentSnapshot
+        settingsWindowController?.updateBatterySnapshot(currentSnapshot)
+        updateSafetyRefreshTimer(for: currentSnapshot)
+        if let snapshot = currentSnapshot {
+            lastSuccessfulRefreshUptime = ProcessInfo.processInfo.systemUptime
+            notificationManager.process(snapshot: snapshot)
+        }
+        renderStatus(currentSnapshot)
+    }
+
+    private func renderStatus(_ currentSnapshot: BatterySnapshot?) {
+        guard let snapshot = currentSnapshot else {
             let title = "—"
             if !isShowingUnavailableStatus {
                 let showsPercentageOnly = AppPreferences.showsPercentageOnly
@@ -304,14 +362,20 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
                         percentage: 0,
                         isConnectedToPower: false,
                         chargingIconStyle: AppPreferences.chargingIconStyle,
-                        batteryDesign: AppPreferences.batteryDesign
+                        batteryDesign: AppPreferences.batteryDesign,
+                        isReversed: AppPreferences.reverseBattery,
+                        highContrast: AppPreferences.contrastMode.isEnabled
                     )
                 statusItem.button?.title = title
-                statusItem.button?.toolTip = "Battery information unavailable"
+                statusItem.button?.toolTip = L10n.tr("Battery information unavailable")
+                statusItem.button?.setAccessibilityLabel(L10n.tr("Battery information unavailable"))
                 updateStatusItemLayout(
                     for: title,
                     showsPercentageOnly: showsPercentageOnly,
-                    percentagePosition: AppPreferences.percentagePosition
+                    percentagePosition: AppPreferences.percentagePosition,
+                    percentageTextStyle: AppPreferences.percentageTextStyle,
+                    digitWeight: AppPreferences.percentageDigitWeight,
+                    steadyWidth: AppPreferences.steadyWidth
                 )
                 lastStatusPresentation = nil
                 isShowingUnavailableStatus = true
@@ -319,15 +383,12 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             Self.updateInformationalItem(
                 powerSourceItem,
                 row: powerSourceRow,
-                title: "Battery information unavailable"
+                title: L10n.tr("Battery information unavailable")
             )
             timeItem.isHidden = true
             return
         }
 
-        lastSuccessfulRefreshUptime = ProcessInfo.processInfo.systemUptime
-        updateSafetyRefreshTimer(for: snapshot)
-        notificationManager.process(snapshot: snapshot)
         statusItem.button?.toolTip = snapshot.hoverDescription
 
         let hidesPercentSymbol = AppPreferences.hidesPercentSymbol
@@ -338,12 +399,20 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         let presentation = StatusPresentation(
             percentage: snapshot.percentage,
             isConnectedToPower: snapshot.isConnectedToPower,
+            isCharging: snapshot.isCharging,
+            isFullyCharged: snapshot.isFullyCharged,
             stateDescription: snapshot.stateDescription,
             showsPercentageOnly: AppPreferences.showsPercentageOnly,
             hidesPercentSymbol: hidesPercentSymbol,
             batteryDesign: AppPreferences.batteryDesign,
             chargingIconStyle: AppPreferences.chargingIconStyle,
-            percentagePosition: AppPreferences.percentagePosition
+            percentagePosition: AppPreferences.percentagePosition,
+            percentageTextStyle: AppPreferences.percentageTextStyle,
+            digitWeight: AppPreferences.percentageDigitWeight,
+            steadyWidth: AppPreferences.steadyWidth,
+            highContrast: AppPreferences.contrastMode.isEnabled,
+            reverseBattery: AppPreferences.reverseBattery,
+            batteryColorStyle: AppPreferences.batteryColorStyle
         )
         if presentation != lastStatusPresentation || isShowingUnavailableStatus {
             statusItem.button?.image = presentation.showsPercentageOnly
@@ -352,13 +421,24 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
                     percentage: presentation.percentage,
                     isConnectedToPower: presentation.isConnectedToPower,
                     chargingIconStyle: presentation.chargingIconStyle,
-                    batteryDesign: presentation.batteryDesign
+                    batteryDesign: presentation.batteryDesign,
+                    isReversed: presentation.reverseBattery,
+                    colorStyle: presentation.batteryColorStyle,
+                    isCharging: presentation.isCharging,
+                    isFullyCharged: presentation.isFullyCharged,
+                    highContrast: presentation.highContrast
                 )
             statusItem.button?.title = title
+            // Announce the real percentage and power state, without any
+            // decorative spacing, even when the percent sign is hidden.
+            statusItem.button?.setAccessibilityLabel(L10n.tr("%d%% — %@", snapshot.percentage, snapshot.stateDescription))
             updateStatusItemLayout(
                 for: title,
                 showsPercentageOnly: presentation.showsPercentageOnly,
-                percentagePosition: presentation.percentagePosition
+                percentagePosition: presentation.percentagePosition,
+                percentageTextStyle: presentation.percentageTextStyle,
+                digitWeight: presentation.digitWeight,
+                steadyWidth: presentation.steadyWidth
             )
             lastStatusPresentation = presentation
             isShowingUnavailableStatus = false
@@ -405,19 +485,22 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     private func updateStatusItemLayout(
         for title: String,
         showsPercentageOnly: Bool,
-        percentagePosition: PercentagePosition
+        percentagePosition: PercentagePosition,
+        percentageTextStyle: PercentageTextStyle,
+        digitWeight: PercentageDigitWeight,
+        steadyWidth: Bool
     ) {
         guard let button = statusItem.button else {
             return
         }
 
-        button.font = Self.percentageFont
-        button.attributedTitle = Self.attributedPercentageTitle(title)
+        button.font = Self.percentageFont(for: percentageTextStyle, weight: digitWeight)
+        let rendered = Self.attributedPercentageTitle(title, style: percentageTextStyle, weight: digitWeight,
+            steadyWidth: steadyWidth, position: percentagePosition, percentageOnly: showsPercentageOnly)
+        button.attributedTitle = rendered
         if showsPercentageOnly {
             button.imagePosition = .noImage
-            let font = button.font ?? Self.percentageFont
-            let textWidth = (title as NSString).size(withAttributes: [.font: font]).width
-            statusItem.length = ceil(textWidth) + 2
+            statusItem.length = ceil(rendered.size().width) + 2
         } else {
             button.imagePosition = percentagePosition == .rightOfBattery
                 ? .imageLeading
@@ -456,7 +539,14 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     @objc private func displayModeDidChange() {
         lastStatusPresentation = nil
         isShowingUnavailableStatus = false
-        refresh()
+        renderStatus(latestSnapshot)
+    }
+
+    @objc private func accessibilityDisplayOptionsDidChange() {
+        if AppPreferences.contrastMode == .followSystem {
+            displayModeDidChange()
+        }
+        settingsWindowController?.refreshAppearancePreviews()
     }
 
     @objc private func openSettings() {
@@ -466,8 +556,18 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         } else {
             controller = SettingsWindowController(
                 batteryHealthCache: batteryHealthCache,
-                notificationManager: notificationManager
+                notificationManager: notificationManager,
+                batterySnapshot: latestSnapshot
             )
+#if !APP_STORE
+            if let updaterController {
+                controller.configureUpdates(
+                    target: updaterController,
+                    availability: updaterController.updater,
+                    action: #selector(SPUStandardUpdaterController.checkForUpdates(_:))
+                )
+            }
+#endif
             controller.onClose = { [weak self, weak controller] in
                 guard self?.settingsWindowController === controller else {
                     return
@@ -477,6 +577,15 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             settingsWindowController = controller
         }
         controller.showGeneralSettings()
+    }
+
+    @objc private func openSystemBatterySettings() {
+        if !NSWorkspace.shared.open(Self.systemBatterySettingsURL) {
+            let alert = NSAlert()
+            alert.messageText = L10n.tr("Couldn’t Open Battery Settings")
+            alert.informativeText = L10n.tr("Open System Settings and choose Battery.")
+            alert.runModal()
+        }
     }
 
     @objc private func quit() {

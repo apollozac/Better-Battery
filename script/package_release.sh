@@ -33,6 +33,7 @@ if [[ -z "$NOTARY_PROFILE" && "$SKIP_NOTARIZATION" != "1" ]]; then
     exit 2
 fi
 
+bash "$ROOT_DIR/script/test_localizations.sh"
 rm -rf "$SCRATCH_DIR"
 swift build --disable-sandbox -c release --scratch-path "$SCRATCH_DIR"
 BUILD_BINARY="$(swift build --disable-sandbox -c release --scratch-path "$SCRATCH_DIR" --show-bin-path)/$APP_NAME"
@@ -46,6 +47,7 @@ ditto \
 cp "$ROOT_DIR/Resources/Info.plist" "$APP_CONTENTS/Info.plist"
 "$ROOT_DIR/script/compile_app_icon.sh" "$APP_RESOURCES" "$BUNDLE_ID"
 bash "$ROOT_DIR/script/stage_notification_sounds.sh" "$APP_RESOURCES"
+bash "$ROOT_DIR/script/stage_localizations.sh" "$APP_RESOURCES"
 chmod +x "$APP_MACOS/$APP_NAME"
 xattr -cr "$APP_BUNDLE"
 codesign \

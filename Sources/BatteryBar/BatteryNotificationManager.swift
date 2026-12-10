@@ -2,12 +2,12 @@ import AppKit
 import OSLog
 @preconcurrency import UserNotifications
 
-enum BatteryNotificationDirection: Equatable {
+enum BatteryNotificationDirection: Equatable, Sendable {
     case charging
     case discharging
 }
 
-struct BatteryNotificationEvent: Equatable {
+struct BatteryNotificationEvent: Equatable, Sendable {
     let threshold: Int
     let percentage: Int
     let direction: BatteryNotificationDirection
@@ -64,20 +64,20 @@ enum BatteryNotificationPolicy {
 
     static func title(for event: BatteryNotificationEvent) -> String {
         if event.threshold == 100 && event.direction == .charging {
-            return "Battery Fully Charged"
+            return L10n.tr("Battery Fully Charged")
         }
         if event.direction == .discharging {
-            return "\(event.percentage)% Battery Remaining"
+            return L10n.tr("%d%% Battery Remaining", event.percentage)
         }
-        return "Battery Reached \(event.percentage)%"
+        return L10n.tr("Battery Reached %d%%", event.percentage)
     }
 
     static func body(for event: BatteryNotificationEvent) -> String {
         switch event.direction {
         case .charging:
-            return "Your Mac is connected to power."
+            return L10n.tr("Your Mac is connected to power.")
         case .discharging:
-            return "Your Mac is running on battery power."
+            return L10n.tr("Your Mac is running on battery power.")
         }
     }
 }
@@ -87,7 +87,8 @@ final class BatteryNotificationManager: NSObject,
     UNUserNotificationCenterDelegate
 {
     private let center: UNUserNotificationCenter
-    private var tracker = BatteryNotificationTracker()
+    private var coordinator = BatteryNotificationCoordinator()
+    private var pendingDelivery: Task<Void, Never>?
     private var soundsReady = false
     private let soundLogger = Logger(subsystem: "com.local.BatteryBar", category: "NotificationSounds")
 
@@ -99,6 +100,9 @@ final class BatteryNotificationManager: NSObject,
     func start() {
         center.delegate = self
         prepareSounds()
+        // Do not retain an obsolete percentage from a previous run. As with
+        // ordinary alerts, the first reading establishes a fresh baseline.
+        center.removeDeliveredNotifications(withIdentifiers: [BatteryNotificationDelivery.lowBatteryIdentifier])
     }
 
     @discardableResult
@@ -115,20 +119,25 @@ final class BatteryNotificationManager: NSObject,
     }
 
     func process(snapshot: BatterySnapshot) {
-        guard let event = tracker.process(
+        let commands = coordinator.process(
             snapshot: snapshot,
             chargingThresholds: AppPreferences.allChargingNotificationThresholds,
             dischargingThresholds: AppPreferences.allDischargingNotificationThresholds
-        ) else { return }
-
-        center.getNotificationSettings { [weak self] settings in
-            guard settings.authorizationStatus == .authorized ||
-                    settings.authorizationStatus == .provisional
-            else {
-                return
-            }
-            Task { @MainActor [weak self] in
-                self?.deliver(event)
+        )
+        guard !commands.isEmpty else { return }
+        // Serialize delivery and clearing so a delayed authorization lookup
+        // cannot resurrect a low-battery warning after connecting to power.
+        let previous = pendingDelivery
+        pendingDelivery = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { return }
+            for command in commands {
+                switch command {
+                case .clearLowBattery:
+                    self.center.removeDeliveredNotifications(withIdentifiers: [BatteryNotificationDelivery.lowBatteryIdentifier])
+                case .post(let delivery):
+                    await self.deliver(delivery)
+                }
             }
         }
     }
@@ -149,19 +158,19 @@ final class BatteryNotificationManager: NSObject,
     ) {
         requestAuthorization { [weak self] granted in
             guard granted, let self else {
-                completion("Allow notifications in System Settings, then try again.")
+                completion(L10n.tr("Allow notifications in System Settings, then try again."))
                 return
             }
             let content = UNMutableNotificationContent()
-            content.title = "Better Battery Test"
-            content.body = "This is the \(sound.displayName) sound. Your selected battery levels will notify you here."
+            content.title = L10n.tr("Better Battery Test")
+            content.body = L10n.tr("This is the %@ sound. Your selected battery levels will notify you here.", sound.displayName)
             let soundsReady = self.prepareSounds()
             content.sound = sound.sound
             self.center.add(UNNotificationRequest(identifier: "battery-test-\(sound.notificationFilename)", content: content, trigger: nil)) { error in
-                let message = error.map { "Could not send notification: \($0.localizedDescription)" }
+                let message = error.map { L10n.tr("Could not send notification: %@", $0.localizedDescription) }
                     ?? (soundsReady
-                        ? "\(sound.displayName) test sent. Banner visibility and sound follow your macOS notification and Focus settings."
-                        : "Test sent, but custom sound setup failed. macOS may use its default tone.")
+                        ? L10n.tr("%@ test sent. Banner visibility and sound follow your macOS notification and Focus settings.", sound.displayName)
+                        : L10n.tr("Test sent, but custom sound setup failed. macOS may use its default tone."))
                 DispatchQueue.main.async { completion(message) }
             }
         }
@@ -177,27 +186,135 @@ final class BatteryNotificationManager: NSObject,
         }
     }
 
-    private func deliver(_ event: BatteryNotificationEvent) {
-        prepareSounds()
-        let content = UNMutableNotificationContent()
-        content.title = BatteryNotificationPolicy.title(for: event)
-        content.body = BatteryNotificationPolicy.body(for: event)
-        content.sound = BatteryNotificationSound.selection(for: event).sound
+    /// Manual previews use a separate identifier and never touch real battery
+    /// readings, alert preferences, or the live warning's state.
+    func sendLowBatteryPreview(percentage: Int, completion: @escaping (String) -> Void) {
+        let identifier = "battery-low-preview"
+        let previous = pendingDelivery
+        pendingDelivery = Task { @MainActor [weak self] in
+            await previous?.value
+            guard let self else { return }
+            if percentage == 0 {
+                self.center.removeDeliveredNotifications(withIdentifiers: [identifier])
+                completion(L10n.tr("Low-battery preview cleared."))
+                return
+            }
+            guard [5, 4, 1].contains(percentage) else { return }
+            do {
+                let granted = try await self.center.requestAuthorization(options: [.alert, .sound])
+                guard granted else {
+                    completion(L10n.tr("Allow notifications in System Settings, then try again."))
+                    return
+                }
+                if percentage != 5 {
+                    let delivered = await self.center.deliveredNotifications()
+                    guard delivered.contains(where: { $0.request.identifier == identifier }) else {
+                        completion(L10n.tr("Start the 5% preview first. Dismissed previews are not brought back."))
+                        return
+                    }
+                }
+                self.prepareSounds()
+                let event = BatteryNotificationEvent(threshold: percentage, percentage: percentage, direction: .discharging)
+                let content = UNMutableNotificationContent()
+                content.title = L10n.tr("%d%% Battery Remaining — Preview", percentage)
+                content.body = L10n.tr("Simulated battery level. Your actual battery level and alerts are unchanged.")
+                content.sound = percentage == 4 ? nil : BatteryNotificationSound.selection(for: event).sound
+                try await self.center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+                completion(L10n.tr("%d%% preview sent. Choose Alerts/Persistent in macOS notification settings to keep it onscreen.", percentage))
+            } catch {
+                completion(L10n.tr("Could not send preview: %@", error.localizedDescription))
+            }
+        }
+    }
 
-        let direction = event.direction == .charging ? "charging" : "discharging"
-        let request = UNNotificationRequest(
-            identifier: "battery-\(direction)-\(event.threshold)",
-            content: content,
-            trigger: nil
-        )
-        center.add(request)
+    private func deliver(_ delivery: BatteryNotificationDelivery) async {
+        let settings = await center.notificationSettings()
+        guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
+        if delivery.onlyIfDelivered {
+            let delivered = await center.deliveredNotifications()
+            // Respect dismissal. An explicitly selected later threshold can
+            // still alert, but quiet percentage refreshes must not resurface it.
+            guard delivered.contains(where: { $0.request.identifier == delivery.identifier }) else { return }
+        }
+        if delivery.playSound { prepareSounds() }
+        do {
+            try await center.add(delivery.request)
+        } catch {
+            soundLogger.error("Could not deliver battery notification: \(error.localizedDescription, privacy: .private)")
+        }
     }
 
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+        notification.request.content.sound == nil ? [.banner] : [.banner, .sound]
+    }
+}
+
+struct BatteryNotificationDelivery: Equatable, Sendable {
+    static let lowBatteryIdentifier = "battery-low-live"
+    let identifier: String
+    let event: BatteryNotificationEvent
+    var playSound = true
+    var onlyIfDelivered = false
+
+    var request: UNNotificationRequest {
+        let content = UNMutableNotificationContent()
+        content.title = BatteryNotificationPolicy.title(for: event)
+        content.body = identifier == Self.lowBatteryIdentifier
+            ? L10n.tr("Connect your Mac to power. This warning updates as your battery level changes.")
+            : BatteryNotificationPolicy.body(for: event)
+        content.sound = playSound ? BatteryNotificationSound.selection(for: event).sound : nil
+        return UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+    }
+}
+
+enum BatteryNotificationCommand: Equatable, Sendable {
+    case post(BatteryNotificationDelivery)
+    case clearLowBattery
+}
+
+/// One live warning at 5% and below, using existing power-source callbacks.
+/// Only enabled threshold crossings sound; intermediate updates are silent.
+struct BatteryNotificationCoordinator {
+    private var tracker = BatteryNotificationTracker()
+    private var lowBatteryPercentage: Int?
+
+    mutating func process(
+        snapshot: BatterySnapshot,
+        chargingThresholds: Set<Int>,
+        dischargingThresholds: Set<Int>
+    ) -> [BatteryNotificationCommand] {
+        let event = tracker.process(snapshot: snapshot, chargingThresholds: chargingThresholds,
+                                    dischargingThresholds: dischargingThresholds)
+        let inLowBatteryRange = !snapshot.isConnectedToPower && snapshot.percentage <= 5
+            && dischargingThresholds.contains(5)
+        var commands: [BatteryNotificationCommand] = []
+        if !inLowBatteryRange, lowBatteryPercentage != nil {
+            lowBatteryPercentage = nil
+            commands.append(.clearLowBattery)
+        }
+        if inLowBatteryRange, let event {
+            lowBatteryPercentage = snapshot.percentage
+            commands.append(.post(BatteryNotificationDelivery(
+                identifier: BatteryNotificationDelivery.lowBatteryIdentifier, event: event
+            )))
+        } else if inLowBatteryRange, let previous = lowBatteryPercentage,
+                  previous != snapshot.percentage {
+            lowBatteryPercentage = snapshot.percentage
+            commands.append(.post(BatteryNotificationDelivery(
+                identifier: BatteryNotificationDelivery.lowBatteryIdentifier,
+                event: BatteryNotificationEvent(threshold: 5, percentage: snapshot.percentage, direction: .discharging),
+                playSound: false, onlyIfDelivered: true
+            )))
+        } else if let event {
+            let direction = event.direction == .charging ? "charging" : "discharging"
+            commands.append(.post(BatteryNotificationDelivery(
+                identifier: "battery-\(direction)-\(event.threshold)", event: event
+            )))
+        }
+        return commands
     }
 }
 

@@ -5,9 +5,15 @@ MODE="${1:-run}"
 APP_NAME="BetterBattery"
 DISPLAY_NAME="Better Battery"
 BUNDLE_ID="com.local.BatteryBar"
+SIGN_IDENTITY="${BETTER_BATTERY_SIGN_IDENTITY:--}"
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DIST_DIR="$ROOT_DIR/dist"
+if [[ "$SIGN_IDENTITY" != "-" ]]; then
+    # File Provider can add Finder metadata during signing in Documents.
+    # A fresh temporary staging directory keeps signed local builds intact.
+    DIST_DIR="$(mktemp -d /private/tmp/better-battery-local-build.XXXXXX)"
+fi
 APP_BUNDLE="$DIST_DIR/$DISPLAY_NAME.app"
 APP_CONTENTS="$APP_BUNDLE/Contents"
 APP_MACOS="$APP_CONTENTS/MacOS"
@@ -20,6 +26,8 @@ fi
 export CLANG_MODULE_CACHE_PATH="$ROOT_DIR/.build/module-cache"
 export SWIFT_MODULE_CACHE_PATH="$ROOT_DIR/.build/module-cache"
 export XDG_CACHE_HOME="$ROOT_DIR/.build/cache"
+
+bash "$ROOT_DIR/script/test_localizations.sh"
 
 pkill -x "$APP_NAME" >/dev/null 2>&1 || true
 pkill -x "BatteryBar" >/dev/null 2>&1 || true
@@ -37,16 +45,27 @@ ditto \
 cp "$ROOT_DIR/Resources/Info.plist" "$APP_CONTENTS/Info.plist"
 "$ROOT_DIR/script/compile_app_icon.sh" "$APP_RESOURCES" "$BUNDLE_ID"
 bash "$ROOT_DIR/script/stage_notification_sounds.sh" "$APP_RESOURCES"
+bash "$ROOT_DIR/script/stage_localizations.sh" "$APP_RESOURCES"
 chmod +x "$APP_BINARY"
 xattr -cr "$APP_BUNDLE"
-codesign --force --deep --sign - "$APP_FRAMEWORKS/Sparkle.framework" >/dev/null
-codesign --force --sign - "$APP_BUNDLE" >/dev/null
+SIGN_OPTIONS=()
+if [[ "$SIGN_IDENTITY" != "-" ]]; then
+    SIGN_OPTIONS=(--options runtime --timestamp=none)
+fi
+codesign --force --deep --sign "$SIGN_IDENTITY" "${SIGN_OPTIONS[@]}" "$APP_FRAMEWORKS/Sparkle.framework" >/dev/null
+codesign --force --sign "$SIGN_IDENTITY" "${SIGN_OPTIONS[@]}" "$APP_BUNDLE" >/dev/null
+codesign --verify --deep --strict "$APP_BUNDLE"
+echo "Staged app: $APP_BUNDLE"
 
 open_app() {
     /usr/bin/open -n "$APP_BUNDLE"
 }
 
 case "$MODE" in
+    --build|build)
+        # Stage a local signed candidate for installation without launching a
+        # second app location or modifying published distribution artifacts.
+        ;;
     run)
         open_app
         ;;
@@ -67,7 +86,7 @@ case "$MODE" in
         pgrep -x "$APP_NAME" >/dev/null
         ;;
     *)
-        echo "usage: $0 [run|--debug|--logs|--telemetry|--verify]" >&2
+        echo "usage: $0 [run|--build|--debug|--logs|--telemetry|--verify]" >&2
         exit 2
         ;;
 esac

@@ -3,17 +3,20 @@ import Foundation
 
 enum BatteryNotificationSound: String, CaseIterable, Sendable {
     case low = "BetterBattery-Low.wav"
+    case critical = "BetterBattery-Critical.wav"
     case target = "BetterBattery-Target.wav"
     case full = "BetterBattery-Full.wav"
 
     var displayName: String {
         switch self {
         case .low:
-            return "Low Battery"
+            return L10n.tr("Low Battery")
+        case .critical:
+            return L10n.tr("1% Battery")
         case .target:
-            return "Charge Target"
+            return L10n.tr("Charge Target")
         case .full:
-            return "Full Charge"
+            return L10n.tr("Full Charge")
         }
     }
 
@@ -21,9 +24,10 @@ enum BatteryNotificationSound: String, CaseIterable, Sendable {
     // reuse a cached lookup for a previous recording.
     var notificationFilename: String {
         switch self {
-        case .low: return "better-battery-l1-low.wav"
-        case .target: return "better-battery-l1-target.wav"
-        case .full: return "better-battery-l1-full.wav"
+        case .low: return "better-battery-l1-v2-low.wav"
+        case .critical: return "better-battery-l1-v2-critical.wav"
+        case .target: return "better-battery-l1-v2-target.wav"
+        case .full: return "better-battery-l1-v2-full.wav"
         }
     }
 
@@ -74,7 +78,7 @@ enum BatteryNotificationSound: String, CaseIterable, Sendable {
 
     static func selection(for event: BatteryNotificationEvent) -> Self {
         if event.direction == .discharging {
-            return .low
+            return event.percentage <= 1 ? .critical : .low
         }
         // Use the crossed threshold, not the current reading: a jump to 100%
         // crossing only an enabled 80% alert is still a charge-target alert.
