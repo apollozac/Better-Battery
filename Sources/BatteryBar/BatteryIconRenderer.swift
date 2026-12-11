@@ -18,9 +18,7 @@ extension BatteryContrastMode {
 }
 
 enum BatteryIconRenderer {
-    static let symbolPointSize: CGFloat = 18
     static let chargingImageSize = NSSize(width: 31, height: 15)
-    private static let chargingFillMaximumWidth: CGFloat = 18
 
     enum PowerIndicator: Equatable {
         case none, bolt, plug
@@ -128,68 +126,19 @@ enum BatteryIconRenderer {
         }
         let description = L10n.tr("%d%% — %@", clampedPercentage, stateDescription)
 
-        if highContrast {
-            let fill = powerIndicator == .bolt && chargingIconStyle == .original ? 100 : clampedPercentage
-            return highContrastImage(percentage: fill, design: batteryDesign, powerIndicator: powerIndicator,
-                                     description: description, isReversed: isReversed)
+        let fullBatteryWithBolt = powerIndicator == .bolt && chargingIconStyle == .original
+        let displayedPercentage = fullBatteryWithBolt ? 100 : clampedPercentage
+        // Keep the stock terminal width in the system-matching Modern charging
+        // treatment. Elsewhere, add one Retina pixel without changing the canvas.
+        let modernTerminalWidth: CGFloat = fullBatteryWithBolt ? 1.5 : 2
+        if batteryDesign == .classic || highContrast {
+            return outlinedImage(percentage: displayedPercentage, design: batteryDesign, powerIndicator: powerIndicator,
+                                 description: description, isReversed: isReversed, highContrast: highContrast,
+                                 modernTerminalWidth: modernTerminalWidth)
         }
-
-        if batteryDesign == .modern {
-            let displayedPercentage = powerIndicator == .bolt
-                && chargingIconStyle == .original
-                ? 100
-                : clampedPercentage
-            return modernImage(
-                percentage: displayedPercentage,
-                powerIndicator: powerIndicator,
-                accessibilityDescription: description,
-                isReversed: isReversed
-            )
-        }
-
-        // The system's full-battery symbol includes the bolt in the same image.
-        // Use separate body and indicator paths for plugs and reversed icons so
-        // the power glyph is always upright, independently of body direction.
-        if powerIndicator == .plug || (powerIndicator == .bolt && (chargingIconStyle == .percentageFill || isReversed)) {
-            return chargingImage(
-                percentage: powerIndicator == .bolt && chargingIconStyle == .original ? 100 : clampedPercentage,
-                powerIndicator: powerIndicator,
-                accessibilityDescription: description,
-                isReversed: isReversed
-            )
-        }
-
-        let systemSymbolName = powerIndicator == .bolt
-            ? "battery.100percent.bolt"
-            : symbolName(percentage: clampedPercentage)
-        if let image = configuredSystemImage(
-            named: systemSymbolName,
-            accessibilityDescription: description
-        ) {
-            return isReversed ? horizontallyReversedImage(image) : image
-        }
-
-        let fallback = fallbackImage(percentage: clampedPercentage)
-        fallback.accessibilityDescription = description
-        return isReversed ? horizontallyReversedImage(fallback) : fallback
-    }
-
-    static func symbolName(
-        percentage: Int
-    ) -> String {
-        let clampedPercentage = min(max(percentage, 0), 100)
-        switch clampedPercentage {
-        case 88...:
-            return "battery.100percent"
-        case 63...:
-            return "battery.75percent"
-        case 38...:
-            return "battery.50percent"
-        case 13...:
-            return "battery.25percent"
-        default:
-            return "battery.0percent"
-        }
+        return modernImage(percentage: displayedPercentage, powerIndicator: powerIndicator,
+                           accessibilityDescription: description, isReversed: isReversed,
+                           terminalWidth: modernTerminalWidth)
     }
 
     static func powerIndicator(
@@ -211,26 +160,22 @@ enum BatteryIconRenderer {
         powerIndicator(isConnectedToPower: isConnectedToPower, isCharging: isCharging, isFullyCharged: isFullyCharged) == .bolt
     }
 
-    static func chargingFillWidth(percentage: Int) -> CGFloat {
-        let clampedPercentage = min(max(percentage, 0), 100)
-        return chargingFillMaximumWidth * CGFloat(clampedPercentage) / 100
-    }
-
     static func modernFillWidth(percentage: Int, bodyWidth: CGFloat = 23) -> CGFloat {
         let clampedPercentage = min(max(percentage, 0), 100)
         let rawWidth = bodyWidth * CGFloat(clampedPercentage) / 100
         return (rawWidth * 2).rounded() / 2
     }
 
-    /// Keep the case visible even at zero, but let the background show through
-    /// empty cells. Shape and negative space carry the level without hue.
-    private static func highContrastImage(percentage: Int, design: BatteryDesign, powerIndicator: PowerIndicator,
-                                          description: String, isReversed: Bool) -> NSImage {
+    /// Use one Classic case across power states and orientations. High-contrast
+    /// variants keep their heavier rim and clearer separation from the fill.
+    private static func outlinedImage(percentage: Int, design: BatteryDesign, powerIndicator: PowerIndicator,
+                                      description: String, isReversed: Bool, highContrast: Bool,
+                                      modernTerminalWidth: CGFloat) -> NSImage {
         let size = chargingImageSize
         let modern = design == .modern
         let body = NSRect(x: 1.5, y: 1.5, width: modern ? 23 : 23.5, height: 12)
-        let radius: CGFloat = modern ? 4 : 3.45
-        let rim: CGFloat = modern ? 1 : 1.5
+        let radius: CGFloat = modern ? 4 : 3
+        let rim: CGFloat = modern ? 1 : (highContrast ? 1.5 : 1.25)
         let interior = body.insetBy(dx: rim, dy: rim)
         let image = NSImage(size: size, flipped: false) { _ in
             NSGraphicsContext.saveGraphicsState()
@@ -254,8 +199,21 @@ enum BatteryIconRenderer {
                 NSGraphicsContext.restoreGraphicsState()
             }
 
-            let cap = NSRect(x: 25.5, y: 5.5, width: modern ? 1.5 : 2.1, height: 4)
-            NSBezierPath(roundedRect: cap, xRadius: cap.width / 2, yRadius: cap.width / 2).fill()
+            if modern {
+                let cap = NSRect(x: 25.5, y: 5.5, width: modernTerminalWidth, height: 4)
+                NSBezierPath(roundedRect: cap, xRadius: cap.width / 2, yRadius: cap.width / 2).fill()
+            } else {
+                // Reflection keeps the flat edge against the body in either direction.
+                let terminal = NSBezierPath()
+                terminal.move(to: NSPoint(x: 25.5, y: 5.5))
+                terminal.appendArc(withCenter: NSPoint(x: 26.5, y: 6.5), radius: 1,
+                                   startAngle: 270, endAngle: 360, clockwise: false)
+                terminal.appendArc(withCenter: NSPoint(x: 26.5, y: 8.5), radius: 1,
+                                   startAngle: 0, endAngle: 90, clockwise: false)
+                terminal.line(to: NSPoint(x: 25.5, y: 9.5))
+                terminal.close()
+                terminal.fill()
+            }
             NSGraphicsContext.restoreGraphicsState()
 
             NSGraphicsContext.saveGraphicsState()
@@ -281,7 +239,8 @@ enum BatteryIconRenderer {
         percentage: Int,
         powerIndicator: PowerIndicator,
         accessibilityDescription: String,
-        isReversed: Bool
+        isReversed: Bool,
+        terminalWidth: CGFloat
     ) -> NSImage {
         let image = NSImage(size: chargingImageSize, flipped: false) { _ in
             NSGraphicsContext.saveGraphicsState()
@@ -336,7 +295,7 @@ enum BatteryIconRenderer {
                 NSGraphicsContext.restoreGraphicsState()
             }
 
-            let terminalRect = NSRect(x: 25.5, y: 5.5, width: 1.5, height: 4)
+            let terminalRect = NSRect(x: 25.5, y: 5.5, width: terminalWidth, height: 4)
             let terminalPath = NSBezierPath()
             terminalPath.move(to: NSPoint(x: terminalRect.minX, y: terminalRect.minY))
             terminalPath.curve(
@@ -375,99 +334,11 @@ enum BatteryIconRenderer {
         return image
     }
 
-    private static func configuredSystemImage(
-        named symbolName: String,
-        accessibilityDescription: String
-    ) -> NSImage? {
-        guard let image = NSImage(
-            systemSymbolName: symbolName,
-            accessibilityDescription: accessibilityDescription
-        )?.withSymbolConfiguration(
-            NSImage.SymbolConfiguration(pointSize: symbolPointSize, weight: .regular)
-        ) else {
-            return nil
-        }
-        image.isTemplate = true
-        return image
-    }
-
-    private static func chargingImage(
-        percentage: Int,
-        powerIndicator: PowerIndicator,
-        accessibilityDescription: String,
-        isReversed: Bool
-    ) -> NSImage {
-        let image = NSImage(size: chargingImageSize, flipped: false) { _ in
-            NSGraphicsContext.saveGraphicsState()
-            if isReversed {
-                horizontalReflection(width: chargingImageSize.width).concat()
-            }
-            let bodyRect = NSRect(x: 2.25, y: 2.25, width: 22, height: 10.5)
-            let bodyPath = NSBezierPath(
-                roundedRect: bodyRect,
-                xRadius: 2.7,
-                yRadius: 2.7
-            )
-            bodyPath.lineWidth = 1.5
-
-            NSColor.black.setStroke()
-            bodyPath.stroke()
-
-            let terminalPath = NSBezierPath(
-                roundedRect: NSRect(x: 25.5, y: 5.5, width: 2.1, height: 4),
-                xRadius: 1,
-                yRadius: 1
-            )
-            NSColor.black.setFill()
-            terminalPath.fill()
-
-            let fillWidth = chargingFillWidth(percentage: percentage)
-            if fillWidth > 0 {
-                let fillPath = NSBezierPath(
-                    roundedRect: NSRect(x: 4.25, y: 4.25, width: fillWidth, height: 6.5),
-                    xRadius: min(1.5, fillWidth / 2),
-                    yRadius: 1.5
-                )
-                fillPath.fill()
-            }
-            NSGraphicsContext.restoreGraphicsState()
-
-            NSGraphicsContext.saveGraphicsState()
-            if isReversed {
-                let translation = NSAffineTransform()
-                translation.translateX(by: chargingImageSize.width - 2 * bodyRect.midX, yBy: 0)
-                translation.concat()
-            }
-            if powerIndicator == .bolt { drawChargingBolt() }
-            else { drawPowerPlug(centerX: bodyRect.midX) }
-            NSGraphicsContext.restoreGraphicsState()
-
-            return true
-        }
-
-        image.isTemplate = true
-        image.accessibilityDescription = accessibilityDescription
-        return image
-    }
-
     private static func horizontalReflection(width: CGFloat) -> NSAffineTransform {
         let transform = NSAffineTransform()
         transform.translateX(by: width, yBy: 0)
         transform.scaleX(by: -1, yBy: 1)
         return transform
-    }
-
-    private static func horizontallyReversedImage(_ source: NSImage) -> NSImage {
-        let image = NSImage(size: source.size, flipped: false) { rect in
-            NSGraphicsContext.saveGraphicsState()
-            horizontalReflection(width: source.size.width).concat()
-            source.draw(in: rect)
-            NSGraphicsContext.restoreGraphicsState()
-            return true
-        }
-        image.isTemplate = source.isTemplate
-        image.accessibilityDescription = source.accessibilityDescription
-        return image
     }
 
     private static func drawPowerPlug(centerX: CGFloat) {
@@ -547,41 +418,5 @@ enum BatteryIconRenderer {
 
         NSColor.black.setFill()
         boltPath.fill()
-    }
-
-    private static func fallbackImage(percentage: Int) -> NSImage {
-        let size = NSSize(width: 20, height: 12)
-        let fraction = CGFloat(min(max(percentage, 0), 100)) / 100
-
-        let image = NSImage(size: size, flipped: false) { _ in
-            let bodyRect = NSRect(x: 0.75, y: 1.25, width: 15.5, height: 9.5)
-            let bodyPath = NSBezierPath(roundedRect: bodyRect, xRadius: 2.1, yRadius: 2.1)
-            bodyPath.lineWidth = 1.35
-
-            NSColor.black.setStroke()
-            bodyPath.stroke()
-
-            let terminalPath = NSBezierPath()
-            terminalPath.lineWidth = 1.7
-            terminalPath.lineCapStyle = .round
-            terminalPath.move(to: NSPoint(x: 17.2, y: 4.4))
-            terminalPath.line(to: NSPoint(x: 17.2, y: 7.6))
-            terminalPath.stroke()
-
-            guard fraction > 0 else {
-                return true
-            }
-
-            let fillWidth = max(1.2, 12.5 * fraction)
-            let fillRect = NSRect(x: 2.25, y: 2.75, width: fillWidth, height: 6.5)
-            let fillPath = NSBezierPath(roundedRect: fillRect, xRadius: 1.05, yRadius: 1.05)
-            NSColor.black.setFill()
-            fillPath.fill()
-
-            return true
-        }
-
-        image.isTemplate = true
-        return image
     }
 }

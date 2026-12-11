@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.2
+
+- Makes the Classic battery icon more consistent across power states, with
+  slightly squarer corners, a thinner outline, and a visible fill at low charge.
+- Makes the Modern terminal easier to see without widening the menu-bar item
+  or changing the system-matching full-battery charging icon.
+- Puts Better Battery’s Settings first, followed by Battery System Settings,
+  with the new label localized in all 19 languages.
+
 ## 1.8.1
 
 - Adds Traditional Chinese, Dutch, Polish, Turkish, Ukrainian, Indonesian,

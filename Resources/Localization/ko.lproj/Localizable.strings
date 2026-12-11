@@ -47,7 +47,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "Mac을 전원에 연결하세요. 배터리 잔량이 바뀌면 이 경고가 업데이트됩니다.";
 "Reading Battery…" = "배터리 정보 읽는 중…";
 "Settings…" = "설정…";
-"Battery Settings…" = "배터리 설정…";
+"Battery System Settings…" = "배터리(시스템 설정)…";
 "Quit" = "종료";
 "Battery information unavailable" = "배터리 정보를 사용할 수 없음";
 "Couldn’t Open Battery Settings" = "배터리 설정을 열 수 없음";

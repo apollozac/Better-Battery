@@ -47,7 +47,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "Conecte seu Mac à energia. Este aviso é atualizado conforme o nível da bateria muda.";
 "Reading Battery…" = "Lendo a bateria…";
 "Settings…" = "Ajustes…";
-"Battery Settings…" = "Ajustes de Bateria…";
+"Battery System Settings…" = "Bateria (Ajustes do Sistema)…";
 "Quit" = "Encerrar";
 "Battery information unavailable" = "Informações da bateria indisponíveis";
 "Couldn’t Open Battery Settings" = "Não foi possível abrir os ajustes de Bateria";

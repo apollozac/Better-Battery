@@ -26,6 +26,7 @@ fi
 
 checks=(
     LocalizationTests/testActiveConfigurationStringsMatchRequestedCatalog
+    BatteryAppearanceTests/testMenuPlacesAppSettingsBeforeBatterySystemSettings
     LocalizationTests/testCatalogsHaveUniqueKeysAndPreserveParagraphsWithoutInvalidCharacters
     LocalizationTests/testEveryParameterizedTranslationFormatsEveryArgument
     LocalizationTests/testPercentageFormattingRespectsLanguageConvention

@@ -86,4 +86,33 @@ final class BatteryAppearanceTests: XCTestCase {
         XCTAssertEqual(BatteryStatusController.systemBatterySettingsURL.absoluteString,
                        "x-apple.systempreferences:com.apple.Battery-Settings.extension")
     }
+
+    @MainActor
+    func testMenuPlacesAppSettingsBeforeBatterySystemSettings() throws {
+        _ = NSApplication.shared
+        let target = NSObject()
+        let menu = BatteryStatusController.makeMenu(
+            powerSourceItem: NSMenuItem(title: "", action: nil, keyEquivalent: ""),
+            timeItem: NSMenuItem(title: "", action: nil, keyEquivalent: ""),
+            target: target
+        )
+        let settingsIndex = try XCTUnwrap(menu.items.firstIndex { $0.action == NSSelectorFromString("openSettings") })
+        let systemIndex = try XCTUnwrap(menu.items.firstIndex { $0.action == NSSelectorFromString("openSystemBatterySettings") })
+        XCTAssertEqual(systemIndex, settingsIndex + 1)
+        let settings = menu.items[settingsIndex]
+        let system = menu.items[systemIndex]
+        // NSMenuItem normalizes the catalog's nonbreaking spaces in titles.
+        func menuTitle(_ value: String) -> String {
+            value.replacingOccurrences(of: "\u{00a0}", with: " ")
+                .replacingOccurrences(of: "\u{202f}", with: " ")
+        }
+        XCTAssertEqual(menuTitle(settings.title), menuTitle(L10n.tr("Settings…")))
+        XCTAssertEqual(menuTitle(system.title), menuTitle(L10n.tr("Battery System Settings…")))
+        XCTAssertNotEqual(settings.title, system.title)
+        XCTAssertTrue(settings.target === target)
+        XCTAssertTrue(system.target === target)
+        XCTAssertEqual(settings.keyEquivalent, ",")
+        XCTAssertEqual(settings.keyEquivalentModifierMask, .command)
+        XCTAssertTrue(system.keyEquivalent.isEmpty)
+    }
 }

@@ -41,9 +41,9 @@
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.8.1</string>
+    <string>1.8.2</string>
     <key>CFBundleVersion</key>
-    <string>53</string>
+    <string>54</string>
     <key>BetterBatteryTipURL</key>
     <string>https://buy.stripe.com/7sY289aGy9Orf23g5a5EY01</string>
     <key>SUFeedURL</key>

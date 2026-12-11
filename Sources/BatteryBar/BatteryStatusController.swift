@@ -146,17 +146,6 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     private let timeItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     private let powerSourceRow = InformationalMenuRowView(title: L10n.tr("Reading Battery…"))
     private let timeRow = InformationalMenuRowView(title: "")
-    private lazy var settingsItem: NSMenuItem = {
-        let item = NSMenuItem(
-            title: L10n.tr("Settings…"),
-            action: #selector(openSettings),
-            keyEquivalent: ","
-        )
-        item.target = self
-        item.keyEquivalentModifierMask = .command
-        Self.removeImages(from: item)
-        return item
-    }()
     private var timer: Timer?
     private var timerInterval: TimeInterval?
     private var powerSourceRunLoopSource: CFRunLoopSource?
@@ -232,20 +221,34 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         Self.configureInformationalItem(timeItem, with: timeRow)
         timeItem.isHidden = true
 
+        let menu = Self.makeMenu(powerSourceItem: powerSourceItem, timeItem: timeItem, target: self)
+        menu.delegate = self
+        statusItem.menu = menu
+    }
+
+    static func makeMenu(powerSourceItem: NSMenuItem, timeItem: NSMenuItem, target: AnyObject) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.delegate = self
         menu.addItem(powerSourceItem)
         menu.addItem(timeItem)
         menu.addItem(.separator())
+        let settingsItem = NSMenuItem(
+            title: L10n.tr("Settings…"),
+            action: #selector(openSettings),
+            keyEquivalent: ","
+        )
+        settingsItem.target = target
+        settingsItem.keyEquivalentModifierMask = .command
+        Self.removeImages(from: settingsItem)
+        menu.addItem(settingsItem)
+
         let batterySettingsItem = NSMenuItem(
-            title: L10n.tr("Battery Settings…"),
+            title: L10n.tr("Battery System Settings…"),
             action: #selector(openSystemBatterySettings),
             keyEquivalent: ""
         )
-        batterySettingsItem.target = self
+        batterySettingsItem.target = target
         menu.addItem(batterySettingsItem)
-        menu.addItem(settingsItem)
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
@@ -253,10 +256,10 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             action: #selector(quit),
             keyEquivalent: "q"
         )
-        quitItem.target = self
+        quitItem.target = target
         menu.addItem(quitItem)
 
-        statusItem.menu = menu
+        return menu
     }
 
     static func configureInformationalItem(
@@ -520,7 +523,9 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         ) {
             refresh()
         }
-        Self.removeImages(from: settingsItem)
+        if let settingsItem = menu.items.first(where: { $0.action == #selector(openSettings) }) {
+            Self.removeImages(from: settingsItem)
+        }
     }
 
     static func removeImages(from menuItem: NSMenuItem) {

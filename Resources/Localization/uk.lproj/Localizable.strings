@@ -48,7 +48,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "Під’єднайте Mac до джерела живлення. Це попередження оновлюється зі зміною рівня заряду.";
 "Reading Battery…" = "Зчитування заряду…";
 "Settings…" = "Параметри…";
-"Battery Settings…" = "Параметри акумулятора…";
+"Battery System Settings…" = "Акумулятор (Системні параметри)…";
 "Quit" = "Завершити";
 "Battery information unavailable" = "Дані акумулятора недоступні";
 "Couldn’t Open Battery Settings" = "Не вдалося відкрити параметри акумулятора";

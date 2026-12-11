@@ -47,7 +47,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "请将 Mac 连接到电源。此提醒会随电池电量变化而更新。";
 "Reading Battery…" = "正在读取电池信息…";
 "Settings…" = "设置…";
-"Battery Settings…" = "电池设置…";
+"Battery System Settings…" = "电池（系统设置）…";
 "Quit" = "退出";
 "Battery information unavailable" = "无法获取电池信息";
 "Couldn’t Open Battery Settings" = "无法打开电池设置";

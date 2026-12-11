@@ -48,7 +48,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "अपने Mac को पावर से जोड़ें। बैटरी स्तर बदलने पर यह चेतावनी अपडेट होती है।";
 "Reading Battery…" = "बैटरी की जानकारी पढ़ी जा रही है…";
 "Settings…" = "सेटिंग्ज़…";
-"Battery Settings…" = "बैटरी सेटिंग्ज़…";
+"Battery System Settings…" = "बैटरी (सिस्टम सेटिंग)…";
 "Quit" = "बंद करें";
 "Battery information unavailable" = "बैटरी की जानकारी उपलब्ध नहीं है";
 "Couldn’t Open Battery Settings" = "बैटरी सेटिंग्ज़ नहीं खुल सकीं";

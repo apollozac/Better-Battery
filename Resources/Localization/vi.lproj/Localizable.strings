@@ -48,7 +48,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "Kết nối máy Mac với nguồn điện. Cảnh báo này cập nhật khi mức pin thay đổi.";
 "Reading Battery…" = "Đang đọc thông tin pin…";
 "Settings…" = "Cài đặt…";
-"Battery Settings…" = "Cài đặt pin…";
+"Battery System Settings…" = "Pin (Cài đặt hệ thống)…";
 "Quit" = "Thoát";
 "Battery information unavailable" = "Không có thông tin pin";
 "Couldn’t Open Battery Settings" = "Không thể mở Cài đặt pin";

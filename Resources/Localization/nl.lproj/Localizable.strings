@@ -48,7 +48,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "Sluit je Mac aan op de voeding. Deze waarschuwing wordt bijgewerkt als het batterijniveau verandert.";
 "Reading Battery…" = "Batterij uitlezen…";
 "Settings…" = "Instellingen…";
-"Battery Settings…" = "Batterij-instellingen…";
+"Battery System Settings…" = "Batterij (Systeeminstellingen)…";
 "Quit" = "Stop";
 "Battery information unavailable" = "Batterij-informatie niet beschikbaar";
 "Couldn’t Open Battery Settings" = "Batterij-instellingen openen mislukt";

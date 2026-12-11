@@ -4,6 +4,62 @@ import XCTest
 
 @MainActor
 final class BatteryIconReversalTests: XCTestCase {
+    func testClassicCaseAndTerminalMatchAcrossPowerStates() throws {
+        for reversed in [false, true] {
+            func render(_ level: Int, connected: Bool = false, charging: Bool = false,
+                        style: ChargingIconStyle = .percentageFill) throws -> Pixels {
+                let image = BatteryIconRenderer.image(percentage: level, isConnectedToPower: connected,
+                    chargingIconStyle: style, batteryDesign: .classic, isReversed: reversed, isCharging: charging)
+                XCTAssertEqual(image.size, NSSize(width: 31, height: 15))
+                return try pixels(image)
+            }
+            let empty = try render(0)
+            let low = try render(5)
+            XCTAssertGreaterThan(low.alpha.reduce(0, +), empty.alpha.reduce(0, +), "Low charge must be visible")
+            let baseline = try render(100)
+            for state in [try render(100, connected: true), try render(100, connected: true, charging: true),
+                          try render(5, connected: true, charging: true, style: .original)] {
+                // Outside the center glyph, the shell, fill, and terminal should be identical.
+                for y in 0..<baseline.height {
+                    for x in Array(0..<15) + Array(39..<baseline.width) {
+                        let column = reversed ? baseline.width - 1 - x : x
+                        XCTAssertEqual(state[column, y], baseline[column, y], accuracy: 0.02)
+                    }
+                }
+            }
+            func terminal(_ x: Int, _ y: Int) -> CGFloat {
+                baseline[reversed ? baseline.width - 1 - x : x, y]
+            }
+            XCTAssertGreaterThan(terminal(51, 11), 0.9, "Terminal has a flat body-facing edge")
+            XCTAssertLessThan(terminal(54, 11), 0.8, "Outer corner remains rounded")
+        }
+    }
+
+    func testModernTerminalIsEasierToSeeWithoutChangingSystemStyleOrWidth() throws {
+        for reversed in [false, true] {
+            func render(_ style: ChargingIconStyle) throws -> Pixels {
+                let image = BatteryIconRenderer.image(percentage: 100, isConnectedToPower: true,
+                    chargingIconStyle: style, batteryDesign: .modern, isReversed: reversed, isCharging: true)
+                XCTAssertEqual(image.size, NSSize(width: 31, height: 15))
+                return try pixels(image)
+            }
+            let system = try render(.original)
+            let improved = try render(.percentageFill)
+            var extraInk: CGFloat = 0
+            for y in 0..<system.height {
+                for x in 0..<system.width {
+                    let column = reversed ? system.width - 1 - x : x
+                    if x >= 51 {
+                        extraInk += improved[column, y] - system[column, y]
+                    } else {
+                        XCTAssertEqual(improved[column, y], system[column, y], accuracy: 0.02)
+                    }
+                }
+            }
+            XCTAssertGreaterThan(extraInk, 1, "Only the terminal should gain visible ink")
+        }
+    }
+
     func testReversalIsOptInAndPreservesImageMetadata() throws {
         for design in BatteryDesign.allCases {
             for style in ChargingIconStyle.allCases {

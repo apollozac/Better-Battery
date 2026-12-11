@@ -49,7 +49,10 @@ final class BatteryContrastTests: XCTestCase {
                 }
                 let bolt = image(11, charging: true), plug = image(11, charging: false)
                 XCTAssertNotEqual(try alpha(bolt), try alpha(plug))
-                XCTAssertEqual(try alpha(image(11, charging: true, fullStyle: true)), try alpha(image(100, charging: true)))
+                // The system-style Modern terminal keeps its original width;
+                // compare the fill within that style at different levels.
+                XCTAssertEqual(try alpha(image(11, charging: true, fullStyle: true)),
+                               try alpha(image(100, charging: true, fullStyle: true)))
                 XCTAssertEqual(try alpha(image(11, charging: false, fullStyle: true)), try alpha(plug))
                 let colored = image(11, charging: true, tint: true)
                 XCTAssertTrue(bolt.isTemplate)

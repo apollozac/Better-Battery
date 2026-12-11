@@ -48,7 +48,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "Mac’inizi bir güç kaynağına bağlayın. Bu uyarı, pil seviyesi değiştikçe güncellenir.";
 "Reading Battery…" = "Pil Okunuyor…";
 "Settings…" = "Ayarlar…";
-"Battery Settings…" = "Pil Ayarları…";
+"Battery System Settings…" = "Pil (Sistem Ayarları)…";
 "Quit" = "Çık";
 "Battery information unavailable" = "Pil bilgisi kullanılamıyor";
 "Couldn’t Open Battery Settings" = "Pil Ayarları Açılamadı";

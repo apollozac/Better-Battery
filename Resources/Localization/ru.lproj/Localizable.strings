@@ -47,7 +47,7 @@
 "Connect your Mac to power. This warning updates as your battery level changes." = "Подключите Mac к питанию. Это предупреждение обновляется по мере изменения заряда.";
 "Reading Battery…" = "Чтение данных аккумулятора…";
 "Settings…" = "Настройки…";
-"Battery Settings…" = "Настройки аккумулятора…";
+"Battery System Settings…" = "Аккумулятор (Системные настройки)…";
 "Quit" = "Завершить";
 "Battery information unavailable" = "Данные аккумулятора недоступны";
 "Couldn’t Open Battery Settings" = "Не удалось открыть настройки аккумулятора";
