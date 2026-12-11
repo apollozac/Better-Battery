@@ -162,7 +162,9 @@
 "Hide" = "Ukryj";
 "Red ≤10% · Yellow ≤20%" = "Czerwony ≤10% · Żółty ≤20%";
 "Low battery + green charging" = "Niski poziom + zielony przy ładowaniu";
-"macOS will ask for permission to send notifications." = "macOS poprosi o zgodę na wysyłanie powiadomień.";
+"Not Charging" = "Nie ładuje się";
+"Enable Notifications" = "Włącz powiadomienia";
+"Your selected alerts are off until you allow notifications." = "Wybrane alerty pozostaną wyłączone, dopóki nie zezwolisz na powiadomienia.";
 "Suggested configurations" = "Proponowane konfiguracje";
 "Configure manually" = "Ustaw ręcznie";
 "Choose a suggestion or set up your indicator manually." = "Wybierz propozycję lub ustaw wskaźnik ręcznie.";

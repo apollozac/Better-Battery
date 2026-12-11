@@ -162,7 +162,9 @@
 "Hide" = "Hide";
 "Red ≤10% · Yellow ≤20%" = "Red ≤10% · Yellow ≤20%";
 "Low battery + green charging" = "Low battery + green charging";
-"macOS will ask for permission to send notifications." = "macOS will ask for permission to send notifications.";
+"Not Charging" = "Not Charging";
+"Enable Notifications" = "Enable Notifications";
+"Your selected alerts are off until you allow notifications." = "Your selected alerts are off until you allow notifications.";
 "Suggested configurations" = "Suggested configurations";
 "Configure manually" = "Configure manually";
 "Choose a suggestion or set up your indicator manually." = "Choose a suggestion or set up your indicator manually.";

@@ -33,6 +33,8 @@ checks=(
     LocalizationTests/testFormattingLocaleUsesAppLanguageAndRetainsRegionalPreferences
     BatteryDigitLegibilityTests/testLocalizedPercentPlacementKeepsSteadyWidthAndBatteryAnchor
     SettingsVisualTests/testNotificationPercentagesFollowLocalizedPlacement
+    SettingsVisualTests/testNotificationPermissionBanner
+    SettingsVisualTests/testCustomAlertRowsStayUniqueAndMatchPresetCheckboxes
     SettingsVisualTests/testAllPanesLayOutAndRender
     SettingsVisualTests/testPresetSamplesAreFixedAndComparisonColumnsAlignWithoutClipping
     SettingsVisualTests/testCompactLiveHeaderAndAllPresetsFitTheInitialViewportWithoutOverlap

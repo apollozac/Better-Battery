@@ -88,11 +88,12 @@ Maintainers can create signed and notarized ZIP and DMG releases with:
 BETTER_BATTERY_NOTARY_PROFILE="your-notarytool-profile" ./script/package_dmg.sh
 ```
 
-After uploading the ZIP to a GitHub release, generate the signed Sparkle feed
-for that version with:
+Write a short HTML fragment in `docs/release-notes-<version>.html`. After
+uploading the ZIP to a GitHub release, generate the signed Sparkle feed
+with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 1.8.2
+./script/generate_appcast.sh 1.8.3
 ```
 
 ## Privacy

@@ -162,7 +162,9 @@
 "Hide" = "Приховати";
 "Red ≤10% · Yellow ≤20%" = "Червоний ≤10 % · Жовтий ≤20 %";
 "Low battery + green charging" = "Низький заряд + зелений під час заряджання";
-"macOS will ask for permission to send notifications." = "macOS запитає дозвіл надсилати сповіщення.";
+"Not Charging" = "Не заряджається";
+"Enable Notifications" = "Увімкнути сповіщення";
+"Your selected alerts are off until you allow notifications." = "Вибрані попередження не надходитимуть, доки ви не дозволите сповіщення.";
 "Suggested configurations" = "Рекомендовані конфігурації";
 "Configure manually" = "Налаштувати вручну";
 "Choose a suggestion or set up your indicator manually." = "Виберіть готовий варіант або налаштуйте індикатор вручну.";

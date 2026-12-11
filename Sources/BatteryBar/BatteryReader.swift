@@ -20,28 +20,20 @@ struct BatteryReader {
                 continue
             }
 
-            let currentCapacity = rawDescription[kIOPSCurrentCapacityKey] as? Int ?? 0
-            let maximumCapacity = rawDescription[kIOPSMaxCapacityKey] as? Int ?? 100
-            guard let percentage = BatterySnapshot.percentage(
-                current: currentCapacity,
-                maximum: maximumCapacity
-            ) else {
+            guard let percentage = Self.percentage(from: rawDescription),
+                  let powerSourceState = rawDescription[kIOPSPowerSourceStateKey] as? String,
+                  powerSourceState == kIOPSACPowerValue || powerSourceState == kIOPSBatteryPowerValue else {
                 continue
             }
 
             let isCharging = rawDescription[kIOPSIsChargingKey] as? Bool ?? false
-            let powerSourceState = rawDescription[kIOPSPowerSourceStateKey] as? String
             let isConnectedToPower = powerSourceState == kIOPSACPowerValue
             let isFinishingCharge =
                 rawDescription[kIOPSIsFinishingChargeKey] as? Bool ?? false
             let reportedIsCharged = rawDescription[kIOPSIsChargedKey] as? Bool
-            let isFullyCharged = reportedIsCharged
-                ?? (
-                    isConnectedToPower
-                        && !isCharging
-                        && !isFinishingCharge
-                        && percentage >= 100
-                )
+            let isFullyCharged = BatterySnapshot.isFull(percentage: percentage,
+                connected: isConnectedToPower, charging: isCharging, finishing: isFinishingCharge,
+                reported: reportedIsCharged)
             let estimates = Self.timeEstimates(
                 isConnectedToPower: isConnectedToPower,
                 isCharging: isCharging,
@@ -64,6 +56,14 @@ struct BatteryReader {
         }
 
         return nil
+    }
+
+    // A partial power-source report is not a reading of zero. Leave the
+    // notification tracker's last valid sample intact until macOS reports again.
+    static func percentage(from description: [String: Any]) -> Int? {
+        guard let current = description[kIOPSCurrentCapacityKey] as? Int, current >= 0,
+              let maximum = description[kIOPSMaxCapacityKey] as? Int, maximum > 0 else { return nil }
+        return BatterySnapshot.percentage(current: current, maximum: maximum)
     }
 
     static func minutesRemaining(from seconds: TimeInterval) -> Int? {

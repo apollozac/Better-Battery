@@ -162,7 +162,9 @@
 "Hide" = "Verberg";
 "Red ≤10% · Yellow ≤20%" = "Rood ≤10% · Geel ≤20%";
 "Low battery + green charging" = "Bijna leeg + groen bij opladen";
-"macOS will ask for permission to send notifications." = "macOS vraagt toestemming om meldingen te versturen.";
+"Not Charging" = "Wordt niet opgeladen";
+"Enable Notifications" = "Meldingen inschakelen";
+"Your selected alerts are off until you allow notifications." = "De gekozen waarschuwingen blijven uit totdat je meldingen toestaat.";
 "Suggested configurations" = "Voorgestelde configuraties";
 "Configure manually" = "Handmatig instellen";
 "Choose a suggestion or set up your indicator manually." = "Kies een voorstel of stel de indicator handmatig in.";

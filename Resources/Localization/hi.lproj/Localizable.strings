@@ -162,7 +162,9 @@
 "Hide" = "छिपाएँ";
 "Red ≤10% · Yellow ≤20%" = "लाल ≤10% · पीला ≤20%";
 "Low battery + green charging" = "कम बैटरी + चार्जिंग पर हरा";
-"macOS will ask for permission to send notifications." = "macOS सूचनाएँ भेजने की अनुमति माँगेगा।";
+"Not Charging" = "चार्ज नहीं हो रही है";
+"Enable Notifications" = "सूचनाएँ चालू करें";
+"Your selected alerts are off until you allow notifications." = "जब तक आप सूचनाओं की अनुमति नहीं देते, चुने गए अलर्ट बंद रहेंगे।";
 "Suggested configurations" = "सुझाए गए विकल्प";
 "Configure manually" = "खुद कॉन्फ़िगर करें";
 "Choose a suggestion or set up your indicator manually." = "कोई सुझाव चुनें या अपना संकेतक खुद सेट करें।";

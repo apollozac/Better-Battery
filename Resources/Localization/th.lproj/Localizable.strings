@@ -162,7 +162,9 @@
 "Hide" = "ซ่อน";
 "Red ≤10% · Yellow ≤20%" = "แดง ≤10% · เหลือง ≤20%";
 "Low battery + green charging" = "แบตเตอรี่ต่ำ + สีเขียวขณะชาร์จ";
-"macOS will ask for permission to send notifications." = "macOS จะขออนุญาตส่งการแจ้งเตือน";
+"Not Charging" = "ไม่ได้ชาร์จอยู่";
+"Enable Notifications" = "เปิดใช้การแจ้งเตือน";
+"Your selected alerts are off until you allow notifications." = "การเตือนที่เลือกจะไม่ทำงานจนกว่าคุณจะอนุญาตการแจ้งเตือน";
 "Suggested configurations" = "รูปแบบแนะนำ";
 "Configure manually" = "กำหนดเอง";
 "Choose a suggestion or set up your indicator manually." = "เลือกรูปแบบแนะนำ หรือกำหนดตัวแสดงแบตเตอรี่ด้วยตัวเอง";

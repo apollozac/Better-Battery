@@ -1,9 +1,27 @@
 import AppKit
+import IOKit.ps
 import ServiceManagement
 import XCTest
 @testable import BatteryBar
 
 final class BatterySnapshotTests: XCTestCase {
+    func testIncompleteReadingsAreNotZero() {
+        XCTAssertNil(BatteryReader.percentage(from: [kIOPSMaxCapacityKey: 100]))
+        XCTAssertNil(BatteryReader.percentage(from: [kIOPSCurrentCapacityKey: 50]))
+        XCTAssertNil(BatteryReader.percentage(from: [kIOPSCurrentCapacityKey: -1, kIOPSMaxCapacityKey: 100]))
+        XCTAssertEqual(BatteryReader.percentage(from: [kIOPSCurrentCapacityKey: 0, kIOPSMaxCapacityKey: 100]), 0)
+    }
+
+    func testIdleAndFullHoverDoNotDuplicateState() {
+        for (level, state) in [(78, "Not Charging"), (100, "Fully Charged")] {
+            let value = BatterySnapshot(percentage: level, isCharging: false, isConnectedToPower: true, minutesRemaining: nil)
+            XCTAssertEqual(value.timeDescription, L10n.tr(state))
+            XCTAssertEqual(value.hoverDescription, [
+                L10n.tr("%d%% — %@", level, L10n.tr(state)), L10n.tr("Power Source: %@", L10n.tr("Power Adapter"))
+            ].joined(separator: "\n"))
+        }
+    }
+
     func testPercentageRoundsAndClamps() {
         XCTAssertEqual(BatterySnapshot.percentage(current: 49, maximum: 100), 49)
         XCTAssertEqual(BatterySnapshot.percentage(current: 1, maximum: 3), 33)
@@ -131,6 +149,8 @@ final class BatterySnapshotTests: XCTestCase {
     }
 
     func testModernFillTracksBatteryLevelOnRetinaPixelGrid() {
+        XCTAssertEqual(BatteryIconRenderer.modernFillWidth(percentage: 1), 1)
+        XCTAssertEqual(BatteryIconRenderer.modernFillWidth(percentage: 99), 22)
         XCTAssertEqual(BatteryIconRenderer.modernFillWidth(percentage: -1), 0)
         XCTAssertEqual(BatteryIconRenderer.modernFillWidth(percentage: 50), 11.5)
         XCTAssertEqual(BatteryIconRenderer.modernFillWidth(percentage: 95), 22)

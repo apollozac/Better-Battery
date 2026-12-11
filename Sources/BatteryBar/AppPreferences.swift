@@ -383,134 +383,40 @@ enum AppPreferences {
         }
     }
 
-    static var dischargingNotificationThresholds: Set<Int> {
-        get {
-            guard let values = UserDefaults.standard.array(
-                forKey: dischargingNotificationThresholdsDefaultsKey
-            ) as? [Int] else {
-                return defaultDischargingNotificationThresholds
-            }
-            return Set(values).intersection(dischargingNotificationPresets)
+    // Read both generations of custom levels. Normalize to a single set per
+    // direction so a level entered manually cannot also be a second preset.
+    static func notificationLevels(_ direction: BatteryNotificationDirection,
+                                   defaults: UserDefaults = .standard) -> Set<Int> {
+        let charging = direction == .charging
+        let presetKey = charging ? chargingNotificationThresholdsDefaultsKey : dischargingNotificationThresholdsDefaultsKey
+        let presets = charging ? chargingNotificationPresets : dischargingNotificationPresets
+        let fallback = charging ? defaultChargingNotificationThresholds : defaultDischargingNotificationThresholds
+        let saved = defaults.array(forKey: presetKey) as? [Int]
+        var levels = saved.map { Set($0).intersection(presets) } ?? fallback
+        let extraKey = charging ? "AdditionalChargingThresholds" : "AdditionalDischargingThresholds"
+        levels.formUnion(defaults.array(forKey: extraKey) as? [Int] ?? [])
+        let enabledKey = charging ? customChargingNotificationEnabledDefaultsKey : customDischargingNotificationEnabledDefaultsKey
+        if defaults.bool(forKey: enabledKey) {
+            let key = charging ? customChargingNotificationPercentageDefaultsKey : customDischargingNotificationPercentageDefaultsKey
+            levels.insert(defaults.object(forKey: key) as? Int ?? direction.suggestedLevel)
         }
-        set {
-            UserDefaults.standard.set(
-                newValue.intersection(dischargingNotificationPresets).sorted(),
-                forKey: dischargingNotificationThresholdsDefaultsKey
-            )
-        }
+        return levels.filter(direction.validLevels.contains)
     }
 
-    static var chargingNotificationThresholds: Set<Int> {
-        get {
-            guard let values = UserDefaults.standard.array(
-                forKey: chargingNotificationThresholdsDefaultsKey
-            ) as? [Int] else {
-                return defaultChargingNotificationThresholds
-            }
-            return Set(values).intersection(chargingNotificationPresets)
-        }
-        set {
-            UserDefaults.standard.set(
-                newValue.intersection(chargingNotificationPresets).sorted(),
-                forKey: chargingNotificationThresholdsDefaultsKey
-            )
-        }
-    }
-
-    static var customDischargingNotificationEnabled: Bool {
-        get {
-            UserDefaults.standard.bool(
-                forKey: customDischargingNotificationEnabledDefaultsKey
-            )
-        }
-        set {
-            UserDefaults.standard.set(
-                newValue,
-                forKey: customDischargingNotificationEnabledDefaultsKey
-            )
-        }
-    }
-
-    static var customDischargingNotificationPercentage: Int {
-        get {
-            let value = UserDefaults.standard.integer(
-                forKey: customDischargingNotificationPercentageDefaultsKey
-            )
-            return (1...100).contains(value) ? value : 30
-        }
-        set {
-            UserDefaults.standard.set(
-                min(max(newValue, 1), 100),
-                forKey: customDischargingNotificationPercentageDefaultsKey
-            )
-        }
-    }
-
-    static var customChargingNotificationEnabled: Bool {
-        get {
-            UserDefaults.standard.bool(
-                forKey: customChargingNotificationEnabledDefaultsKey
-            )
-        }
-        set {
-            UserDefaults.standard.set(
-                newValue,
-                forKey: customChargingNotificationEnabledDefaultsKey
-            )
-        }
-    }
-
-    static var customChargingNotificationPercentage: Int {
-        get {
-            let value = UserDefaults.standard.integer(
-                forKey: customChargingNotificationPercentageDefaultsKey
-            )
-            return (1...100).contains(value) ? value : 90
-        }
-        set {
-            UserDefaults.standard.set(
-                min(max(newValue, 1), 100),
-                forKey: customChargingNotificationPercentageDefaultsKey
-            )
-        }
-    }
-
-    static var allDischargingNotificationThresholds: Set<Int> {
-        var thresholds = dischargingNotificationThresholds.union(additionalDischargingThresholds)
-        if customDischargingNotificationEnabled {
-            thresholds.insert(customDischargingNotificationPercentage)
-        }
-        return thresholds
-    }
-
-    static var allChargingNotificationThresholds: Set<Int> {
-        var thresholds = chargingNotificationThresholds.union(additionalChargingThresholds)
-        if customChargingNotificationEnabled {
-            thresholds.insert(customChargingNotificationPercentage)
-        }
-        return thresholds
+    static func setNotificationLevels(_ levels: Set<Int>, for direction: BatteryNotificationDirection,
+                                      defaults: UserDefaults = .standard) {
+        let charging = direction == .charging
+        let valid = levels.filter(direction.validLevels.contains)
+        let presets = charging ? chargingNotificationPresets : dischargingNotificationPresets
+        defaults.set(valid.intersection(presets).sorted(), forKey: charging
+            ? chargingNotificationThresholdsDefaultsKey : dischargingNotificationThresholdsDefaultsKey)
+        defaults.set(valid.subtracting(presets).sorted(), forKey: charging
+            ? "AdditionalChargingThresholds" : "AdditionalDischargingThresholds")
+        defaults.removeObject(forKey: charging ? customChargingNotificationEnabledDefaultsKey
+            : customDischargingNotificationEnabledDefaultsKey)
     }
 
     static var hasAnyNotificationThreshold: Bool {
-        !allDischargingNotificationThresholds.isEmpty ||
-            !allChargingNotificationThresholds.isEmpty
-    }
-
-    static func parseThresholds(_ text: String) -> Set<Int>? {
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [] }
-        let parts = text.split(separator: ",", omittingEmptySubsequences: false)
-        let values = parts.compactMap { Int($0.trimmingCharacters(in: .whitespacesAndNewlines)) }
-        guard values.count == parts.count, values.allSatisfy({ (1...100).contains($0) }) else { return nil }
-        return Set(values)
-    }
-
-    static var additionalDischargingThresholds: Set<Int> {
-        get { Set(UserDefaults.standard.array(forKey: "AdditionalDischargingThresholds") as? [Int] ?? []).filter { (1...100).contains($0) } }
-        set { UserDefaults.standard.set(newValue.filter { (1...100).contains($0) }.sorted(), forKey: "AdditionalDischargingThresholds") }
-    }
-
-    static var additionalChargingThresholds: Set<Int> {
-        get { Set(UserDefaults.standard.array(forKey: "AdditionalChargingThresholds") as? [Int] ?? []).filter { (1...100).contains($0) } }
-        set { UserDefaults.standard.set(newValue.filter { (1...100).contains($0) }.sorted(), forKey: "AdditionalChargingThresholds") }
+        !notificationLevels(.discharging).isEmpty || !notificationLevels(.charging).isEmpty
     }
 }

@@ -162,7 +162,9 @@
 "Hide" = "Sembunyikan";
 "Red ≤10% · Yellow ≤20%" = "Merah ≤10% · Kuning ≤20%";
 "Low battery + green charging" = "Baterai lemah + hijau saat mengisi";
-"macOS will ask for permission to send notifications." = "macOS akan meminta izin untuk mengirim pemberitahuan.";
+"Not Charging" = "Tidak Mengisi Daya";
+"Enable Notifications" = "Aktifkan Pemberitahuan";
+"Your selected alerts are off until you allow notifications." = "Peringatan yang dipilih tetap nonaktif hingga Anda mengizinkan pemberitahuan.";
 "Suggested configurations" = "Konfigurasi yang disarankan";
 "Configure manually" = "Atur manual";
 "Choose a suggestion or set up your indicator manually." = "Pilih saran atau atur indikator Anda secara manual.";

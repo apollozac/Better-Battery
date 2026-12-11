@@ -78,7 +78,7 @@ final class BatteryColorTests: XCTestCase {
                     XCTAssertNotEqual(try raster(connected).pixels, try raster(unplugged).pixels)
                     XCTAssertEqual(try raster(connected).pixels, try raster(full).pixels)
                     XCTAssertEqual(charging.accessibilityDescription, L10n.tr("%d%% — %@", 100, L10n.tr("Charging")))
-                    XCTAssertEqual(connected.accessibilityDescription, L10n.tr("%d%% — %@", 100, L10n.tr("Power Adapter")))
+                    XCTAssertEqual(connected.accessibilityDescription, L10n.tr("%d%% — %@", 100, L10n.tr("Not Charging")))
                     XCTAssertEqual(full.accessibilityDescription, L10n.tr("%d%% — %@", 100, L10n.tr("Fully Charged")))
                 }
             }

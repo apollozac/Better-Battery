@@ -161,7 +161,9 @@
 "Hide" = "가리기";
 "Red ≤10% · Yellow ≤20%" = "빨강 ≤10% · 노랑 ≤20%";
 "Low battery + green charging" = "배터리 부족 + 충전 시 초록색";
-"macOS will ask for permission to send notifications." = "macOS에서 알림 전송 권한을 요청합니다.";
+"Not Charging" = "충전 안 함";
+"Enable Notifications" = "알림 활성화";
+"Your selected alerts are off until you allow notifications." = "알림을 허용해야 선택한 배터리 알림을 받을 수 있습니다.";
 "Tip the Developer…" = "개발자에게 팁 보내기…";
 "Suggested configurations" = "추천 구성";
 "Configure manually" = "직접 설정";

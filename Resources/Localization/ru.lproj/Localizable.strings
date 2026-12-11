@@ -161,7 +161,9 @@
 "Hide" = "Скрыть";
 "Red ≤10% · Yellow ≤20%" = "Красный ≤10 % · Жёлтый ≤20 %";
 "Low battery + green charging" = "Низкий заряд + зелёный при зарядке";
-"macOS will ask for permission to send notifications." = "macOS запросит разрешение на отправку уведомлений.";
+"Not Charging" = "Не заряжается";
+"Enable Notifications" = "Включить уведомления";
+"Your selected alerts are off until you allow notifications." = "Выбранные оповещения не будут приходить, пока вы не разрешите уведомления.";
 "Tip the Developer…" = "Поддержать разработчика…";
 "Suggested configurations" = "Рекомендуемые настройки";
 "Configure manually" = "Настроить вручную";

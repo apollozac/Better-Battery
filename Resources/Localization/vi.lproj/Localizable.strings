@@ -162,7 +162,9 @@
 "Hide" = "Ẩn";
 "Red ≤10% · Yellow ≤20%" = "Đỏ ≤10% · Vàng ≤20%";
 "Low battery + green charging" = "Pin yếu + xanh khi sạc";
-"macOS will ask for permission to send notifications." = "macOS sẽ hỏi quyền gửi thông báo.";
+"Not Charging" = "Không sạc";
+"Enable Notifications" = "Bật thông báo";
+"Your selected alerts are off until you allow notifications." = "Các cảnh báo đã chọn sẽ không hoạt động cho đến khi bạn cho phép thông báo.";
 "Suggested configurations" = "Cấu hình gợi ý";
 "Configure manually" = "Tự cấu hình";
 "Choose a suggestion or set up your indicator manually." = "Chọn cấu hình gợi ý hoặc tự thiết lập chỉ báo.";

@@ -122,7 +122,7 @@ enum BatteryIconRenderer {
         switch powerIndicator {
         case .none: stateDescription = L10n.tr("On Battery")
         case .bolt: stateDescription = L10n.tr("Charging")
-        case .plug: stateDescription = isFullyCharged ? L10n.tr("Fully Charged") : L10n.tr("Power Adapter")
+        case .plug: stateDescription = isFullyCharged ? L10n.tr("Fully Charged") : L10n.tr("Not Charging")
         }
         let description = L10n.tr("%d%% — %@", clampedPercentage, stateDescription)
 
@@ -162,8 +162,11 @@ enum BatteryIconRenderer {
 
     static func modernFillWidth(percentage: Int, bodyWidth: CGFloat = 23) -> CGFloat {
         let clampedPercentage = min(max(percentage, 0), 100)
+        if clampedPercentage == 0 { return 0 }
+        if clampedPercentage == 100 { return bodyWidth }
         let rawWidth = bodyWidth * CGFloat(clampedPercentage) / 100
-        return (rawWidth * 2).rounded() / 2
+        // Preserve a visible sliver at both extremes, even at 1x.
+        return min(bodyWidth - 1, max(1, (rawWidth * 2).rounded() / 2))
     }
 
     /// Use one Classic case across power states and orientations. High-contrast

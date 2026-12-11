@@ -21,11 +21,16 @@ struct BatterySnapshot: Equatable {
         self.percentage = percentage
         self.isCharging = isCharging
         self.isConnectedToPower = isConnectedToPower
-        self.isFullyCharged = isFullyCharged
-            ?? (isConnectedToPower && !isCharging && percentage >= 100)
+        self.isFullyCharged = Self.isFull(percentage: percentage, connected: isConnectedToPower,
+            charging: isCharging, finishing: isFinishingCharge, reported: isFullyCharged)
         self.isFinishingCharge = isFinishingCharge
         self.minutesRemaining = minutesRemaining
         self.minutesToFull = minutesToFull
+    }
+
+    static func isFull(percentage: Int, connected: Bool, charging: Bool,
+                       finishing: Bool, reported: Bool?) -> Bool {
+        connected && !charging && !finishing && (reported ?? (percentage == 100))
     }
 
     var powerSourceDescription: String {
@@ -43,7 +48,7 @@ struct BatterySnapshot: Equatable {
             return L10n.tr("Fully Charged")
         }
         if isConnectedToPower {
-            return L10n.tr("Power Adapter")
+            return L10n.tr("Not Charging")
         }
         return L10n.tr("On Battery")
     }
@@ -52,11 +57,8 @@ struct BatterySnapshot: Equatable {
         if isConnectedToPower, isCharging, let minutesToFull, minutesToFull > 0 {
             return L10n.tr("%@ until full", Self.formattedDuration(minutes: minutesToFull))
         }
-        if isConnectedToPower, isFinishingCharge {
-            return L10n.tr("Finishing Charge")
-        }
-        if isFullyCharged {
-            return L10n.tr("Fully Charged")
+        if isConnectedToPower {
+            return stateDescription
         }
 
         guard !isConnectedToPower, let minutesRemaining, minutesRemaining > 0 else {
@@ -68,7 +70,7 @@ struct BatterySnapshot: Equatable {
 
     var hoverDescription: String {
         var lines = [L10n.tr("%d%% — %@", percentage, stateDescription), L10n.tr("Power Source: %@", powerSourceDescription)]
-        if let timeDescription { lines.append(timeDescription) }
+        if let timeDescription, timeDescription != stateDescription { lines.append(timeDescription) }
         return lines.joined(separator: "\n")
     }
 

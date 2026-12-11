@@ -161,7 +161,9 @@
 "Hide" = "隐藏";
 "Red ≤10% · Yellow ≤20%" = "红色 ≤10% · 黄色 ≤20%";
 "Low battery + green charging" = "低电量变色＋充电时显示绿色";
-"macOS will ask for permission to send notifications." = "macOS 将请求发送通知的权限。";
+"Not Charging" = "未在充电";
+"Enable Notifications" = "启用通知";
+"Your selected alerts are off until you allow notifications." = "允许通知后，所选电量提醒才会生效。";
 "Tip the Developer…" = "给开发者打赏…";
 "Suggested configurations" = "推荐配置";
 "Configure manually" = "手动配置";

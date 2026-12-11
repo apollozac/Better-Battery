@@ -162,7 +162,9 @@
 "Hide" = "隱藏";
 "Red ≤10% · Yellow ≤20%" = "紅色 ≤10% · 黃色 ≤20%";
 "Low battery + green charging" = "低電量變色＋充電時顯示綠色";
-"macOS will ask for permission to send notifications." = "macOS 會要求允許傳送通知。";
+"Not Charging" = "未充電";
+"Enable Notifications" = "啟用通知";
+"Your selected alerts are off until you allow notifications." = "允許通知後，所選的電量提醒才會生效。";
 "Suggested configurations" = "建議配置";
 "Configure manually" = "手動配置";
 "Choose a suggestion or set up your indicator manually." = "選取建議配置，或手動設定指示器。";

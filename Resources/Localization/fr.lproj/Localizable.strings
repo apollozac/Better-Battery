@@ -161,7 +161,9 @@
 "Hide" = "Masquer";
 "Red ≤10% · Yellow ≤20%" = "Rouge ≤10 % · Jaune ≤20 %";
 "Low battery + green charging" = "Batterie faible + charge en vert";
-"macOS will ask for permission to send notifications." = "macOS demandera l’autorisation d’envoyer des notifications.";
+"Not Charging" = "Pas en charge";
+"Enable Notifications" = "Activer les notifications";
+"Your selected alerts are off until you allow notifications." = "Les alertes sélectionnées restent désactivées tant que vous n’autorisez pas les notifications.";
 "Tip the Developer…" = "Soutenir le développeur…";
 "Suggested configurations" = "Configurations suggérées";
 "Configure manually" = "Configurer manuellement";

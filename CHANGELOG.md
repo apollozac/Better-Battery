@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.3
+
+- Waits for actual charge completion before sending the 100% notification.
+- Shows when notification permission is needed and provides a direct action.
+- Keeps custom levels unique and excludes 100% draining and 1% charging.
+- Distinguishes 1% from empty and 99% from full in the Modern indicator.
+- Clarifies idle adapter status and avoids repeated tooltip text.
+- Treats incomplete battery data as unavailable instead of a 0% reading.
+
 ## 1.8.2
 
 - Makes the Classic battery icon more consistent across power states, with

@@ -1,4 +1,5 @@
 import AppKit
+import UserNotifications
 
 @MainActor
 final class CustomBatteryAlertRow: NSStackView, NSTextFieldDelegate {
@@ -6,10 +7,14 @@ final class CustomBatteryAlertRow: NSStackView, NSTextFieldDelegate {
     let field = NSTextField(string: "")
     private let stepper = NSStepper()
     var onChange: (() -> Void)?
-    var level: Int { field.integerValue }
+    private(set) var level: Int
+    private let range: ClosedRange<Int>
+    var unavailableLevels: () -> Set<Int> = { [] }
     var isEnabled: Bool { checkbox.state == .on }
 
-    init(level: Int, enabled: Bool, direction: String) {
+    init(level: Int, enabled: Bool, direction: BatteryNotificationDirection) {
+        range = direction.validLevels
+        self.level = min(max(level, range.lowerBound), range.upperBound)
         super.init(frame: .zero)
         orientation = .horizontal
         alignment = .centerY
@@ -18,26 +23,26 @@ final class CustomBatteryAlertRow: NSStackView, NSTextFieldDelegate {
         checkbox.state = enabled ? .on : .off
         checkbox.target = self
         checkbox.action = #selector(toggle)
-        field.integerValue = level
+        field.integerValue = self.level
         field.font = .systemFont(ofSize: 14)
         field.alignment = .right
         field.delegate = self
-        field.target = self
-        field.action = #selector(commit)
-        field.setAccessibilityLabel(L10n.tr(direction == "charging" ? "Custom charging percentage" : "Custom draining percentage"))
+        let label = L10n.tr(direction == .charging ? "Custom charging percentage" : "Custom draining percentage")
+        field.setAccessibilityLabel(label)
         field.translatesAutoresizingMaskIntoConstraints = false
         field.widthAnchor.constraint(equalToConstant: 48).isActive = true
         let formatter = NumberFormatter()
         formatter.allowsFloats = false
-        formatter.minimum = 1
-        formatter.maximum = 100
+        formatter.minimum = NSNumber(value: range.lowerBound)
+        formatter.maximum = NSNumber(value: range.upperBound)
         field.formatter = formatter
-        stepper.minValue = 1
-        stepper.maxValue = 100
-        stepper.integerValue = level
+        stepper.minValue = Double(range.lowerBound)
+        stepper.maxValue = Double(range.upperBound)
+        stepper.valueWraps = false
+        stepper.integerValue = self.level
         stepper.target = self
         stepper.action = #selector(step)
-        stepper.setAccessibilityLabel(L10n.tr(direction == "charging" ? "Custom charging percentage" : "Custom draining percentage"))
+        stepper.setAccessibilityLabel(label)
         let percent = NSTextField(labelWithString: "%")
         percent.font = .systemFont(ofSize: 14)
         let controls = L10n.percentSymbolPrecedesNumber
@@ -55,18 +60,33 @@ final class CustomBatteryAlertRow: NSStackView, NSTextFieldDelegate {
         onChange?()
     }
 
-    @objc private func commit() {
-        field.integerValue = min(max(field.integerValue, 1), 100)
-        stepper.integerValue = field.integerValue
-        onChange?()
+    func setLevel(_ value: Int) {
+        guard range.contains(value) else { return }
+        level = value
+        field.integerValue = level
+        stepper.integerValue = level
     }
 
     @objc private func step() {
-        field.integerValue = stepper.integerValue
+        var candidate = stepper.integerValue
+        let delta = candidate > level ? 1 : -1
+        let used = unavailableLevels()
+        while range.contains(candidate), used.contains(candidate) { candidate += delta }
+        commit(candidate)
+    }
+
+    private func commit(_ value: Int) {
+        guard range.contains(value), !unavailableLevels().contains(value) else {
+            setLevel(level)
+            NSSound.beep()
+            return
+        }
+        guard value != level else { return }
+        setLevel(value)
         onChange?()
     }
 
-    func controlTextDidEndEditing(_ notification: Notification) { commit() }
+    func controlTextDidEndEditing(_ notification: Notification) { commit(field.integerValue) }
 }
 
 private final class FlippedSettingsView: NSView {
@@ -227,8 +247,7 @@ enum BetterBatterySettingsPane: String, CaseIterable {
 final class SettingsWindowController:
     NSWindowController,
     NSWindowDelegate,
-    NSToolbarDelegate,
-    NSTextFieldDelegate
+    NSToolbarDelegate
 {
     private static let contentSize = NSSize(width: 620, height: 650)
     static let batteryCycleSupportURL = URL(
@@ -286,25 +305,23 @@ final class SettingsWindowController:
     private let loginDetailLabel = SettingsWindowController.makeDetailLabel("")
     private var dischargingNotificationThresholdCheckboxes: [Int: NSButton] = [:]
     private var chargingNotificationThresholdCheckboxes: [Int: NSButton] = [:]
-    private let customDischargingNotificationCheckbox = NSButton(
-        checkboxWithTitle: L10n.tr("Custom"),
-        target: nil,
-        action: nil
-    )
-    private let customDischargingNotificationField = NSTextField(string: "30")
-    private let customDischargingNotificationStepper = NSStepper()
-    private let customChargingNotificationCheckbox = NSButton(
-        checkboxWithTitle: L10n.tr("Custom"),
-        target: nil,
-        action: nil
-    )
-    private let customChargingNotificationField = NSTextField(string: "90")
-    private let customChargingNotificationStepper = NSStepper()
+    private let permissionSlot = SettingsContentSlot()
+    private let permissionLabel = SettingsWindowController.makeDetailLabel("")
+    private lazy var enableButton = NSButton(title: L10n.tr("Enable Notifications"), target: self,
+                                             action: #selector(enableNotifications))
+    private lazy var permissionBanner: NSStackView = {
+        let stack = NSStackView(views: [permissionLabel, enableButton])
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 6
+        permissionLabel.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        return stack
+    }()
+    private var permissionRequestID = 0
+
     private let notificationStatusLabel =
         SettingsWindowController.makeDetailLabel("")
     private let notificationStatusSlot = SettingsContentSlot()
-    private var drainingCustomRows: [CustomBatteryAlertRow] = []
-    private var chargingCustomRows: [CustomBatteryAlertRow] = []
     private let drainingCustomStack = NSStackView()
     private let chargingCustomStack = NSStackView()
 
@@ -355,27 +372,6 @@ final class SettingsWindowController:
         checkForUpdatesButton.isHidden = true
         openAtLoginCheckbox.target = self
         openAtLoginCheckbox.action = #selector(toggleOpenAtLogin)
-        customDischargingNotificationCheckbox.target = self
-        customDischargingNotificationCheckbox.action =
-            #selector(toggleCustomDischargingNotification)
-        customDischargingNotificationField.delegate = self
-        customDischargingNotificationField.target = self
-        customDischargingNotificationField.action =
-            #selector(changeCustomDischargingNotification)
-        customDischargingNotificationStepper.target = self
-        customDischargingNotificationStepper.action =
-            #selector(stepCustomDischargingNotification)
-        customChargingNotificationCheckbox.target = self
-        customChargingNotificationCheckbox.action =
-            #selector(toggleCustomChargingNotification)
-        customChargingNotificationField.delegate = self
-        customChargingNotificationField.target = self
-        customChargingNotificationField.action =
-            #selector(changeCustomChargingNotification)
-        customChargingNotificationStepper.target = self
-        customChargingNotificationStepper.action =
-            #selector(stepCustomChargingNotification)
-
         selectPane(.general)
     }
 
@@ -820,7 +816,8 @@ final class SettingsWindowController:
             SettingsVisuals.heading("Sound & Delivery", symbol: "speaker.wave.2"),
             deliveryControls, helpButton
         ], spacing: 18, afterHeading: 16)
-        return SettingsVisuals.page([draining, charging, delivery])
+        permissionSlot.show(nil)
+        return SettingsVisuals.page([draining, charging, delivery], pinnedHeader: permissionSlot)
     }
 
     private func configureCustomRows(charging: Bool) {
@@ -828,49 +825,71 @@ final class SettingsWindowController:
         stack.orientation = .vertical
         stack.alignment = .leading
         stack.spacing = 10
-        var levels = charging ? AppPreferences.additionalChargingThresholds : AppPreferences.additionalDischargingThresholds
-        if charging, AppPreferences.customChargingNotificationEnabled {
-            levels.insert(AppPreferences.customChargingNotificationPercentage)
-        } else if !charging, AppPreferences.customDischargingNotificationEnabled {
-            levels.insert(AppPreferences.customDischargingNotificationPercentage)
+        let direction: BatteryNotificationDirection = charging ? .charging : .discharging
+        let levels = AppPreferences.notificationLevels(direction)
+        let presets = charging ? AppPreferences.chargingNotificationPresets : AppPreferences.dischargingNotificationPresets
+        for level in levels.subtracting(presets).sorted() {
+            appendCustomRow(direction, level: level, enabled: true)
         }
-        for level in levels.sorted() { appendCustomRow(charging: charging, level: level, enabled: true) }
-        appendCustomRow(charging: charging, level: charging ? 90 : 30, enabled: false)
+        updateCustomPlaceholder(direction)
     }
 
-    private func appendCustomRow(charging: Bool, level: Int, enabled: Bool) {
-        let row = CustomBatteryAlertRow(level: level, enabled: enabled, direction: charging ? "charging" : "draining")
-        row.onChange = { [weak self] in self?.saveCustomRows(charging: charging) }
-        if charging {
-            chargingCustomRows.append(row)
-            chargingCustomStack.addArrangedSubview(row)
+    private func customRows(_ direction: BatteryNotificationDirection) -> [CustomBatteryAlertRow] {
+        let stack = direction == .charging ? chargingCustomStack : drainingCustomStack
+        return stack.arrangedSubviews.compactMap { $0 as? CustomBatteryAlertRow }
+    }
+
+    private func appendCustomRow(_ direction: BatteryNotificationDirection, level: Int, enabled: Bool) {
+        let stack = direction == .charging ? chargingCustomStack : drainingCustomStack
+        let row = CustomBatteryAlertRow(level: level, enabled: enabled, direction: direction)
+        row.unavailableLevels = { [weak self, weak row] in
+            Set(self?.customRows(direction).filter { $0 !== row && $0.isEnabled }.map(\.level) ?? [])
+        }
+        row.onChange = { [weak self] in self?.saveLevels(direction) }
+        stack.addArrangedSubview(row)
+    }
+
+    private func updateCustomPlaceholder(_ direction: BatteryNotificationDirection) {
+        let rows = customRows(direction)
+        let presets = direction == .charging ? AppPreferences.chargingNotificationPresets : AppPreferences.dischargingNotificationPresets
+        let used = Set(rows.filter(\.isEnabled).map(\.level)).union(presets)
+        let next = direction.nextLevel(excluding: used)
+        let inactive = rows.filter { !$0.isEnabled }
+        for row in inactive.dropLast() { row.removeFromSuperview() }
+        guard let next else {
+            inactive.last?.removeFromSuperview()
+            return
+        }
+        if let placeholder = inactive.last {
+            placeholder.setLevel(next)
         } else {
-            drainingCustomRows.append(row)
-            drainingCustomStack.addArrangedSubview(row)
+            appendCustomRow(direction, level: next, enabled: false)
         }
     }
 
-    private func saveCustomRows(charging: Bool) {
-        let rows = charging ? chargingCustomRows : drainingCustomRows
-        let levels = Set(rows.filter(\.isEnabled).map(\.level))
-        if charging {
-            AppPreferences.additionalChargingThresholds = levels
-            AppPreferences.customChargingNotificationEnabled = false
-        } else {
-            AppPreferences.additionalDischargingThresholds = levels
-            AppPreferences.customDischargingNotificationEnabled = false
+    private func saveLevels(_ direction: BatteryNotificationDirection) {
+        let buttons = direction == .charging ? chargingNotificationThresholdCheckboxes : dischargingNotificationThresholdCheckboxes
+        // A custom value matching a preset belongs to its existing checkbox.
+        // Unchecking that box must really turn off the alert.
+        let rows = customRows(direction).filter(\.isEnabled)
+        var levels = Set(buttons.compactMap { $0.value.state == .on ? $0.key : nil })
+        for row in rows {
+            levels.insert(row.level)
+            if let button = buttons[row.level] {
+                button.state = .on
+                row.removeFromSuperview()
+            }
         }
-        if rows.last?.isEnabled == true {
-            appendCustomRow(charging: charging, level: charging ? 90 : 30, enabled: false)
-        }
-        requestNotificationAuthorizationIfNeeded()
+        AppPreferences.setNotificationLevels(levels, for: direction)
+        updateCustomPlaceholder(direction)
+        refreshNotificationAuthorizationStatus()
     }
 
     @objc private func testNotification(_ sender: NSMenuItem) {
         guard let filename = sender.representedObject as? String,
               let sound = BatteryNotificationSound(rawValue: filename) else { return }
         notificationManager?.sendTestNotification(sound: sound) { [weak self] message in
-            self?.showNotificationStatus(message)
+            self?.refreshNotificationAuthorizationStatus(feedback: message)
         }
     }
 
@@ -878,38 +897,6 @@ final class SettingsWindowController:
         if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
             NSWorkspace.shared.open(url)
         }
-    }
-
-    private func makeCustomNotificationRow(
-        checkbox: NSButton,
-        field: NSTextField,
-        stepper: NSStepper
-    ) -> NSStackView {
-        checkbox.font = .systemFont(ofSize: 14)
-        field.alignment = .right
-        field.font = .systemFont(ofSize: 14)
-        field.translatesAutoresizingMaskIntoConstraints = false
-        field.widthAnchor.constraint(equalToConstant: 48).isActive = true
-        let numberFormatter = NumberFormatter()
-        numberFormatter.allowsFloats = false
-        numberFormatter.minimum = 1
-        numberFormatter.maximum = 100
-        field.formatter = numberFormatter
-
-        stepper.minValue = 1
-        stepper.maxValue = 100
-        stepper.increment = 1
-        stepper.valueWraps = false
-        let percentLabel = NSTextField(labelWithString: "%")
-        percentLabel.font = .systemFont(ofSize: 14)
-        let row = NSStackView(
-            views: L10n.percentSymbolPrecedesNumber
-                ? [checkbox, percentLabel, field, stepper] : [checkbox, field, stepper, percentLabel]
-        )
-        row.orientation = .horizontal
-        row.alignment = .centerY
-        row.spacing = 6
-        return row
     }
 
     private func refreshGeneralControls() {
@@ -942,48 +929,12 @@ final class SettingsWindowController:
     }
 
     private func refreshNotificationControls() {
-        let dischargingThresholds =
-            AppPreferences.dischargingNotificationThresholds
-        for (threshold, checkbox) in
-            dischargingNotificationThresholdCheckboxes
-        {
-            checkbox.state = dischargingThresholds.contains(threshold) ? .on : .off
+        for direction in [BatteryNotificationDirection.discharging, .charging] {
+            let levels = AppPreferences.notificationLevels(direction)
+            let buttons = direction == .charging ? chargingNotificationThresholdCheckboxes : dischargingNotificationThresholdCheckboxes
+            for (level, button) in buttons { button.state = levels.contains(level) ? .on : .off }
         }
-        let chargingThresholds = AppPreferences.chargingNotificationThresholds
-        for (threshold, checkbox) in chargingNotificationThresholdCheckboxes {
-            checkbox.state = chargingThresholds.contains(threshold) ? .on : .off
-        }
-
-        refreshCustomNotificationControls(
-            checkbox: customDischargingNotificationCheckbox,
-            field: customDischargingNotificationField,
-            stepper: customDischargingNotificationStepper,
-            enabled: AppPreferences.customDischargingNotificationEnabled,
-            percentage: AppPreferences.customDischargingNotificationPercentage
-        )
-        refreshCustomNotificationControls(
-            checkbox: customChargingNotificationCheckbox,
-            field: customChargingNotificationField,
-            stepper: customChargingNotificationStepper,
-            enabled: AppPreferences.customChargingNotificationEnabled,
-            percentage: AppPreferences.customChargingNotificationPercentage
-        )
-
         refreshNotificationAuthorizationStatus()
-    }
-
-    private func refreshCustomNotificationControls(
-        checkbox: NSButton,
-        field: NSTextField,
-        stepper: NSStepper,
-        enabled: Bool,
-        percentage: Int
-    ) {
-        checkbox.state = enabled ? .on : .off
-        field.integerValue = percentage
-        stepper.integerValue = percentage
-        field.isEnabled = enabled
-        stepper.isEnabled = enabled
     }
 
     private func showNotificationStatus(_ message: String) {
@@ -991,38 +942,55 @@ final class SettingsWindowController:
         notificationStatusSlot.show(message.isEmpty ? nil : notificationStatusLabel)
     }
 
-    private func refreshNotificationAuthorizationStatus() {
-        guard AppPreferences.hasAnyNotificationThreshold else {
-            showNotificationStatus(L10n.tr("Notifications are off until you choose a battery level."))
-            return
+    func windowDidBecomeKey(_ notification: Notification) {
+        if window?.toolbar?.selectedItemIdentifier == BetterBatterySettingsPane.notifications.toolbarIdentifier {
+            refreshNotificationAuthorizationStatus()
         }
+    }
 
+    private func refreshNotificationAuthorizationStatus(feedback: String? = nil) {
+        permissionRequestID += 1
+        let request = permissionRequestID
         notificationManager?.authorizationStatus { [weak self] status in
-            switch status {
-            case .authorized, .provisional, .ephemeral:
-                self?.showNotificationStatus(L10n.tr("Notifications are enabled."))
-            case .denied:
-                self?.showNotificationStatus(L10n.tr("Notifications are disabled in System Settings."))
-            case .notDetermined:
-                self?.showNotificationStatus(L10n.tr("macOS will ask for permission to send notifications."))
-            @unknown default:
-                self?.showNotificationStatus(L10n.tr("Notification permission is unavailable."))
-            }
+            guard let self, request == self.permissionRequestID else { return }
+            self.presentAuthorization(status, feedback: feedback)
         }
+    }
+
+    func presentAuthorization(_ status: UNAuthorizationStatus, feedback: String? = nil) {
+        let message: String
+        switch status {
+        case .authorized, .provisional, .ephemeral:
+            message = AppPreferences.hasAnyNotificationThreshold
+                ? L10n.tr("Notifications are enabled.")
+                : L10n.tr("Notifications are off until you choose a battery level.")
+        case .denied:
+            message = L10n.tr("Notifications are disabled in System Settings.")
+        case .notDetermined:
+            message = L10n.tr("Your selected alerts are off until you allow notifications.")
+        @unknown default:
+            message = L10n.tr("Notification permission is unavailable.")
+        }
+        let needsPermission = status == .notDetermined || status == .denied
+        if needsPermission {
+            permissionLabel.stringValue = message
+            enableButton.title = status == .denied ? L10n.tr("Open Notification Settings") : L10n.tr("Enable Notifications")
+            enableButton.action = status == .denied ? #selector(openNotificationSettings) : #selector(enableNotifications)
+        }
+        permissionSlot.show(needsPermission ? permissionBanner : nil)
+        showNotificationStatus(feedback ?? (needsPermission ? "" : message))
     }
 
     @objc private func testLowBatteryWarning(_ sender: NSMenuItem) {
         notificationManager?.sendLowBatteryPreview(percentage: sender.tag) { [weak self] message in
-            self?.showNotificationStatus(message)
+            self?.refreshNotificationAuthorizationStatus(feedback: message)
         }
     }
 
-    private func requestNotificationAuthorizationIfNeeded() {
-        guard AppPreferences.hasAnyNotificationThreshold else {
-            refreshNotificationAuthorizationStatus()
-            return
-        }
+    @objc private func enableNotifications() {
+        enableButton.isEnabled = false
         notificationManager?.requestAuthorization { [weak self] _ in
+            self?.enableButton.isEnabled = true
             self?.refreshNotificationAuthorizationStatus()
         }
     }
@@ -1044,103 +1012,12 @@ final class SettingsWindowController:
         }
     }
 
-    @objc private func toggleDischargingNotificationThreshold(
-        _ sender: NSButton
-    ) {
-        let threshold = sender.tag
-        guard AppPreferences.dischargingNotificationPresets.contains(threshold)
-        else {
-            return
-        }
-        var thresholds = AppPreferences.dischargingNotificationThresholds
-        if sender.state == .on {
-            thresholds.insert(threshold)
-        } else {
-            thresholds.remove(threshold)
-        }
-        AppPreferences.dischargingNotificationThresholds = thresholds
-        requestNotificationAuthorizationIfNeeded()
+    @objc private func toggleDischargingNotificationThreshold(_ sender: NSButton) {
+        saveLevels(.discharging)
     }
 
     @objc private func toggleChargingNotificationThreshold(_ sender: NSButton) {
-        let threshold = sender.tag
-        guard AppPreferences.chargingNotificationPresets.contains(threshold)
-        else {
-            return
-        }
-        var thresholds = AppPreferences.chargingNotificationThresholds
-        if sender.state == .on {
-            thresholds.insert(threshold)
-        } else {
-            thresholds.remove(threshold)
-        }
-        AppPreferences.chargingNotificationThresholds = thresholds
-        requestNotificationAuthorizationIfNeeded()
-    }
-
-    @objc private func toggleCustomDischargingNotification() {
-        let enabled = customDischargingNotificationCheckbox.state == .on
-        AppPreferences.customDischargingNotificationEnabled = enabled
-        customDischargingNotificationField.isEnabled = enabled
-        customDischargingNotificationStepper.isEnabled = enabled
-        requestNotificationAuthorizationIfNeeded()
-    }
-
-    @objc private func toggleCustomChargingNotification() {
-        let enabled = customChargingNotificationCheckbox.state == .on
-        AppPreferences.customChargingNotificationEnabled = enabled
-        customChargingNotificationField.isEnabled = enabled
-        customChargingNotificationStepper.isEnabled = enabled
-        requestNotificationAuthorizationIfNeeded()
-    }
-
-    @objc private func changeCustomDischargingNotification() {
-        commitCustomDischargingNotificationPercentage()
-    }
-
-    @objc private func stepCustomDischargingNotification() {
-        customDischargingNotificationField.integerValue =
-            customDischargingNotificationStepper.integerValue
-        commitCustomDischargingNotificationPercentage()
-    }
-
-    @objc private func changeCustomChargingNotification() {
-        commitCustomChargingNotificationPercentage()
-    }
-
-    @objc private func stepCustomChargingNotification() {
-        customChargingNotificationField.integerValue =
-            customChargingNotificationStepper.integerValue
-        commitCustomChargingNotificationPercentage()
-    }
-
-    func controlTextDidEndEditing(_ notification: Notification) {
-        guard let field = notification.object as? NSTextField else { return }
-        if field === customDischargingNotificationField {
-            commitCustomDischargingNotificationPercentage()
-        } else if field === customChargingNotificationField {
-            commitCustomChargingNotificationPercentage()
-        }
-    }
-
-    private func commitCustomDischargingNotificationPercentage() {
-        let percentage = min(
-            max(customDischargingNotificationField.integerValue, 1),
-            100
-        )
-        customDischargingNotificationField.integerValue = percentage
-        customDischargingNotificationStepper.integerValue = percentage
-        AppPreferences.customDischargingNotificationPercentage = percentage
-    }
-
-    private func commitCustomChargingNotificationPercentage() {
-        let percentage = min(
-            max(customChargingNotificationField.integerValue, 1),
-            100
-        )
-        customChargingNotificationField.integerValue = percentage
-        customChargingNotificationStepper.integerValue = percentage
-        AppPreferences.customChargingNotificationPercentage = percentage
+        saveLevels(.charging)
     }
 
     @objc private func openBatteryCycleSupport() {

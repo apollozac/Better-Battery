@@ -9,6 +9,63 @@ private final class VisualTestUpdater: NSObject {
 
 @MainActor
 final class SettingsVisualTests: XCTestCase {
+    func testNotificationPermissionBanner() throws {
+        _ = NSApplication.shared
+        let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil)
+        defer { controller.close() }
+        controller.selectPane(.notifications)
+        let root = try XCTUnwrap(controller.window?.contentView)
+        controller.presentAuthorization(.notDetermined)
+        root.layoutSubtreeIfNeeded()
+        let button = try XCTUnwrap(descendants(in: root, of: NSButton.self).first {
+            $0.action == NSSelectorFromString("enableNotifications")
+        })
+        XCTAssertEqual(button.title, L10n.tr("Enable Notifications"))
+        XCTAssertTrue(root.bounds.contains(button.convert(button.bounds, to: root)))
+        XCTAssertGreaterThan(button.bounds.height, 0)
+        try render(root, named: "settings-notifications-permission")
+        controller.presentAuthorization(.denied)
+        root.layoutSubtreeIfNeeded()
+        XCTAssertEqual(button.title, L10n.tr("Open Notification Settings"))
+        XCTAssertEqual(button.action, NSSelectorFromString("openNotificationSettings"))
+        controller.presentAuthorization(.authorized)
+        XCTAssertFalse(button.isDescendant(of: root))
+    }
+
+    func testCustomAlertRowsStayUniqueAndMatchPresetCheckboxes() throws {
+        _ = NSApplication.shared
+        let keys = ["DischargingNotificationThresholds", "AdditionalDischargingThresholds",
+                    "CustomDischargingNotificationEnabled"]
+        let defaults = UserDefaults.standard
+        let old = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, old) { defaults.set(value, forKey: key) } }
+        AppPreferences.setNotificationLevels([20], for: .discharging)
+        let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil)
+        defer { controller.close() }
+        controller.selectPane(.notifications)
+        let root = try XCTUnwrap(controller.window?.contentView)
+        let first = try XCTUnwrap(descendants(in: root, of: CustomBatteryAlertRow.self).first)
+        let stack = try XCTUnwrap(first.superview as? NSStackView)
+        func rows() -> [CustomBatteryAlertRow] { stack.arrangedSubviews.compactMap { $0 as? CustomBatteryAlertRow } }
+        first.checkbox.performClick(nil)
+        XCTAssertEqual(rows().map(\.level), [30, 29])
+        let second = try XCTUnwrap(rows().last)
+        second.checkbox.performClick(nil)
+        XCTAssertEqual(AppPreferences.notificationLevels(.discharging), [20, 29, 30])
+        first.checkbox.performClick(nil)
+        XCTAssertEqual(rows().map(\.level), [29, 30])
+        second.field.integerValue = 10
+        second.controlTextDidEndEditing(Notification(name: NSText.didEndEditingNotification))
+        XCTAssertEqual(rows().count, 1)
+        XCTAssertEqual(AppPreferences.notificationLevels(.discharging), [10, 20])
+        let preset = try XCTUnwrap(descendants(in: root, of: NSButton.self).first {
+            $0.tag == 10 && $0.action == NSSelectorFromString("toggleDischargingNotificationThreshold:")
+        })
+        XCTAssertEqual(preset.state, .on)
+        preset.performClick(nil)
+        XCTAssertEqual(AppPreferences.notificationLevels(.discharging), [20])
+    }
+
     func testNotificationPercentagesFollowLocalizedPlacement() throws {
         _ = NSApplication.shared
         let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil)

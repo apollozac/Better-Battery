@@ -5,6 +5,14 @@ import OSLog
 enum BatteryNotificationDirection: Equatable, Sendable {
     case charging
     case discharging
+
+    var validLevels: ClosedRange<Int> { self == .charging ? 2...100 : 1...99 }
+    var suggestedLevel: Int { self == .charging ? 90 : 30 }
+
+    func nextLevel(excluding used: Set<Int>) -> Int? {
+        if !used.contains(suggestedLevel) { return suggestedLevel }
+        return validLevels.filter { !used.contains($0) }.min { abs($0 - suggestedLevel) < abs($1 - suggestedLevel) }
+    }
 }
 
 struct BatteryNotificationEvent: Equatable, Sendable {
@@ -16,11 +24,18 @@ struct BatteryNotificationEvent: Equatable, Sendable {
 enum BatteryNotificationPolicy {
     static func event(
         previousPercentage: Int,
+        previouslyFull: Bool = false,
         snapshot: BatterySnapshot,
         chargingThresholds: Set<Int>,
         dischargingThresholds: Set<Int>
     ) -> BatteryNotificationEvent? {
         let currentPercentage = snapshot.percentage
+        // The displayed number can reach 100 long before the charging flag
+        // clears. Completion can therefore arrive without a percentage change.
+        if currentPercentage == 100, snapshot.isFullyCharged,
+           (!previouslyFull || previousPercentage < 100), chargingThresholds.contains(100) {
+            return BatteryNotificationEvent(threshold: 100, percentage: 100, direction: .charging)
+        }
         guard currentPercentage != previousPercentage else {
             return nil
         }
@@ -30,7 +45,7 @@ enum BatteryNotificationPolicy {
         {
             let threshold = chargingThresholds
                 .filter {
-                    previousPercentage < $0 && currentPercentage >= $0
+                    $0 < 100 && previousPercentage < $0 && currentPercentage >= $0
                 }
                 .max()
             return threshold.map {
@@ -121,8 +136,8 @@ final class BatteryNotificationManager: NSObject,
     func process(snapshot: BatterySnapshot) {
         let commands = coordinator.process(
             snapshot: snapshot,
-            chargingThresholds: AppPreferences.allChargingNotificationThresholds,
-            dischargingThresholds: AppPreferences.allDischargingNotificationThresholds
+            chargingThresholds: AppPreferences.notificationLevels(.charging),
+            dischargingThresholds: AppPreferences.notificationLevels(.discharging)
         )
         guard !commands.isEmpty else { return }
         // Serialize delivery and clearing so a delayed authorization lookup
@@ -334,7 +349,7 @@ struct BatteryNotificationTracker {
             return nil
         }
         return BatteryNotificationPolicy.event(
-            previousPercentage: previous.percentage, snapshot: snapshot,
+            previousPercentage: previous.percentage, previouslyFull: previous.isFullyCharged, snapshot: snapshot,
             chargingThresholds: chargingThresholds, dischargingThresholds: dischargingThresholds
         )
     }

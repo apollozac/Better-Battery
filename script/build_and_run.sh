@@ -29,8 +29,10 @@ export XDG_CACHE_HOME="$ROOT_DIR/.build/cache"
 
 bash "$ROOT_DIR/script/test_localizations.sh"
 
-pkill -x "$APP_NAME" >/dev/null 2>&1 || true
-pkill -x "BatteryBar" >/dev/null 2>&1 || true
+if [[ "$MODE" != "--build" && "$MODE" != "build" ]]; then
+    pkill -x "$APP_NAME" >/dev/null 2>&1 || true
+    pkill -x "BatteryBar" >/dev/null 2>&1 || true
+fi
 
 cd "$ROOT_DIR"
 swift build --disable-sandbox
