@@ -3,6 +3,24 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>1.8.3</title>
+            <pubDate>Fri, 11 Dec 2026 14:15:45 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>55</sparkle:version>
+            <sparkle:shortVersionString>1.8.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<ul>
+  <li>The 100% alert now waits for charging to finish, even if the menu bar already shows 100%.</li>
+  <li>Notifications settings show when alerts need permission and how to enable them.</li>
+  <li>Custom alerts no longer duplicate existing levels or offer 100% while draining or 1% while charging.</li>
+  <li>The Modern icon distinguishes 1% from empty and 99% from full.</li>
+  <li>The menu says “Not Charging” when connected to power but neither charging nor full.</li>
+  <li>Incomplete battery readings no longer trigger false 0% warnings.</li>
+</ul>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.8.3/Better-Battery.zip" length="3460230" type="application/octet-stream" sparkle:edSignature="Ml/YhTUqEcMxJUjqpEE4OVnN4708q0HkGqjcSXbQ1rHQja7AK0Q7XgZDRo35HSUokmtBggdl3vqeTyRc8ZUlBw=="/>
+        </item>
+        <item>
             <title>1.8.2</title>
             <pubDate>Thu, 10 Dec 2026 19:24:35 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -19,15 +37,6 @@
             <sparkle:shortVersionString>1.8.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.8.1/Better-Battery.zip" length="3460034" type="application/octet-stream" sparkle:edSignature="1eE9QRCfXUqdAFW6hzoMKEbkGIzIOiKs/qfecRwSVLuzMUS15P/tl42LHZD0JZ1pYOciZNTdvyCDCG04ZpycDQ=="/>
-        </item>
-        <item>
-            <title>1.8</title>
-            <pubDate>Thu, 10 Dec 2026 08:54:59 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>52</sparkle:version>
-            <sparkle:shortVersionString>1.8</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.8/Better-Battery.zip" length="3410934" type="application/octet-stream" sparkle:edSignature="Foi6uLuQtmIPP2Y/pdGQOwBqMRJrSOa156V0rBGCiq+ctxGEAn7M7NnWycwrlVD1VYW9F4ZrEEtNVxzcNpM0CQ=="/>
         </item>
     </channel>
 </rss>
