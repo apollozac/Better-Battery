@@ -10,6 +10,58 @@ final class BatteryHealthJournalTests: XCTestCase {
         return value
     }
 
+    func testMonthlyCyclesUseOnlyCurrentMonthAndLocalDays() throws {
+        var journal = BatteryHealthJournal(calendar: utc)
+        let first = date("2026-02-01T01:30:00Z")
+        let second = date("2026-02-02T22:00:00Z")
+        let third = date("2026-02-04T12:00:00Z")
+        journal.record(health(cycles: 400), at: date("2026-01-31T00:00:00Z"), calendar: utc)
+        journal.record(health(cycles: 405), at: first, calendar: utc)
+        XCTAssertNil(journal.monthlyCycles(at: first, calendar: utc))
+        journal.record(health(cycles: 406), at: second, calendar: utc)
+        journal.record(health(cycles: 409), at: third, calendar: utc)
+        let month = try XCTUnwrap(journal.monthlyCycles(at: third, calendar: utc))
+        XCTAssertEqual(month.baseline, first)
+        XCTAssertEqual(month.added, 4)
+        var west = utc
+        west.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        let local = try XCTUnwrap(journal.monthlyCycles(at: third, calendar: west))
+        XCTAssertEqual(local.baseline, second, "The first UTC reading is still in January in California")
+        XCTAssertEqual(local.added, 3)
+        XCTAssertNil(journal.monthlyCycles(at: second, calendar: utc), "Do not count future readings")
+        XCTAssertNil(journal.monthlyCycles(at: date("2026-03-01T00:00:00Z"), calendar: utc))
+        XCTAssertNil(journal.monthlyCycles(at: Date(timeIntervalSinceReferenceDate: .infinity), calendar: utc))
+    }
+
+    func testMonthlyCyclesHandleIncompleteDaysAndCounterResets() throws {
+        var journal = BatteryHealthJournal(calendar: utc)
+        let first = date("2026-05-04T18:00:00Z")
+        let second = date("2026-05-05T01:00:00Z")
+        let third = date("2026-05-06T12:00:00Z")
+        journal.record(health(cycles: nil), at: date("2026-05-03T12:00:00Z"), calendar: utc)
+        journal.record(health(cycles: 100), at: first, calendar: utc)
+        XCTAssertNil(journal.monthlyCycles(at: first, calendar: utc))
+        journal.record(health(cycles: 100), at: second, calendar: utc)
+        XCTAssertEqual(journal.monthlyCycles(at: second, calendar: utc)?.added, 0)
+        XCTAssertEqual(journal.monthlyCycles(at: second, calendar: utc)?.baseline, first)
+        var west = utc
+        west.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        XCTAssertNil(journal.monthlyCycles(at: second, calendar: west), "Both readings are on May 4 locally")
+        journal.record(health(cycles: nil), at: third, calendar: utc)
+        XCTAssertNil(journal.monthlyCycles(at: third, calendar: utc))
+        journal.record(health(cycles: 1), at: third.addingTimeInterval(60), calendar: utc)
+        XCTAssertTrue(journal.hasPendingCycleReset)
+        XCTAssertNil(journal.monthlyCycles(at: third.addingTimeInterval(60), calendar: utc))
+        let reset = date("2026-05-07T12:00:00Z")
+        journal.record(health(cycles: 2), at: reset, calendar: utc)
+        XCTAssertNil(journal.monthlyCycles(at: reset, calendar: utc))
+        let last = date("2026-05-09T12:00:00Z")
+        journal.record(health(cycles: 5), at: last, calendar: utc)
+        let month = try XCTUnwrap(journal.monthlyCycles(at: last, calendar: utc))
+        XCTAssertEqual(month.baseline, reset)
+        XCTAssertEqual(month.added, 3)
+    }
+
     func testDailyDeduplicationAndBoundsPreserveFirstBaseline() {
         var journal = BatteryHealthJournal(maximumEntries: 3, calendar: utc)
         let start = date("2026-01-01T12:00:00Z")

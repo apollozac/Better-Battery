@@ -25,6 +25,11 @@ else
 fi
 
 checks=(
+    BatterySetupTests/testSetupLaunchHonorsFirstRunAndExplicitReplay
+    BatterySetupTests/testSetupMergesOnlyEditedAlerts
+    BatterySetupTests/testSetupPreviewPreservesAdaptiveUntilExplicitSelection
+    SettingsVisualTests/testWelcomePagesFitAndSaveOnlyOnFinish
+    SettingsVisualTests/testSetupCanBeReopenedAndSkippedWithoutApplyingDraft
     LocalizationTests/testActiveConfigurationStringsMatchRequestedCatalog
     BatteryAppearanceTests/testMenuPlacesAppSettingsBeforeBatterySystemSettings
     LocalizationTests/testCatalogsHaveUniqueKeysAndPreserveParagraphsWithoutInvalidCharacters
@@ -32,10 +37,32 @@ checks=(
     LocalizationTests/testPercentageFormattingRespectsLanguageConvention
     LocalizationTests/testFormattingLocaleUsesAppLanguageAndRetainsRegionalPreferences
     BatteryDigitLegibilityTests/testLocalizedPercentPlacementKeepsSteadyWidthAndBatteryAnchor
+    BatteryDigitLegibilityTests/testAllTypefacesReserveExactlyThreeDigits
+    BatteryAppearancePresetTests/testLooksSavedBeforeDigitStyleStillDecode
+    BatteryNewDesignTests/testCompactAndSegmentedLevelsStayDistinct
+    SettingsVisualTests/testManualDesignAndDigitMenusUpdateTheLiveLook
+    SettingsVisualTests/testAlertOptionsExpandPersistAndFit
+    BatteryNotificationSoundTests/testTonePreferencesKeepProminentDefaultAndExplicitSilence
+    BatteryNotificationSoundTests/testQuietMixesAreDistinctScaledAndCached
+    BatteryAlertRulesTests/testSlowChargeNeedsThirtyMinutesBelowFivePointsAndOnlyFiresOncePerConnection
+    BatteryAlertRulesTests/testTimeWarningRequiresDownwardCrossingAndIgnoresEstimateJitter
+    BatteryLowBatteryNotificationTests/testTimeWarningAndLivePercentageShareOneSoundAndResetReminder
     SettingsVisualTests/testNotificationPercentagesFollowLocalizedPlacement
     SettingsVisualTests/testNotificationPermissionBanner
     SettingsVisualTests/testVisibilityControlsAndSavedRow
+    SettingsVisualTests/testAdaptiveChoicesAndLiveTimePreview
+    AdaptiveConfigurationTests/testStateExamplesAndFormatsMatchTheirPowerSource
+    IndicatorFormatTests/testClockUsesLocalizedEndTimeOnlyInMatchingState
+    IndicatorFormatTests/testDurationAndCompactTimeUseTheCurrentPowerSource
     SmartIndicatorTests/testMenuLayout
+    SmartIndicatorTests/testMenuProvidesSavedLooksAndDirectHistoryAccess
+    SmartIndicatorTests/testMenuUsesOnlyTheNextAlertInTheCurrentDirection
+    BatteryUsageJournalTests/testPartialLaunchTracksAwakeDrainWithoutInventingAnUnplug
+    BatteryUsageJournalTests/testOvernightSleepIsExcludedFromAwakeDrain
+    BatteryUsageJournalTests/testPersistenceIsBoundedAndDoesNotResumeOpenSessions
+    BatteryHealthJournalTests/testMonthlyCyclesUseOnlyCurrentMonthAndLocalDays
+    BatteryHealthPaneTests/testMonthlyCycleRowUsesLocalBaselineAndHidesWhenStale
+    SettingsVisualTests/testHistoryWithSessionsAndOvernightDrain
     SmartIndicatorTests/testSavedConfigurationsRoundTrip
     SmartIndicatorTests/testVisibilityAndNativePowerSymbols
     SmartIndicatorTests/testUnplugTimeStartsOnlyAtObservedTransition

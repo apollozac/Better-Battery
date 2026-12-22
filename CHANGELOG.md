@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0
+
+- Adds Legacy, Minimal, Vertical and Segmented battery designs and independent rounded or monospaced digits.
+- Adjust the volume of Better Battery alerts or switch from Prominent to Subtle tones.
+- Optionally get alerts for power disconnects, slow charging, estimated time left and repeated critical battery reminders.
+- Adds local Battery History with seven days of awake usage, today’s average drain per hour, recent unplugged sessions and overnight sleep loss. Battery Health shows observed cycles this month.
+- Redesigns the battery menu with a charge bar, usage since unplugging, the next applicable alert, quick appearance switching and a direct History shortcut.
+- Choose a percentage, remaining time, compact clock duration, percentage with time, or an estimated empty or full time in the menu bar.
+- Optionally switch layouts and time formats by battery level, Low Power Mode, and charging state, using existing power events.
+- Adds a skippable first-run setup with a live preview, menu bar guidance and optional alerts. Replay it from General.
+- Introduces a graphite app icon with a silver charging connector and a glowing green light in both light and dark appearances.
+
 ## 1.9
 
 - Makes all four notification tones louder and more sustained without changing system volume.

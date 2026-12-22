@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="alloy" x2="1" y2="0">
+      <stop stop-color="#74777a"/>
+      <stop offset=".11" stop-color="#e3e6e6"/>
+      <stop offset=".32" stop-color="#fff"/>
+      <stop offset=".71" stop-color="#bec3c9"/>
+      <stop offset=".93" stop-color="#72787e"/>
+      <stop offset="1" stop-color="#9b9d9e"/>
+    </linearGradient>
+    <linearGradient id="cord" x2="1" y2="0">
+      <stop stop-color="#92979d"/>
+      <stop offset=".23" stop-color="#f6f7f6"/>
+      <stop offset=".44" stop-color="#fff"/>
+      <stop offset=".8" stop-color="#dddfe0"/>
+      <stop offset="1" stop-color="#838994"/>
+    </linearGradient>
+    <linearGradient id="chamfer" x2=".1" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".2" stop-color="#e3e5e9"/>
+      <stop offset=".55" stop-color="#85888d"/>
+      <stop offset=".92" stop-color="#5c6068"/>
+      <stop offset="1" stop-color="#cbd0d4"/>
+    </linearGradient>
+    <linearGradient id="titanium" x1=".04" y1=".1" x2=".96" y2=".83">
+      <stop stop-color="#9aa0a8"/>
+      <stop offset=".2" stop-color="#fff"/>
+      <stop offset=".38" stop-color="#dce0e3"/>
+      <stop offset=".68" stop-color="#a1a9b2"/>
+      <stop offset=".94" stop-color="#818993"/>
+      <stop offset="1" stop-color="#b8bfc6"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fcfdff" stop-opacity=".66"/>
+      <stop offset=".22" stop-color="#e1edff" stop-opacity=".08"/>
+      <stop offset=".78" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#a5acb5" stop-opacity=".12"/>
+    </linearGradient>
+    <radialGradient id="bloom" gradientUnits="userSpaceOnUse" cx="0" cy="0" fx="0" fy="0" r="50">
+      <stop stop-color="#26ff6d" stop-opacity=".88"/>
+      <stop offset=".5" stop-color="#22ff73" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#41ff84" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lamp" gradientUnits="userSpaceOnUse" cx="0" cy="0" fx="0" fy="0" r="18.5">
+      <stop stop-color="#f2fff6"/>
+      <stop offset=".47" stop-color="#a0ffb0"/>
+      <stop offset=".78" stop-color="#3cff87"/>
+      <stop offset="1" stop-color="#00cd5a"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(35 128 128)">
+    <rect x="52" y="49" width="152" height="25" rx="8" fill="#060608"/>
+    <rect x="59" y="53" width="138" height="24" rx="6" fill="url(#alloy)"/>
+    <path d="M59 61H197" stroke="#14161a" stroke-width="4"/>
+    <rect x="109" y="160" width="38" height="210" rx="4" fill="url(#cord)"/>
+    <rect x="101" y="152" width="54" height="50" rx="7" fill="url(#cord)" stroke="#292c32" stroke-width="1"/>
+    <path d="M110 203H146" stroke="#6f767e" stroke-width="2"/>
+    <rect x="42" y="70" width="172" height="112" rx="21" fill="#030407" opacity=".78"/>
+    <rect x="42" y="66" width="172" height="107" rx="20" fill="url(#chamfer)" stroke="#131516" stroke-width="2"/>
+    <rect x="46" y="69" width="164" height="99" rx="16" fill="url(#titanium)" stroke="url(#shine)" stroke-width="2"/>
+    <g transform="translate(128 118)">
+      <circle cy="2.5" r="23" fill="#f4f8fe" opacity=".54"/>
+      <circle r="23" fill="#0d1d1c"/>
+      <circle r="50" fill="url(#bloom)" opacity=".65"/>
+      <circle r="18.5" fill="url(#lamp)"/>
+      <ellipse cx="-5.5" cy="-9" rx="6.5" ry="3.4" fill="#fff" opacity=".64" transform="rotate(-32)"/>
+    </g>
+  </g>
+</svg>

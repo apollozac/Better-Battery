@@ -143,7 +143,7 @@ final class BatterySnapshotTests: XCTestCase {
     }
 
     func testBatteryDesignsHaveStableTitles() {
-        XCTAssertEqual(BatteryDesign.allCases, [.modern, .classic])
+        XCTAssertEqual(BatteryDesign.allCases, [.modern, .classic, .legacy, .minimal, .vertical, .segmented])
         XCTAssertEqual(BatteryDesign.modern.title, L10n.tr("Modern"))
         XCTAssertEqual(BatteryDesign.classic.title, L10n.tr("Classic"))
     }
@@ -446,8 +446,12 @@ final class BatterySnapshotTests: XCTestCase {
     func testSettingsPanesHaveStableTitlesAndSymbols() {
         XCTAssertEqual(
             BetterBatterySettingsPane.allCases,
-            [.general, .notifications, .batteryHealth]
+            [.general, .adaptive, .notifications, .history, .batteryHealth]
         )
+        XCTAssertEqual(BetterBatterySettingsPane.adaptive.title, L10n.tr("Adaptive"))
+        XCTAssertEqual(BetterBatterySettingsPane.history.title, L10n.tr("History"))
+        XCTAssertEqual(BetterBatterySettingsPane.history.symbolName, "clock.arrow.circlepath")
+        XCTAssertEqual(BetterBatterySettingsPane.adaptive.symbolName, "arrow.triangle.2.circlepath")
         XCTAssertEqual(BetterBatterySettingsPane.general.title, L10n.tr("General"))
         XCTAssertEqual(
             BetterBatterySettingsPane.general.symbolName,

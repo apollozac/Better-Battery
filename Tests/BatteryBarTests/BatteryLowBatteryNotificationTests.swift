@@ -44,6 +44,29 @@ final class BatteryLowBatteryNotificationTests: XCTestCase {
         XCTAssertNil(try delivery(process(0)).request.content.sound)
     }
 
+    func testTimeWarningAndLivePercentageShareOneSoundAndResetReminder() throws {
+        var coordinator = BatteryNotificationCoordinator()
+        func read(_ level: Int, _ minutes: Int, _ time: TimeInterval) -> [BatteryNotificationCommand] {
+            coordinator.process(snapshot: .init(percentage: level, isCharging: false,
+                isConnectedToPower: false, minutesRemaining: minutes), chargingThresholds: [],
+                dischargingThresholds: [5], options: .init(minutes: 30, repeatLow: true), now: time)
+        }
+        XCTAssertTrue(read(6, 36, 0).isEmpty)
+        XCTAssertTrue(try delivery(read(5, 31, 10)).playSound)
+        let commands = read(4, 29, 300)
+        XCTAssertEqual(commands.count, 2)
+        let alert = try delivery(Array(commands.prefix(1)))
+        XCTAssertEqual(alert.extra, .timeLeft(29))
+        XCTAssertTrue(alert.playSound)
+        let quiet = try delivery(Array(commands.suffix(1)))
+        XCTAssertEqual(quiet.identifier, BatteryNotificationDelivery.lowBatteryIdentifier)
+        XCTAssertEqual(quiet.event.percentage, 4)
+        XCTAssertTrue(quiet.onlyIfDelivered)
+        XCTAssertFalse(quiet.playSound)
+        XCTAssertTrue(read(4, 28, 320).isEmpty)
+        XCTAssertEqual(try delivery(read(4, 25, 600)).extra, .repeatLow)
+    }
+
     func testUnselectedOnePercentStaysSilent() throws {
         var coordinator = BatteryNotificationCoordinator()
         _ = coordinator.process(snapshot: snapshot(6), chargingThresholds: [], dischargingThresholds: [5])

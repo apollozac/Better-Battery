@@ -27,6 +27,10 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        let launch = NSAppleEventManager.shared().currentAppleEvent
+        let login = launch?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
+        let welcome = BatterySetupLaunch.shouldPresent(defaults: .standard, login: login,
+            replay: CommandLine.arguments.contains("--show-setup"))
 #if !APP_STORE
         LoginItemManager().applyEnabledDefaultIfNeeded()
 #endif
@@ -40,5 +44,6 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
 #endif
         controller.start()
         statusController = controller
+        if welcome { controller.showSetup() }
     }
 }

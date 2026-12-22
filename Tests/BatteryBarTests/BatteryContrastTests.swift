@@ -18,7 +18,8 @@ final class BatteryContrastTests: XCTestCase {
     }
 
     func testEmptyRimSolidFillAndVisibleLowChargeWithoutColor() throws {
-        for design in BatteryDesign.allCases {
+        // These coordinates assume a horizontal case with a rim.
+        for design in [BatteryDesign.modern, .classic, .legacy, .segmented] {
             for reversed in [false, true] {
                 func raster(_ level: Int) throws -> [UInt8] {
                     try alpha(BatteryIconRenderer.image(percentage: level, isConnectedToPower: false, chargingIconStyle: .percentageFill,

@@ -23,7 +23,8 @@ private struct StatusPresentation: Equatable {
     let connected: Bool?
     let charging: Bool?
     let full: Bool?
-    let appearance: BatteryPreviewAppearance
+    let configuration: IndicatorConfiguration
+    let title: String
     let highContrast: Bool
 }
 
@@ -44,14 +45,21 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     )!
 
     static func percentageFont(for style: PercentageTextStyle, weight: PercentageDigitWeight = .regular,
-                               scale: CGFloat = 1) -> NSFont {
+                               digitStyle: DigitStyle = .system, scale: CGFloat = 1) -> NSFont {
         let nativeWeight: NSFont.Weight = switch weight {
         case .regular: .regular
         case .medium: .medium
         case .semibold: .semibold
         }
-        return NSFont.monospacedDigitSystemFont(
-            ofSize: (percentageFont.pointSize - (style == .compact ? 1 : 0)) * scale, weight: nativeWeight)
+        let size = (percentageFont.pointSize - (style == .compact ? 1 : 0)) * scale
+        let standard = NSFont.monospacedDigitSystemFont(ofSize: size, weight: nativeWeight)
+        switch digitStyle {
+        case .system: return standard
+        case .monospaced: return .monospacedSystemFont(ofSize: size, weight: nativeWeight)
+        case .rounded:
+            guard let descriptor = standard.fontDescriptor.withDesign(.rounded) else { return standard }
+            return NSFont(descriptor: descriptor, size: size) ?? standard
+        }
     }
 
     static func percentageBaselineOffset(for style: PercentageTextStyle, weight: PercentageDigitWeight = .regular) -> CGFloat {
@@ -70,12 +78,15 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     private let notificationManager = BatteryNotificationManager()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let summaryItem = NSMenuItem(title: L10n.tr("Reading Battery…"), action: nil, keyEquivalent: "")
-    private var unplugTracker = UnplugTracker()
+    private var usage = BatteryUsageJournal(defaults: .standard)
     private var timer: Timer?
     private var timerInterval: TimeInterval?
     private var powerSourceRunLoopSource: CFRunLoopSource?
     private var settingsWindowController: SettingsWindowController?
+    private var setupController: BatterySetupController?
     private var latestSnapshot: BatterySnapshot?
+    private var readingDate = Date()
+    private var adaptive = AdaptiveConfiguration.load()
     private var lastStatusPresentation: StatusPresentation?
     private var lastSuccessfulRefreshUptime: TimeInterval?
 
@@ -94,6 +105,12 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         notificationManager.start()
         configureStatusItem()
         configurePowerSourceNotifications()
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(systemWillSleep),
+            name: NSWorkspace.willSleepNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(willTerminate),
+            name: NSApplication.willTerminateNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(powerModeChanged),
+            name: .NSProcessInfoPowerStateDidChange, object: nil)
         NotificationCenter.default.addObserver(
             self,
             selector: #selector(displayModeDidChange),
@@ -152,6 +169,12 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         summaryItem.isEnabled = false
         menu.addItem(summaryItem)
         menu.addItem(.separator())
+        let appearanceItem = NSMenuItem(title: L10n.tr("Appearance"), action: nil, keyEquivalent: "")
+        appearanceItem.submenu = NSMenu(title: appearanceItem.title)
+        menu.addItem(appearanceItem)
+        let historyItem = NSMenuItem(title: L10n.tr("Battery History…"), action: #selector(openHistory), keyEquivalent: "")
+        historyItem.target = target
+        menu.addItem(historyItem)
         let settingsItem = NSMenuItem(
             title: L10n.tr("Settings…"),
             action: #selector(openSettings),
@@ -172,7 +195,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(
-            title: L10n.tr("Quit"),
+            title: L10n.tr("Quit Better Battery"),
             action: #selector(quit),
             keyEquivalent: "q"
         )
@@ -180,6 +203,40 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         menu.addItem(quitItem)
 
         return menu
+    }
+
+    static func populateAppearanceMenu(_ menu: NSMenu, saved: [SavedConfiguration], adaptive: Bool,
+                                       current: BatteryPreviewAppearance, target: AnyObject) {
+        menu.removeAllItems()
+        menu.autoenablesItems = false
+        let automatic = menu.addItem(withTitle: L10n.tr("Adaptive"), action: #selector(toggleAdaptive), keyEquivalent: "")
+        automatic.target = target
+        automatic.state = adaptive ? .on : .off
+        let presets = saved.map(BatteryAppearancePreset.saved) + BatteryAppearancePreset.allCases
+        var selected = adaptive
+        for (index, preset) in presets.enumerated() {
+            if index == 0 || index == saved.count { menu.addItem(.separator()) }
+            let item = menu.addItem(withTitle: preset.title, action: #selector(selectAppearance(_:)), keyEquivalent: "")
+            item.target = target
+            item.representedObject = preset
+            if !selected, preset.resolved(for: current) == current {
+                item.state = .on
+                selected = true
+            }
+        }
+    }
+
+    @objc private func toggleAdaptive() {
+        adaptive.enabled.toggle()
+        adaptive.store()
+        settingsWindowController?.syncMenuSelection(adaptive)
+    }
+
+    @objc private func selectAppearance(_ sender: NSMenuItem) {
+        guard let preset = sender.representedObject as? BatteryAppearancePreset else { return }
+        AppPreferences.applyAppearance(preset.resolved(for: .current))
+        if adaptive.enabled { toggleAdaptive() }
+        else { settingsWindowController?.refreshAppearancePreviews() }
     }
 
     nonisolated static func percentageTitle(
@@ -193,21 +250,24 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         _ title: String,
         style: PercentageTextStyle = .readable,
         weight: PercentageDigitWeight = .regular,
+        digitStyle: DigitStyle = .system,
         steadyWidth: Bool = false,
         position: PercentagePosition = .rightOfBattery,
         percentageOnly: Bool = false,
         scale: CGFloat = 1
     ) -> NSAttributedString {
-        // U+2007 has exactly one tabular digit's advance in the system font.
+        // SF Mono's figure space falls back to a slightly narrower glyph.
+        // Its ordinary space, unlike that of SF and Rounded, is one digit wide.
         // Put spare space away from the icon so it cannot introduce a gap or
         // recenter the button's image/title pair as the number of digits changes.
         let digits = title.filter(\.isNumber).count
-        let pad = steadyWidth && (1...2).contains(digits) ? String(repeating: "\u{2007}", count: 3 - digits) : ""
+        let space = digitStyle == .monospaced ? " " : "\u{2007}"
+        let pad = steadyWidth && (1...2).contains(digits) ? String(repeating: space, count: 3 - digits) : ""
         let displayed = percentageOnly || position == .leftOfBattery ? pad + title : title + pad
         return NSAttributedString(
             string: displayed,
             attributes: [
-                .font: percentageFont(for: style, weight: weight, scale: scale),
+                .font: percentageFont(for: style, weight: weight, digitStyle: digitStyle, scale: scale),
                 .baselineOffset: percentageBaselineOffset(for: style, weight: weight) * scale
             ]
         )
@@ -239,9 +299,12 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
 
     @objc private func refresh() {
         let currentSnapshot = reader.currentSnapshot()
-        unplugTracker.observe(currentSnapshot)
         latestSnapshot = currentSnapshot
-        settingsWindowController?.updateBatterySnapshot(currentSnapshot)
+        readingDate = Date()
+        usage.observe(currentSnapshot, now: readingDate)
+        setupController?.update(currentSnapshot, at: readingDate)
+        settingsWindowController?.updateHistory(usage)
+        settingsWindowController?.updateBatterySnapshot(currentSnapshot, at: readingDate)
         updateSafetyRefreshTimer(for: currentSnapshot)
         if let snapshot = currentSnapshot {
             lastSuccessfulRefreshUptime = ProcessInfo.processInfo.systemUptime
@@ -251,21 +314,31 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
     private func renderStatus(_ snapshot: BatterySnapshot?) {
-        let appearance = BatteryPreviewAppearance.current
+        let configuration = adaptive.resolve(AppPreferences.baseIndicator, snapshot: snapshot,
+            lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+        let appearance = configuration.appearance
+        let title = configuration.title(for: snapshot, now: readingDate)
         let presentation = StatusPresentation(percentage: snapshot?.percentage,
             connected: snapshot?.isConnectedToPower, charging: snapshot?.isCharging,
-            full: snapshot?.isFullyCharged, appearance: appearance, highContrast: appearance.contrastMode.isEnabled)
+            full: snapshot?.isFullyCharged, configuration: configuration, title: title,
+            highContrast: appearance.contrastMode.isEnabled)
         guard let button = statusItem.button else { return }
         button.toolTip = snapshot?.hoverDescription ?? L10n.tr("Battery information unavailable")
-        button.setAccessibilityLabel(snapshot.map { L10n.tr("%d%% — %@", $0.percentage, $0.stateDescription) }
-            ?? L10n.tr("Battery information unavailable"))
+        button.setAccessibilityLabel(snapshot.map {
+            let label = L10n.tr("%d%% — %@", $0.percentage, $0.stateDescription)
+            let percentage = L10n.percentage($0.percentage, hidesPercentSymbol: appearance.hidesPercentSymbol)
+            guard configuration.format != .percentage, !title.isEmpty, title != percentage else { return label }
+            return label + " · " + (title.hasPrefix(percentage + " · ") ? String(title.dropFirst(percentage.count + 3)) : title)
+        } ?? L10n.tr("Battery information unavailable"))
         guard presentation != lastStatusPresentation else { return }
-        let indicator = BatteryIndicator(snapshot, appearance: appearance, highContrast: presentation.highContrast)
+        let indicator = BatteryIndicator(snapshot, configuration: configuration, now: readingDate,
+                                         highContrast: presentation.highContrast)
         button.image = indicator.image
         button.imagePosition = indicator.position
-        button.font = Self.percentageFont(for: appearance.textStyle, weight: appearance.digitWeight)
+        button.font = Self.percentageFont(for: appearance.textStyle, weight: appearance.digitWeight, digitStyle: appearance.digitStyle)
         let rendered = Self.attributedPercentageTitle(indicator.title, style: appearance.textStyle,
-            weight: appearance.digitWeight, steadyWidth: appearance.steadyWidth,
+            weight: appearance.digitWeight, digitStyle: appearance.digitStyle,
+            steadyWidth: appearance.steadyWidth && configuration.format == .percentage,
             position: appearance.position, percentageOnly: appearance.percentageOnly)
         button.attributedTitle = rendered
         statusItem.length = indicator.position == .noImage
@@ -278,7 +351,9 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         let summary = BatteryMenuSummary(snapshot: latestSnapshot,
             chargeLevels: connected && notificationManager.canDeliver ? AppPreferences.notificationLevels(.charging) : [],
             adapterWatts: connected ? BatteryMenuSummary.adapterRating() : nil,
-            unpluggedMinutes: unplugTracker.minutes(), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+            unpluggedMinutes: usage.minutes(), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            batteryUsed: usage.current?.used,
+            drainLevels: !connected && notificationManager.canDeliver ? AppPreferences.notificationLevels(.discharging) : [])
         let view = BatteryMenuView(summary)
         summaryItem.title = view.accessibilityLabel() ?? summary.status
         summaryItem.view = view
@@ -314,9 +389,13 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             refresh()
         }
         refreshMenu()
+        if let choices = menu.items.first(where: { $0.submenu != nil })?.submenu {
+            Self.populateAppearanceMenu(choices, saved: SavedConfiguration.load(), adaptive: adaptive.enabled,
+                                        current: .current, target: self)
+        }
         // Never block menu tracking on Notification Center. Refresh the
         // cached permission if it changed outside Better Battery.
-        if latestSnapshot?.isConnectedToPower == true {
+        if latestSnapshot != nil {
             let wasAllowed = notificationManager.canDeliver
             notificationManager.authorizationStatus { [weak self] _ in
                 guard let self, wasAllowed != self.notificationManager.canDeliver else { return }
@@ -337,23 +416,82 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         menuItem.state = .off
     }
 
+    @objc private func willTerminate() {
+        usage.flush()
+    }
+
+    @objc private func systemWillSleep() {
+        notificationManager.resetForSleep()
+        usage.willSleep()
+    }
+
     @objc private func systemDidWake() {
+        usage.didWake()
         refresh()
     }
 
     @objc private func displayModeDidChange() {
+        adaptive = AdaptiveConfiguration.load()
+        setupController?.update(latestSnapshot, at: readingDate)
         lastStatusPresentation = nil
         renderStatus(latestSnapshot)
     }
 
-    @objc private func accessibilityDisplayOptionsDidChange() {
-        if AppPreferences.contrastMode == .followSystem {
-            displayModeDidChange()
+    @objc nonisolated private func powerModeChanged() {
+        Task { @MainActor [weak self] in
+            guard let self, adaptive.enabled else { return }
+            renderStatus(latestSnapshot)
+            setupController?.update(latestSnapshot, at: readingDate)
+            settingsWindowController?.refreshPowerMode()
         }
+    }
+
+    @objc private func accessibilityDisplayOptionsDidChange() {
+        renderStatus(latestSnapshot)
+        setupController?.update(latestSnapshot, at: readingDate)
         settingsWindowController?.refreshAppearancePreviews()
     }
 
+    func showSetup() {
+        if let setupController {
+            setupController.present()
+            return
+        }
+        let setup = BatterySetupController(snapshot: latestSnapshot, date: readingDate)
+        setupController = setup
+        setup.onClose = { [weak self] in self?.setupController = nil }
+        setup.onFinish = { [weak self] draft, ask in
+            guard let self else { return }
+            if let preset = draft.preset {
+                AppPreferences.applyAppearance(preset.resolved(for: .current))
+                if adaptive.enabled { toggleAdaptive() }
+                else { settingsWindowController?.refreshAppearancePreviews() }
+            }
+            draft.saveAlerts()
+            settingsWindowController?.refreshNotificationControls()
+            if ask && AppPreferences.hasAnyNotificationThreshold {
+                notificationManager.requestAuthorization { [weak self] _ in
+                    self?.notificationManager.authorizationStatus()
+                    self?.settingsWindowController?.refreshNotificationControls()
+                }
+            }
+        }
+        setup.onActivate = { [weak self, weak setup] in
+            self?.notificationManager.authorizationStatus { [weak setup] in setup?.updatePermission($0) }
+        }
+        setup.present()
+        UserDefaults.standard.set(true, forKey: BatterySetupLaunch.marker)
+    }
+
     @objc private func openSettings() {
+        openPane(.general)
+    }
+
+    @objc private func openHistory() {
+        openPane(.history)
+    }
+
+    private func openPane(_ pane: BetterBatterySettingsPane) {
         let controller: SettingsWindowController
         if let existingController = settingsWindowController {
             controller = existingController
@@ -361,7 +499,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             controller = SettingsWindowController(
                 batteryHealthCache: batteryHealthCache,
                 notificationManager: notificationManager,
-                batterySnapshot: latestSnapshot
+                batterySnapshot: latestSnapshot, readingDate: readingDate
             )
 #if !APP_STORE
             if let updaterController {
@@ -372,6 +510,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
                 )
             }
 #endif
+            controller.onShowSetup = { [weak self] in self?.showSetup() }
             controller.onClose = { [weak self, weak controller] in
                 guard self?.settingsWindowController === controller else {
                     return
@@ -380,7 +519,8 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             }
             settingsWindowController = controller
         }
-        controller.showGeneralSettings()
+        controller.updateHistory(usage)
+        controller.showSettings(pane)
     }
 
     @objc private func openSystemBatterySettings() {

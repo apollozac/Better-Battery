@@ -3,6 +3,7 @@ import Foundation
 enum BatteryDesign: String, CaseIterable, Codable {
     case modern
     case classic
+    case legacy, minimal, vertical, segmented
 
     var title: String {
         switch self {
@@ -10,6 +11,22 @@ enum BatteryDesign: String, CaseIterable, Codable {
             L10n.tr("Modern")
         case .classic:
             L10n.tr("Classic")
+        case .legacy: L10n.tr("Legacy")
+        case .minimal: L10n.tr("Minimal")
+        case .vertical: L10n.tr("Vertical")
+        case .segmented: L10n.tr("Segmented")
+        }
+    }
+}
+
+enum DigitStyle: String, CaseIterable, Codable {
+    case system, rounded, monospaced
+
+    var title: String {
+        switch self {
+        case .system: L10n.tr("System")
+        case .rounded: L10n.tr("Rounded")
+        case .monospaced: L10n.tr("Monospaced")
         }
     }
 }
@@ -131,6 +148,13 @@ struct BatteryPreviewAppearance: Equatable, Codable {
 
     var visibility: PercentageVisibility = .always
     var powerSymbol = false
+    // Older saved configurations have no typeface key. Keep their system
+    // styling, including in adaptive rules which embed saved configurations.
+    var typeface: DigitStyle?
+    var digitStyle: DigitStyle {
+        get { typeface ?? .system }
+        set { typeface = newValue == .system ? nil : newValue }
+    }
 
     func showsNumber(_ snapshot: BatterySnapshot) -> Bool {
         percentageOnly || visibility.includes(snapshot)
@@ -141,6 +165,7 @@ struct BatteryPreviewAppearance: Equatable, Codable {
     func withLegibility(from other: Self) -> Self {
         var result = self
         result.digitWeight = other.digitWeight
+        result.digitStyle = other.digitStyle
         result.steadyWidth = other.steadyWidth
         result.contrastMode = other.contrastMode
         return result
@@ -153,7 +178,8 @@ struct BatteryPreviewAppearance: Equatable, Codable {
              hidesPercentSymbol: AppPreferences.hidesPercentSymbol, colorStyle: AppPreferences.batteryColorStyle,
              digitWeight: AppPreferences.percentageDigitWeight, steadyWidth: AppPreferences.steadyWidth, contrastMode: AppPreferences.contrastMode,
              visibility: PercentageVisibility(rawValue: UserDefaults.standard.string(forKey: "PercentageVisibility") ?? "") ?? .always,
-             powerSymbol: UserDefaults.standard.bool(forKey: "NumberPowerSymbol"))
+             powerSymbol: UserDefaults.standard.bool(forKey: "NumberPowerSymbol"),
+             typeface: UserDefaults.standard.string(forKey: "PercentageTypeface").flatMap(DigitStyle.init(rawValue:)))
     }
 }
 
@@ -183,7 +209,7 @@ struct SavedConfiguration: Codable, Equatable {
     }
 }
 
-enum BatteryAppearancePreset: CaseIterable, Equatable {
+enum BatteryAppearancePreset: CaseIterable, Equatable, Codable {
     static let allCases: [Self] = [.standard, .color, .classic, .compact, .reversed, .reversedNumberLeft, .numberOnly]
     case saved(SavedConfiguration)
     case standard
@@ -292,6 +318,7 @@ enum AppPreferences {
         defaults.set(value.hidesPercentSymbol, forKey: hidesPercentSymbolDefaultsKey)
         defaults.set(value.colorStyle.rawValue, forKey: batteryColorStyleDefaultsKey)
         defaults.set(value.digitWeight.rawValue, forKey: digitWeightKey)
+        defaults.set(value.typeface?.rawValue, forKey: "PercentageTypeface")
         defaults.set(value.steadyWidth, forKey: steadyWidthKey)
         defaults.set(value.contrastMode.rawValue, forKey: contrastModeKey)
         NotificationCenter.default.post(name: displayModeDidChangeNotification, object: nil)

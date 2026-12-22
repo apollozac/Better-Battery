@@ -4,6 +4,62 @@ import XCTest
 @testable import BatteryBar
 
 final class BatteryNotificationSoundTests: XCTestCase {
+    func testTonePreferencesKeepProminentDefaultAndExplicitSilence() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var preferences = BatteryTonePreferences.load(from: defaults)
+        XCTAssertEqual(preferences, BatteryTonePreferences(volume: 100, subtle: false))
+        for tone in BatteryNotificationSound.allCases {
+            XCTAssertNotNil(tone.configuredSound(preferences))
+        }
+        preferences.subtle = true
+        preferences.volume = 0
+        preferences.store(in: defaults)
+        XCTAssertEqual(BatteryTonePreferences.load(from: defaults), preferences)
+        for tone in BatteryNotificationSound.allCases {
+            XCTAssertNil(tone.configuredSound(preferences))
+        }
+        preferences.volume = 57
+        XCTAssertEqual(preferences.volume, 60)
+        XCTAssertEqual(BatteryTonePreferences(volume: .max).volume, 100)
+        XCTAssertEqual(BatteryTonePreferences(volume: .min).volume, 0)
+    }
+
+    func testQuietMixesAreDistinctScaledAndCached() throws {
+        let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: destination) }
+        var names = Set<String>()
+        for tone in BatteryNotificationSound.allCases {
+            let source = resourceURL(for: tone)
+            let original = [UInt8](try Data(contentsOf: source))
+            let frames = (original.count - 44) / 2
+            for subtle in [false, true] {
+                let preferences = BatteryTonePreferences(volume: 60, subtle: subtle)
+                let url = try tone.installVariant(preferences, from: source.deletingLastPathComponent(), to: destination)
+                XCTAssertTrue(names.insert(url.lastPathComponent).inserted)
+                XCTAssertNotEqual(url.lastPathComponent, tone.notificationFilename)
+                let bytes = [UInt8](try Data(contentsOf: url))
+                let count = subtle ? frames * 3 / 4 : frames
+                XCTAssertEqual(bytes.count, 44 + count * 2)
+                XCTAssertEqual(Int(uint32(bytes, at: 4)), bytes.count - 8)
+                XCTAssertEqual(Int(uint32(bytes, at: 40)), bytes.count - 44)
+                XCTAssertEqual(bytes[8..<40], original[8..<40])
+                XCTAssertTrue(bytes.suffix(960).allSatisfy { $0 == 0 })
+                let gain = subtle ? 0.3 : 0.6
+                for frame in stride(from: 0, to: count - 3360, by: 61) {
+                    let offset = 44 + frame * 2
+                    let input = Int16(bitPattern: uint16(original, at: offset))
+                    let output = Int16(bitPattern: uint16(bytes, at: offset))
+                    XCTAssertEqual(Double(output), Double(input) * gain, accuracy: 0.51)
+                }
+                // A second lookup works even without access to the originals.
+                XCTAssertEqual(try tone.installVariant(preferences, from: destination, to: destination), url)
+            }
+            XCTAssertEqual(try Data(contentsOf: source), Data(original))
+        }
+    }
+
     func testInstallationPreservesRecordingsAndSkipsUnchangedFiles() throws {
         let destination = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: destination) }

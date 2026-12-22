@@ -52,6 +52,25 @@ final class BatteryDigitLegibilityTests: XCTestCase {
         }
     }
 
+    func testAllTypefacesReserveExactlyThreeDigits() {
+        for typeface in DigitStyle.allCases {
+            for style in PercentageTextStyle.allCases {
+                for weight in PercentageDigitWeight.allCases {
+                    for position in [PercentagePosition.leftOfBattery, .rightOfBattery] {
+                        func width(_ level: Int) -> CGFloat {
+                            BatteryStatusController.attributedPercentageTitle(L10n.percentage(level), style: style,
+                                weight: weight, digitStyle: typeface, steadyWidth: true, position: position).size().width
+                        }
+                        let full = width(100)
+                        for value in [1, 9, 10, 11, 99] {
+                            XCTAssertEqual(width(value), full, accuracy: 0.01, "\(typeface), \(value)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     func testNativeButtonCellDoesNotMoveImageAtDigitBoundaries() throws {
         _ = NSApplication.shared
         let button = NSButton()

@@ -143,6 +143,26 @@ final class BatteryHealthPaneTests: XCTestCase {
         XCTAssertEqual(try rowValue("Additional cycles", in: card).stringValue, signed(0))
     }
 
+    func testMonthlyCycleRowUsesLocalBaselineAndHidesWhenStale() throws {
+        _ = NSApplication.shared
+        let pane = BatteryHealthPane(cycleLimit: 1_000, target: NSObject(), supportAction: supportAction)
+        let section = try identifiedView("health.monthlyCycles", in: pane.view)
+        let journal = twoDayJournal(firstCapacity: 95, lastCapacity: 92, firstCycles: 200, lastCycles: 203)
+        let last = baselineDate.addingTimeInterval(86_400)
+        pane.update(snapshot: nil, lastChecked: last, journal: journal, loading: false, now: last, calendar: utcCalendar)
+        XCTAssertFalse(section.isHiddenOrHasHiddenAncestor)
+        XCTAssertEqual(try rowValue("Cycles this month", in: section).stringValue,
+                       3.formatted(.number.locale(L10n.formattingLocale)))
+        let date = baselineDate.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted,
+            timeZone: utcCalendar.timeZone).locale(L10n.formattingLocale))
+        XCTAssertTrue(labels(in: section).contains(L10n.tr("Observed since %@", date)))
+        pane.update(snapshot: nil, lastChecked: last, journal: journal, loading: false,
+                    now: last.addingTimeInterval(32 * 86_400), calendar: utcCalendar)
+        XCTAssertTrue(section.isHidden)
+        XCTAssertFalse(try identifiedView("health.journal", in: pane.view).isHidden)
+        XCTAssertEqual(try rowValue("Additional cycles", in: pane.view).stringValue, signed(3))
+    }
+
     func testJournalHidesUnavailableComparisonsRatherThanInventingZeroes() throws {
         _ = NSApplication.shared
         let pane = BatteryHealthPane(cycleLimit: nil, target: NSObject(), supportAction: supportAction)
@@ -216,7 +236,8 @@ final class BatteryHealthPaneTests: XCTestCase {
         window.contentView = pane.view
         pane.update(snapshot: BatteryHealthSnapshot(condition: "Good", maximumCapacity: 92, cycleCount: 444),
                     lastChecked: baselineDate.addingTimeInterval(86_400),
-                    journal: twoDayJournal(firstCapacity: 95, lastCapacity: 92, firstCycles: 404, lastCycles: 444), loading: false)
+                    journal: twoDayJournal(firstCapacity: 95, lastCapacity: 92, firstCycles: 442, lastCycles: 444),
+                    loading: false, now: baselineDate.addingTimeInterval(86_400), calendar: utcCalendar)
         pane.view.layoutSubtreeIfNeeded()
         let scroll = try XCTUnwrap(pane.view as? NSScrollView)
         let document = try XCTUnwrap(scroll.documentView)

@@ -97,7 +97,7 @@ final class BatteryIconReversalTests: XCTestCase {
     }
 
     func testBodyTipAndFillAreHorizontallyReflected() throws {
-        for design in BatteryDesign.allCases {
+        for design in BatteryDesign.allCases where design != .vertical {
             for percentage in [0, 25, 50, 100] {
                 let original = try pixels(BatteryIconRenderer.image(
                     percentage: percentage,
@@ -129,7 +129,7 @@ final class BatteryIconReversalTests: XCTestCase {
     }
 
     func testChargingBoltMovesWithBodyButDoesNotMirror() throws {
-        for design in BatteryDesign.allCases {
+        for design in [BatteryDesign.modern, .classic, .legacy, .segmented] {
             let original = try pixels(BatteryIconRenderer.image(
                 percentage: 25,
                 isConnectedToPower: true,
@@ -183,7 +183,7 @@ final class BatteryIconReversalTests: XCTestCase {
     }
 
     func testUprightTwoPinPlugAndStraightStemFollowTheBodyCenter() throws {
-        for design in BatteryDesign.allCases {
+        for design in [BatteryDesign.modern, .classic, .legacy, .segmented] {
             let original = try pixels(BatteryIconRenderer.image(
                 percentage: 100,
                 isConnectedToPower: true,
@@ -219,7 +219,7 @@ final class BatteryIconReversalTests: XCTestCase {
     }
 
     func testPlugHasTransparentHaloOnFullBatteryInBothOrientations() throws {
-        for design in BatteryDesign.allCases {
+        for design in [BatteryDesign.modern, .classic, .legacy, .segmented] {
             for reversed in [false, true] {
                 let image = try pixels(BatteryIconRenderer.image(
                     percentage: 100,

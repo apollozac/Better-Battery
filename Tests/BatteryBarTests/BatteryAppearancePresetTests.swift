@@ -4,10 +4,21 @@ import XCTest
 
 final class BatteryAppearancePresetTests: XCTestCase {
     private let appearanceKeys = [
-        "BatteryDesign", "ChargingIconStyle", "PercentagePosition", "PercentageTextStyle",
+        "BatteryDesign", "ChargingIconStyle", "PercentagePosition", "PercentageTextStyle", "PercentageTypeface",
         "ReverseBattery", "ShowPercentageOnly", "HidePercentSymbol", "BatteryColorStyle",
         "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode", "NumberPowerSymbol", "PercentageVisibility"
     ]
+
+    func testLooksSavedBeforeDigitStyleStillDecode() throws {
+        var appearance = BatteryPreviewAppearance()
+        let original = try JSONEncoder().encode(appearance)
+        XCTAssertFalse(String(decoding: original, as: UTF8.self).contains("typeface"))
+        XCTAssertEqual(try JSONDecoder().decode(BatteryPreviewAppearance.self, from: original).digitStyle, .system)
+        appearance.digitStyle = .rounded
+        appearance.design = .legacy
+        let updated = try JSONEncoder().encode(appearance)
+        XCTAssertEqual(try JSONDecoder().decode(BatteryPreviewAppearance.self, from: updated), appearance)
+    }
 
     func testDefaultPresetMatchesFreshInstall() {
         withSavedDefaults(keys: appearanceKeys) {

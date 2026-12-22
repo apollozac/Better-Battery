@@ -4,6 +4,29 @@ import XCTest
 
 @MainActor
 final class SmartIndicatorTests: XCTestCase {
+    func testMenuProvidesSavedLooksAndDirectHistoryAccess() throws {
+        _ = NSApplication.shared
+        let target = NSObject()
+        let menu = BatteryStatusController.makeMenu(summaryItem: NSMenuItem(), target: target)
+        let choices = try XCTUnwrap(menu.items.compactMap(\.submenu).first)
+        let entry = try XCTUnwrap(menu.items.first { $0.action == NSSelectorFromString("openHistory") })
+        XCTAssertTrue(entry.target === target)
+        XCTAssertTrue(menu.items.firstIndex(of: entry)! < menu.items.firstIndex { $0.action == NSSelectorFromString("openSettings") }!)
+        let saved = SavedConfiguration(name: "Travel", appearance: .init(reversed: true))
+        for adaptive in [true, false] {
+            BatteryStatusController.populateAppearanceMenu(choices, saved: [saved], adaptive: adaptive,
+                                                            current: saved.appearance, target: target)
+            let presets = choices.items.compactMap { $0.representedObject as? BatteryAppearancePreset }
+            XCTAssertEqual(presets, [.saved(saved)] + BatteryAppearancePreset.allCases)
+            XCTAssertEqual(choices.items.filter { $0.state == .on }.count, 1)
+            XCTAssertEqual(choices.items.first?.state, adaptive ? .on : .off)
+            let item = try XCTUnwrap(choices.item(withTitle: saved.name))
+            XCTAssertEqual(item.state, adaptive ? .off : .on)
+            XCTAssertTrue(item.target === target)
+            XCTAssertEqual(item.action, NSSelectorFromString("selectAppearance:"))
+        }
+    }
+
     private func reading(_ percent: Int, ac: Bool = false, charging: Bool = false) -> BatterySnapshot {
         BatterySnapshot(percentage: percent, isCharging: charging, isConnectedToPower: ac,
                         minutesRemaining: 192, minutesToFull: 82)
@@ -39,7 +62,7 @@ final class SmartIndicatorTests: XCTestCase {
     }
 
     func testUnplugTimeStartsOnlyAtObservedTransition() {
-        var tracker = UnplugTracker()
+        var tracker = BatteryUsageJournal()
         let start = Date()
         tracker.observe(reading(72), now: start)
         XCTAssertNil(tracker.minutes())
@@ -52,12 +75,35 @@ final class SmartIndicatorTests: XCTestCase {
         XCTAssertNil(tracker.minutes())
     }
 
+    func testMenuUsesOnlyTheNextAlertInTheCurrentDirection() {
+        func summary(_ snapshot: BatterySnapshot?) -> BatteryMenuSummary {
+            BatteryMenuSummary(snapshot: snapshot, chargeLevels: [80, 100], adapterWatts: 96,
+                               unpluggedMinutes: 77, lowPower: false, batteryUsed: 23, drainLevels: [5, 15, 20, 80])
+        }
+        let menu = summary(reading(20))
+        XCTAssertEqual(menu.details.map { $0.0 }, ["Since unplugging", "Battery used", "Low Power Mode", "Next alert"].map { L10n.tr($0) })
+        XCTAssertEqual(menu.details.map { $0.1 }, [BatterySnapshot.formattedDuration(minutes: 77),
+                                                   L10n.percentage(23), L10n.tr("Off"), L10n.percentage(15)])
+        XCTAssertEqual(summary(reading(60)).details.last?.1, L10n.percentage(20))
+        XCTAssertEqual(summary(reading(5)).details.last?.0, L10n.tr("Low Power Mode"))
+        let charging = summary(reading(20, ac: true, charging: true))
+        XCTAssertEqual(charging.details.first?.1, L10n.percentage(80))
+        XCTAssertEqual(charging.details.map { $0.0 }, ["Next charge alert", "Adapter rating", "Low Power Mode"].map { L10n.tr($0) })
+        XCTAssertEqual(summary(reading(20, ac: true)).details.map { $0.0 }, [L10n.tr("Adapter rating"), L10n.tr("Low Power Mode")])
+        XCTAssertTrue(summary(nil).details.isEmpty)
+        let partial = BatteryMenuSummary(snapshot: reading(62), chargeLevels: [], adapterWatts: nil,
+                                         unpluggedMinutes: nil, lowPower: true)
+        XCTAssertEqual(partial.details.map { $0.0 }, [L10n.tr("Low Power Mode")])
+    }
+
     func testMenuLayout() throws {
         _ = NSApplication.shared
-        for sample in [reading(65, ac: true, charging: true), reading(50), reading(100, ac: true)] {
+        let unknown = BatteryMenuSummary(snapshot: nil, chargeLevels: [], adapterWatts: nil, unpluggedMinutes: nil, lowPower: false)
+        XCTAssertFalse(BatteryMenuView(unknown).subviews.contains { $0 is NSProgressIndicator })
+        for sample in [reading(65, ac: true, charging: true), reading(50), reading(100, ac: true), reading(1)] {
             let summary = BatteryMenuSummary(snapshot: sample, chargeLevels: [80, 100], adapterWatts: 96,
-                                             unpluggedMinutes: 87, lowPower: true)
-            XCTAssertEqual(summary.details.count, sample.isCharging ? 3 : 2)
+                                             unpluggedMinutes: 87, lowPower: true, batteryUsed: 28, drainLevels: [20, 10])
+            XCTAssertEqual(summary.details.count, sample.isFullyCharged ? 2 : sample.percentage == 50 ? 4 : 3)
             XCTAssertEqual(summary.estimate == nil, sample.isFullyCharged)
             let view = BatteryMenuView(summary)
             let host = NSWindow(contentRect: view.bounds, styleMask: .borderless, backing: .buffered, defer: false)
@@ -65,9 +111,22 @@ final class SmartIndicatorTests: XCTestCase {
             view.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
             host.contentView = view
             view.layoutSubtreeIfNeeded()
+            let meter = try XCTUnwrap(view.subviews.compactMap { $0 as? NSProgressIndicator }.first)
+            XCTAssertFalse(meter.isIndeterminate)
+            XCTAssertEqual(meter.doubleValue, Double(sample.percentage))
+            XCTAssertEqual(meter.maxValue, 100)
+            XCTAssertTrue(view.bounds.contains(meter.frame))
+            XCTAssertGreaterThan(meter.frame.width, view.bounds.width * 0.8)
+            let spoken = try XCTUnwrap(view.accessibilityLabel())
+            XCTAssertTrue(spoken.contains(summary.percentage))
+            XCTAssertTrue(spoken.contains(summary.status))
+            for (title, value) in summary.details {
+                XCTAssertTrue(spoken.contains(title + ": " + value))
+            }
             let labels = view.subviews.compactMap { $0 as? NSTextField }
             for (index, label) in labels.enumerated() {
                 XCTAssertTrue(view.bounds.contains(label.frame))
+                XCTAssertFalse(meter.frame.intersects(label.frame))
                 XCTAssertFalse(labels.dropFirst(index + 1).contains { $0.frame.intersects(label.frame) })
             }
             if let path = ProcessInfo.processInfo.environment["BETTER_BATTERY_RENDER_PREVIEWS"] {

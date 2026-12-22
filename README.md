@@ -18,20 +18,42 @@ beside it with a larger battery icon and clearly separated percentage.
 
 Better Battery requires macOS 27 or later. Open the disk image, drag
 **Better Battery** to Applications, and open it. The downloadable build is
-signed and notarized by Apple.
+signed with Developer ID and notarized by Apple.
 
 ## What it does
 
 - Shows the percentage beside the battery by default. In General → Configure
   manually, show it only below 50% or 20%, on battery, or while charging.
-- Click the indicator for charge, estimates, Low Power Mode, the next enabled
-  charging alert, and the adapter rating when reported (not live power draw).
-  Time since unplugging appears after the app observes a switch to battery.
+- Use the menu next to **Menu Bar** to show time remaining,
+  hours and minutes (6:24), a percentage with time, or a projected empty or
+  full time. The percentage returns when macOS has no applicable estimate.
+- **Adaptive** (off by default) lets you use different layouts and formats as
+  power changes. Start with Color, Minimal, or Classic, then edit any row.
+  On battery, levels below 10% and 20% take priority over Low Power Mode.
+  Connected Macs use the charging, full, or not charging row. Turn Adaptive
+  off to return to General. Neither feature starts a new polling timer.
+- Click the indicator for a charge bar, estimates, Low Power Mode, the next
+  percentage alert and the adapter rating when reported (not live power draw).
+  Elapsed time and battery used appear after an observed switch to battery.
+  Choose **Appearance** for Adaptive, your saved looks or any built-in preset.
+  Picking a fixed look turns off Adaptive without erasing its rules.
+- **Battery History** shows seven days of awake battery use, today’s average drain
+  after 15 minutes awake on battery, and the last five completed unplugged
+  sessions. Session time includes sleep; the daytime chart and rate do not.
+  Sleep loss compares the last battery reading before sleep with the first
+  one after wake. Overnight means at least three hours asleep, including
+  at least one hour between local midnight and 6 a.m.
 - Shows a lightning bolt while charging and an upright plug when connected to
   power without charging, including when the battery is full.
+- On first launch, preview an indicator, learn how to hide Apple's battery
+  and choose alerts. Finish applies the changes; Skip or close to discard
+  the draft. Replay it from **Settings → General → Set Up Better Battery…**.
 - Lets you compare seven suggested configurations or fine-tune the indicator
   manually. The reversed battery is available with the number on either side,
   with a live menu bar preview and optional examples at other levels.
+  Choose Modern, Classic, Legacy, Minimal, Vertical or Segmented under
+  **Configure manually**. Minimal puts a charge bar under the readout.
+  Digit style can be System, Rounded or Monospaced.
 - Offers three digit weights independently of size, optional fixed-width numbers,
   and high-contrast fill that can follow macOS accessibility settings. An
   actual-size preview compares 1%, 11%, and 100% on light and dark backgrounds.
@@ -46,22 +68,30 @@ signed and notarized by Apple.
   cycle count, and Apple's design cycle limit when the Mac model is recognized.
 - Shows when battery health was last checked. After readings on two different
   days, a local journal compares capacity and cycles with the first reading.
+  Monthly cycles count from the first available reading this month.
 - Offers independent charging and draining alerts at preset or custom battery
   levels.
 - Uses distinct original tones for low battery, 1%, charge targets, and full charge,
-  with previews in Notifications settings.
+  with previews in Notifications settings. Expand **Sound and alerts** for
+  Prominent (default) or Subtle tones and app-only volume from 0% to 100%.
+  The Mac's volume, notification permissions and Focus still apply.
+- Optional alerts cover disconnecting from power, crossing 15, 30 or 60
+  minutes remaining, and gaining fewer than five percentage points during
+  30 minutes of active charging below 80%. Critical reminders repeat about
+  every five minutes on battery at 5% or less. All four use existing power
+  readings, so timing depends on when macOS reports battery data.
 - Can open automatically when you log in.
 - Checks for signed updates and can install them automatically.
 - Uses native macOS power notifications with a low-frequency safety refresh.
 - Includes no accounts, analytics, or advertising.
 
-That is intentionally the whole app: no charge limits, automation, or
-background dashboards.
+Better Battery reports battery status. It doesn't change charging limits or
+control your Mac's power settings.
 
 ## Energy use
 
-Better Battery is designed to use effectively negligible resources. In a
-three-hour measurement covering charging, full charge, unplugging, and battery
+Better Battery uses existing power events for its history and adaptive layouts.
+In a three-hour measurement of an earlier build covering charging, full charge, unplugging, and battery
 use, it consumed 1.88 seconds of CPU time—about 0.017% of one CPU core on
 average. Sampled power impact remained at 0.0 throughout.
 
@@ -102,7 +132,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 1.9
+./script/generate_appcast.sh 2.0
 ```
 
 ## Privacy
@@ -111,8 +141,10 @@ Better Battery reads battery and power-source information supplied locally by
 macOS. Its only network activity is checking the public signed update feed and
 downloading an update when one is available. It does not collect, transmit, or
 sell user data, and it contains no analytics or advertising frameworks.
-Health readings stay on this Mac. The journal uses the existing health check
-when you open Battery Health; it does not schedule background sampling.
+Health and usage readings stay on this Mac. The health journal uses the existing
+check when you open Battery Health. Usage history stores up to seven daily totals,
+32 unplugged sessions and 32 sleep intervals using existing battery readings and
+system sleep/wake events. Neither journal schedules additional polling.
 
 ## License
 

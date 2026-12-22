@@ -10,6 +10,9 @@ final class BatteryHealthPane {
     private let journalDate = NSTextField(labelWithString: "")
     private let deltaCapacity = NSTextField(labelWithString: "")
     private let deltaCycles = NSTextField(labelWithString: "")
+    private let monthlyCycles = NSTextField(labelWithString: "")
+    private let monthlyBaseline = NSTextField(wrappingLabelWithString: "")
+    private let monthlySection: NSStackView
     private let journalCard: NSView
     private let journalStack: NSStackView
     let view: NSView
@@ -54,8 +57,19 @@ final class BatteryHealthPane {
         }
         journalDate.font = .systemFont(ofSize: 12)
         journalDate.textColor = .secondaryLabelColor
+        monthlyCycles.font = .monospacedDigitSystemFont(ofSize: 14, weight: .medium)
+        monthlyBaseline.font = .systemFont(ofSize: 11)
+        monthlyBaseline.textColor = .secondaryLabelColor
+        let monthlyRow = SettingsVisuals.row("Cycles this month", control: monthlyCycles)
+        monthlySection = NSStackView(views: [monthlyRow, monthlyBaseline])
+        monthlySection.orientation = .vertical
+        monthlySection.alignment = .leading
+        monthlySection.spacing = 2
+        monthlySection.identifier = .init("health.monthlyCycles")
+        monthlyRow.widthAnchor.constraint(equalTo: monthlySection.widthAnchor).isActive = true
+        monthlyBaseline.widthAnchor.constraint(lessThanOrEqualTo: monthlySection.widthAnchor).isActive = true
         journalCard = SettingsVisuals.card([SettingsVisuals.heading("Health Journal", symbol: "book"),
-                                           journalDate, journalStack], spacing: 8)
+                                           journalDate, journalStack, monthlySection], spacing: 8)
         journalCard.identifier = .init("health.journal")
         journalCard.isHidden = true
         cards.append(journalCard)
@@ -75,7 +89,8 @@ final class BatteryHealthPane {
         view = SettingsVisuals.page(cards)
     }
 
-    func update(snapshot: BatteryHealthSnapshot?, lastChecked: Date?, journal: BatteryHealthJournal, loading: Bool) {
+    func update(snapshot: BatteryHealthSnapshot?, lastChecked: Date?, journal: BatteryHealthJournal, loading: Bool,
+                now: Date = Date(), calendar: Calendar = .autoupdatingCurrent) {
         dial.update(snapshot?.maximumCapacity)
         condition.stringValue = snapshot?.condition.map { L10n.tr($0) } ?? L10n.tr(loading ? "Loading…" : "Unavailable")
         cycles.stringValue = snapshot?.cycleCount?.formatted(.number.locale(L10n.formattingLocale)) ?? "—"
@@ -101,7 +116,18 @@ final class BatteryHealthPane {
                 row.isHidden = true
             }
         }
-        journalCard.isHidden = !hasComparison
+        journalDate.isHidden = !hasComparison
+        journalStack.isHidden = !hasComparison
+        if let month = journal.monthlyCycles(at: now, calendar: calendar) {
+            let date = month.baseline.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted,
+                timeZone: calendar.timeZone).locale(L10n.formattingLocale))
+            monthlyCycles.stringValue = month.added.formatted(.number.locale(L10n.formattingLocale))
+            monthlyBaseline.stringValue = L10n.tr("Observed since %@", date)
+            monthlySection.isHidden = false
+        } else {
+            monthlySection.isHidden = true
+        }
+        journalCard.isHidden = !hasComparison && monthlySection.isHidden
     }
 }
 

@@ -42,6 +42,20 @@ struct BatteryHealthJournal: Equatable {
     var comparisonBaseline: Entry? { comparison?.first }
     var comparisonLatest: Entry? { comparison?.last }
 
+    /// Count only the change we observed this month. Never substitute a
+    /// previous month's reading, or compare across a battery replacement.
+    func monthlyCycles(at now: Date, calendar: Calendar = .autoupdatingCurrent) -> (baseline: Date, added: Int)? {
+        guard now.timeIntervalSinceReferenceDate.isFinite,
+              let (seriesStart, latest) = comparison, latest.date <= now,
+              let end = latest.cycleCount,
+              let month = calendar.dateInterval(of: .month, for: now) else { return nil }
+        let cutoff = max(seriesStart.date, month.start)
+        guard let first = entries.first(where: { $0.date >= cutoff && $0.cycleCount != nil }),
+              let start = first.cycleCount, end >= start,
+              !calendar.isDate(first.date, inSameDayAs: latest.date) else { return nil }
+        return (first.date, end - start)
+    }
+
     @discardableResult
     mutating func record(_ snapshot: BatteryHealthSnapshot, at date: Date,
                          calendar: Calendar = .autoupdatingCurrent) -> Bool {

@@ -1,24 +1,8 @@
 import AppKit
 import IOKit.ps
 
-struct UnplugTracker {
-    private var connected: Bool?
-    private var unpluggedAt: Date?
-
-    mutating func observe(_ snapshot: BatterySnapshot?, now: Date = Date()) {
-        guard let snapshot else { return }
-        if snapshot.isConnectedToPower { unpluggedAt = nil }
-        else if connected == true { unpluggedAt = now }
-        connected = snapshot.isConnectedToPower
-    }
-
-    func minutes(at now: Date = Date()) -> Int? {
-        guard let unpluggedAt, now >= unpluggedAt else { return nil }
-        return Int(now.timeIntervalSince(unpluggedAt) / 60)
-    }
-}
-
 struct BatteryMenuSummary {
+    let level: Int?
     let percentage: String
     let status: String
     let estimate: String?
@@ -31,7 +15,8 @@ struct BatteryMenuSummary {
     }
 
     init(snapshot: BatterySnapshot?, chargeLevels: Set<Int>, adapterWatts: Int?,
-         unpluggedMinutes: Int?, lowPower: Bool) {
+         unpluggedMinutes: Int?, lowPower: Bool, batteryUsed: Int? = nil, drainLevels: Set<Int> = []) {
+        level = snapshot?.percentage
         guard let snapshot else {
             percentage = "—"
             status = L10n.tr("Battery information unavailable")
@@ -41,7 +26,8 @@ struct BatteryMenuSummary {
         }
         percentage = L10n.percentage(snapshot.percentage)
         status = snapshot.stateDescription
-        estimate = snapshot.timeDescription == status ? nil : snapshot.timeDescription
+        let time = snapshot.timeDescription
+        estimate = time == status ? nil : time
         var rows: [(String, String)] = []
         if snapshot.isConnectedToPower {
             if snapshot.isCharging || snapshot.isFinishingCharge,
@@ -51,11 +37,20 @@ struct BatteryMenuSummary {
             if let adapterWatts {
                 rows.append((L10n.tr("Adapter rating"), L10n.tr("%d W", adapterWatts)))
             }
-        } else if let minutes = unpluggedMinutes {
-            rows.append((L10n.tr("Since unplugging"), minutes == 0 ? "< " + L10n.tr("%d min", 1)
-                         : BatterySnapshot.formattedDuration(minutes: minutes)))
+        } else {
+            if let minutes = unpluggedMinutes {
+                rows.append((L10n.tr("Since unplugging"), minutes == 0 ? "< " + L10n.tr("%d min", 1)
+                             : BatterySnapshot.formattedDuration(minutes: minutes)))
+            }
+            if let batteryUsed {
+                rows.append((L10n.tr("Battery used"), L10n.percentage(batteryUsed)))
+            }
         }
         rows.append((L10n.tr("Low Power Mode"), lowPower ? L10n.tr("On") : L10n.tr("Off")))
+        if !snapshot.isConnectedToPower,
+           let next = drainLevels.filter({ $0 > 0 && $0 < snapshot.percentage }).max() {
+            rows.append((L10n.tr("Next alert"), L10n.percentage(next)))
+        }
         details = rows
     }
 }
@@ -70,6 +65,7 @@ final class BatteryMenuView: NSView {
     }
 
     private var rows = [Row]()
+    private let meter = NSProgressIndicator()
     private let divider = NSBox()
     private var dividerTop: CGFloat?
     private let inset: CGFloat = 15
@@ -77,36 +73,55 @@ final class BatteryMenuView: NSView {
     init(_ summary: BatteryMenuSummary) {
         super.init(frame: .zero)
         autoresizingMask = [.width]
-        var top: CGFloat = 6
-        var width: CGFloat = 250
-        func append(_ title: String, _ value: String? = nil, heading: Bool = false, secondary: Bool = false) {
+        var top: CGFloat = 5
+        var width: CGFloat = 266
+        func field(_ title: String, font: NSFont, secondary: Bool = false) -> NSTextField {
             let label = NSTextField(labelWithString: title)
-            label.font = heading ? .systemFont(ofSize: 14, weight: .semibold) : .menuFont(ofSize: 0)
+            label.font = font
             label.textColor = secondary ? .secondaryLabelColor : .labelColor
             label.sizeToFit()
             addSubview(label)
-            let detail = value.map { NSTextField(labelWithString: $0) }
-            if let detail {
-                detail.font = label.font
-                detail.alignment = .right
-                detail.textColor = heading ? .labelColor : .secondaryLabelColor
-                detail.sizeToFit()
-                addSubview(detail)
-            }
-            let height = max(secondary ? 19 : 24, label.frame.height)
+            return label
+        }
+        func append(_ label: NSTextField, _ detail: NSTextField? = nil, minHeight: CGFloat = 22) {
+            let height = max(minHeight, label.frame.height, detail?.frame.height ?? 0)
             rows.append(Row(label: label, value: detail, top: top, height: height))
-            width = max(width, ceil(label.frame.width + (detail?.frame.width ?? 0)) + inset * 2 + (detail == nil ? 0 : 28))
+            width = max(width, ceil(label.frame.width + (detail?.frame.width ?? 0)) + inset * 2 + (detail == nil ? 0 : 18))
             top += height
         }
-        append(L10n.tr("Battery"), summary.percentage, heading: true)
-        append(summary.status, secondary: true)
-        if let estimate = summary.estimate { append(estimate, secondary: true) }
+        append(field(L10n.tr("Battery"), font: .systemFont(ofSize: 15, weight: .semibold)),
+               field(summary.percentage, font: .monospacedDigitSystemFont(ofSize: 20, weight: .semibold)),
+               minHeight: 28)
+        if let level = summary.level {
+            meter.style = .bar
+            meter.controlSize = .small
+            meter.isIndeterminate = false
+            meter.minValue = 0
+            meter.maxValue = 100
+            meter.doubleValue = Double(level)
+            meter.setAccessibilityElement(false) // The summary already speaks the exact percentage.
+            meter.frame = NSRect(x: inset, y: top + 1, width: width - inset * 2, height: 12)
+            addSubview(meter)
+            top = meter.frame.maxY + 3
+        }
+        let status = field(summary.status, font: .systemFont(ofSize: 12), secondary: true)
+        let estimate = summary.estimate.map { field($0, font: .systemFont(ofSize: 12, weight: .medium)) }
+        // Use two lines for long translations instead of widening the entire menu.
+        if let estimate, status.frame.width + estimate.frame.width > 252 {
+            append(status, minHeight: 18)
+            append(estimate, minHeight: 18)
+        } else {
+            append(status, estimate, minHeight: 20)
+        }
         if !summary.details.isEmpty {
             divider.boxType = .separator
-            dividerTop = top + 9
+            dividerTop = top + 7
             addSubview(divider)
-            top += 16
-            for (title, value) in summary.details { append(title, value) }
+            top += 14
+            for (title, value) in summary.details {
+                append(field(title, font: .menuFont(ofSize: 0), secondary: true),
+                       field(value, font: .monospacedDigitSystemFont(ofSize: 13, weight: .medium)))
+            }
         }
         setFrameSize(NSSize(width: width, height: top + 3))
         setAccessibilityElement(true)
@@ -120,11 +135,15 @@ final class BatteryMenuView: NSView {
 
     override func layout() {
         super.layout()
+        if meter.superview != nil {
+            meter.setFrameSize(NSSize(width: bounds.width - inset * 2, height: meter.frame.height))
+        }
         for row in rows {
             let y = floor(row.top + (row.height - row.label.frame.height) / 2)
             row.label.setFrameOrigin(NSPoint(x: inset, y: y))
             if let value = row.value {
-                value.setFrameOrigin(NSPoint(x: bounds.width - inset - value.frame.width, y: y))
+                let valueY = floor(row.top + (row.height - value.frame.height) / 2)
+                value.setFrameOrigin(NSPoint(x: bounds.width - inset - value.frame.width, y: valueY))
             }
         }
         if let dividerTop {

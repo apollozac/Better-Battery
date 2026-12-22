@@ -8,12 +8,16 @@ final class BatterySettingsPreview: NSView {
     private let percentage = NSTextField(labelWithString: "")
     private let content = NSStackView()
     private lazy var iconWidth = icon.widthAnchor.constraint(equalToConstant: 31 * scale)
+    private lazy var iconHeight = icon.heightAnchor.constraint(equalToConstant: 15 * scale)
     private(set) var snapshot: BatterySnapshot?
     let scale: CGFloat
     var appearanceOverride: BatteryPreviewAppearance?
+    private var configuration: IndicatorConfiguration?
+    private var readingDate = Date()
+    var maximumWidth: CGFloat?
     var usesCurrentAppearance: Bool { appearanceOverride == nil }
 
-    init(snapshot: BatterySnapshot? = nil, scale: CGFloat = 2) {
+    init(snapshot: BatterySnapshot? = nil, scale: CGFloat = 2, rowHeight: CGFloat? = nil) {
         self.snapshot = snapshot
         self.scale = scale
         super.init(frame: .zero)
@@ -27,9 +31,9 @@ final class BatterySettingsPreview: NSView {
         percentage.setContentCompressionResistancePriority(.required, for: .horizontal)
         addSubview(content)
         NSLayoutConstraint.activate([
-            heightAnchor.constraint(equalToConstant: 34 * scale),
+            heightAnchor.constraint(equalToConstant: rowHeight ?? 34 * scale),
             iconWidth,
-            icon.heightAnchor.constraint(equalToConstant: 15 * scale),
+            iconHeight,
             content.centerXAnchor.constraint(equalTo: centerXAnchor),
             content.centerYAnchor.constraint(equalTo: centerYAnchor),
             content.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor),
@@ -46,13 +50,28 @@ final class BatterySettingsPreview: NSView {
         refresh()
     }
 
+    func show(_ configuration: IndicatorConfiguration, snapshot: BatterySnapshot?, at date: Date) {
+        self.configuration = configuration
+        self.snapshot = snapshot
+        readingDate = date
+        refresh()
+    }
+
     func refresh() {
-        let appearance = appearanceOverride ?? .current
-        let indicator = BatteryIndicator(snapshot, appearance: appearance)
-        percentage.attributedStringValue = appearance.previewTitle(indicator.title, scale: scale)
+        let layout = configuration ?? IndicatorConfiguration(appearance: appearanceOverride ?? .current, format: .percentage)
+        var appearance = layout.appearance
+        if layout.format != .percentage { appearance.steadyWidth = false }
+        let indicator = BatteryIndicator(snapshot, configuration: layout, now: readingDate)
+        let symbolWidth: CGFloat = appearance.percentageOnly ? 14 : indicator.image?.size.width ?? 31
+        let gap: CGFloat = appearance.percentageOnly ? 3 : 6
+        let naturalTitle = appearance.previewTitle(indicator.title, scale: scale)
+        let width = naturalTitle.size().width + (indicator.image == nil ? 0 : (symbolWidth + gap) * scale)
+        let fit = maximumWidth.map { min(1, ($0 - 8) / max(width, 1)) } ?? 1
+        percentage.attributedStringValue = fit == 1 ? naturalTitle : appearance.previewTitle(indicator.title, scale: scale * fit)
         percentage.setAccessibilityValue(indicator.title)
-        iconWidth.constant = (appearance.percentageOnly ? 14 : 31) * scale
-        content.spacing = (appearance.percentageOnly ? 3 : 6) * scale
+        iconWidth.constant = symbolWidth * scale * fit
+        iconHeight.constant = (appearance.design == .minimal && !appearance.percentageOnly ? indicator.image?.size.height ?? 15 : 15) * scale * fit
+        content.spacing = gap * scale * fit
         icon.image = indicator.image
         icon.contentTintColor = icon.image?.isTemplate == true ? .labelColor : nil
         content.arrangedSubviews.forEach { content.removeArrangedSubview($0); $0.removeFromSuperview() }
@@ -74,7 +93,7 @@ final class BatterySettingsPreview: NSView {
 private extension BatteryPreviewAppearance {
     @MainActor func previewTitle(_ title: String, scale: CGFloat = 1) -> NSAttributedString {
         let result = NSMutableAttributedString(attributedString: BatteryStatusController.attributedPercentageTitle(
-            title, style: textStyle, weight: digitWeight, steadyWidth: steadyWidth, position: position,
+            title, style: textStyle, weight: digitWeight, digitStyle: digitStyle, steadyWidth: steadyWidth, position: position,
             percentageOnly: percentageOnly, scale: scale))
         result.addAttribute(.foregroundColor, value: NSColor.labelColor, range: NSRange(location: 0, length: result.length))
         return result
@@ -234,7 +253,7 @@ private final class LegibilityProofSample: NSView {
         // menu bar uses foreground ink, including on an explicitly dark strip.
         button.contentTintColor = button.image?.isTemplate == true ? .labelColor : nil
         button.imagePosition = indicator.position
-        button.font = BatteryStatusController.percentageFont(for: recipe.textStyle, weight: recipe.digitWeight)
+        button.font = BatteryStatusController.percentageFont(for: recipe.textStyle, weight: recipe.digitWeight, digitStyle: recipe.digitStyle)
         button.attributedTitle = recipe.previewTitle(indicator.title)
         button.invalidateIntrinsicContentSize()
     }

@@ -213,15 +213,21 @@ final class BatteryHealthCache {
 
 enum BetterBatterySettingsPane: String, CaseIterable {
     case general
+    case adaptive
     case notifications
+    case history
     case batteryHealth
 
     var title: String {
         switch self {
         case .general:
             L10n.tr("General")
+        case .adaptive:
+            L10n.tr("Adaptive")
         case .notifications:
             L10n.tr("Notifications")
+        case .history:
+            L10n.tr("History")
         case .batteryHealth:
             L10n.tr("Battery Health")
         }
@@ -231,8 +237,12 @@ enum BetterBatterySettingsPane: String, CaseIterable {
         switch self {
         case .general:
             "gearshape"
+        case .adaptive:
+            "arrow.triangle.2.circlepath"
         case .notifications:
             "bell"
+        case .history:
+            "clock.arrow.circlepath"
         case .batteryHealth:
             "battery.100percent"
         }
@@ -259,16 +269,23 @@ final class SettingsWindowController:
     static let batteryCycleSupportURL = URL(
         string: "https://support.apple.com/en-us/102888"
     )!
+    static let menuBarSettingsURL = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension")!
+    static let notificationSettingsURL = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!
     static var systemBatteryGuidance: String {
         L10n.tr("Hold ⌘ and drag Apple’s battery out of the menu bar. Or open System Settings › Menu Bar and turn off Battery.")
     }
 
     var onClose: (() -> Void)?
+    var onShowSetup: (() -> Void)?
 
     private let batteryHealthCache: BatteryHealthCache
     private let applicationInfo: [String: Any]
     private let notificationManager: BatteryNotificationManager?
     private let appearancePreview = BatterySettingsPreview()
+    private let formatMenu = IndicatorPopUpButton()
+    private var readingDate: Date
+    private var adaptive = AdaptiveConfiguration.load()
+    private var adaptivePane: AdaptiveSettingsPane?
     private var batterySnapshot: BatterySnapshot?
     private let livePreviewStateLabel = SettingsVisuals.label("Unavailable", size: 11, secondary: true)
     private let examplePreviews: [BatterySettingsPreview] = [5, 20, 50, 80, 100].map { level in
@@ -276,7 +293,8 @@ final class SettingsWindowController:
             percentage: level,
             isCharging: level == 80,
             isConnectedToPower: level >= 80,
-            minutesRemaining: nil
+            minutesRemaining: level < 80 ? level * 5 : nil,
+            minutesToFull: level == 80 ? 41 : nil
         ), scale: 1)
     }
     private let loginItemManager = LoginItemManager()
@@ -287,6 +305,7 @@ final class SettingsWindowController:
     private let visibilityMenu = NSPopUpButton()
     private let powerSymbolButton = NSButton(checkboxWithTitle: L10n.tr("Show bolt or plug"), target: nil, action: nil)
     private let textMenu = NSPopUpButton()
+    private let typefaceMenu = NSPopUpButton()
     private let weightMenu = NSPopUpButton()
     private let steadyWidthButton = NSButton(checkboxWithTitle: L10n.tr("Reserve space for three digits"), target: nil, action: nil)
     private let contrastMenu = NSPopUpButton()
@@ -298,6 +317,15 @@ final class SettingsWindowController:
     private lazy var proofView = LegibilityProofView()
     private let examplesStrip = NSStackView()
     private let examplesSlot = SettingsContentSlot()
+    private let alertOptionsSlot = SettingsContentSlot()
+    private let toneStyle = NSPopUpButton()
+    private let toneVolume = NSSlider(value: 100, minValue: 0, maxValue: 100, target: nil, action: nil)
+    private let volumeLabel = NSTextField(labelWithString: "")
+    private let timeWarning = NSPopUpButton()
+    private let disconnectWarning = NSButton(checkboxWithTitle: L10n.tr("When power disconnects"), target: nil, action: nil)
+    private let slowWarning = NSButton(checkboxWithTitle: L10n.tr("Slow charging"), target: nil, action: nil)
+    private let repeatWarning = NSButton(checkboxWithTitle: L10n.tr("Repeat low battery warning"), target: nil, action: nil)
+    private lazy var alertControls = makeAlertControls()
     private var presetButtons: [SettingsPresetButton] = []
     private let routePicker = ConfigurationRoutePicker()
     private let routeSlot = SettingsContentSlot()
@@ -335,6 +363,8 @@ final class SettingsWindowController:
 
     private lazy var generalView = makeGeneralView()
     private lazy var notificationsView = makeNotificationsView()
+    private var usage = BatteryUsageJournal()
+    private lazy var historyPane = BatteryHistoryPane(target: self, healthAction: #selector(selectBatteryHealthPane))
     private lazy var healthPane = BatteryHealthPane(cycleLimit: BatteryCycleLimit.current, target: self,
                                                     supportAction: #selector(openBatteryCycleSupport))
     private var healthRefreshInProgress = false
@@ -343,12 +373,14 @@ final class SettingsWindowController:
         batteryHealthCache: BatteryHealthCache,
         notificationManager: BatteryNotificationManager?,
         batterySnapshot: BatterySnapshot? = nil,
+        readingDate: Date = Date(),
         applicationInfo: [String: Any] = Bundle.main.infoDictionary ?? [:]
     ) {
         self.batteryHealthCache = batteryHealthCache
         self.applicationInfo = applicationInfo
         self.notificationManager = notificationManager
         self.batterySnapshot = batterySnapshot
+        self.readingDate = readingDate
         let window = NSWindow(
             contentRect: NSRect(
                 origin: .zero,
@@ -420,8 +452,11 @@ final class SettingsWindowController:
     }
 
     func showGeneralSettings() {
-        selectPane(.general)
-        refreshGeneralControls()
+        showSettings(.general)
+    }
+
+    func showSettings(_ pane: BetterBatterySettingsPane) {
+        selectPane(pane)
         showWindow(nil)
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
@@ -430,23 +465,47 @@ final class SettingsWindowController:
 
     /// The status item supplies its existing snapshot. Settings never starts a
     /// separate battery reader, timer, or power-source observation.
-    func updateBatterySnapshot(_ snapshot: BatterySnapshot?) {
-        guard batterySnapshot != snapshot else { return }
+    func updateBatterySnapshot(_ snapshot: BatterySnapshot?, at date: Date = Date()) {
+        readingDate = date
         batterySnapshot = snapshot
+        refreshPowerMode()
+    }
+
+    func refreshPowerMode() {
         refreshLivePreview()
+        adaptivePane?.highlight(batterySnapshot)
+    }
+
+    func updateHistory(_ journal: BatteryUsageJournal) {
+        usage = journal
+        if window?.toolbar?.selectedItemIdentifier == BetterBatterySettingsPane.history.toolbarIdentifier {
+            historyPane.update(usage)
+        }
+    }
+
+    func syncMenuSelection(_ configuration: AdaptiveConfiguration) {
+        adaptive = configuration
+        adaptivePane?.sync(configuration)
+        refreshAppearancePreviews()
     }
 
     private func refreshLivePreview() {
-        appearancePreview.update(snapshot: batterySnapshot)
+        let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+        let configuration = adaptive.resolve(AppPreferences.baseIndicator, snapshot: batterySnapshot, lowPower: lowPower)
+        appearancePreview.show(configuration, snapshot: batterySnapshot, at: readingDate)
         livePreviewStateLabel.stringValue = batterySnapshot.map {
-            L10n.tr("Live • %@", $0.stateDescription)
+            adaptive.enabled
+                ? L10n.tr("Adaptive") + " · " + AdaptiveState.current($0, lowPower: lowPower).title
+                : L10n.tr("Live • %@", $0.stateDescription)
         } ?? L10n.tr("Battery information unavailable")
     }
 
     func refreshAppearancePreviews() {
         refreshLivePreview()
-        appearancePreview.refresh()
-        examplePreviews.forEach { $0.refresh() }
+        formatMenu.selectItem(at: IndicatorFormat.allCases.firstIndex(of: AppPreferences.indicatorFormat)!)
+        formatMenu.invalidateIntrinsicContentSize()
+        adaptivePane?.refresh(snapshot: batterySnapshot)
+        if examplesButton.state == .on { refreshExamples() }
         let current = BatteryPreviewAppearance.current
         layoutSelector.selectedSegment = current.percentageOnly ? 2 : (current.position == .rightOfBattery ? 0 : 1)
         showPercentButton.state = current.hidesPercentSymbol ? .off : .on
@@ -458,6 +517,7 @@ final class SettingsWindowController:
         }
         reverseButton.state = current.reversed ? .on : .off
         textMenu.selectItem(at: PercentageTextStyle.allCases.firstIndex(of: current.textStyle)!)
+        typefaceMenu.selectItem(at: DigitStyle.allCases.firstIndex(of: current.digitStyle)!)
         designMenu.selectItem(at: BatteryDesign.allCases.firstIndex(of: current.design)!)
         chargingMenu.selectItem(at: ChargingIconStyle.allCases.firstIndex(of: current.chargingStyle)!)
         colorMenu.selectItem(at: BatteryColorStyle.allCases.firstIndex(of: current.colorStyle)!)
@@ -481,8 +541,20 @@ final class SettingsWindowController:
         switch pane {
         case .general:
             window?.contentView = generalView
+        case .adaptive:
+            if adaptivePane == nil {
+                adaptivePane = AdaptiveSettingsPane(configuration: adaptive, saved: saved) { [weak self] configuration in
+                    guard let self else { return }
+                    self.adaptive = configuration
+                    configuration.store()
+                    self.refreshLivePreview()
+                }
+            }
+            window?.contentView = adaptivePane?.view
         case .notifications:
             window?.contentView = notificationsView
+        case .history:
+            window?.contentView = historyPane.view
         case .batteryHealth:
             window?.contentView = healthPane.view
         }
@@ -491,11 +563,20 @@ final class SettingsWindowController:
         switch pane {
         case .general:
             refreshGeneralControls()
+        case .adaptive:
+            adaptivePane?.refresh(snapshot: batterySnapshot)
         case .notifications:
             refreshNotificationControls()
+        case .history:
+            historyPane.update(usage)
         case .batteryHealth:
             refreshBatteryHealthIfNeeded()
         }
+    }
+
+    @objc private func changeFormat() {
+        AppPreferences.indicatorFormat = IndicatorFormat.allCases[formatMenu.indexOfSelectedItem]
+        refreshAppearancePreviews()
     }
 
     private func makeGeneralView() -> NSView {
@@ -503,14 +584,26 @@ final class SettingsWindowController:
         configureExamples()
         let previewTools = NSStackView(views: [examplesButton, proofButton])
         previewTools.spacing = 14
-        let liveTitle = NSStackView(views: [SettingsVisuals.label("Menu Bar", size: 17, weight: .semibold),
-                                            livePreviewStateLabel, previewTools])
+        formatMenu.identifier = .init("general.format")
+        formatMenu.controlSize = .small
+        formatMenu.font = .systemFont(ofSize: 12)
+        formatMenu.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        formatMenu.cell?.lineBreakMode = .byTruncatingTail
+        formatMenu.addItems(withTitles: IndicatorFormat.allCases.map(\.title))
+        formatMenu.target = self
+        formatMenu.action = #selector(changeFormat)
+        formatMenu.setAccessibilityLabel(L10n.tr("Display format"))
+        formatMenu.toolTip = L10n.tr("When no estimate is available, the percentage is shown instead.")
+        let heading = NSStackView(views: [SettingsVisuals.label("Menu Bar", size: 17, weight: .semibold), formatMenu])
+        heading.alignment = .centerY
+        let liveTitle = NSStackView(views: [heading, livePreviewStateLabel, previewTools])
         liveTitle.orientation = .vertical
         liveTitle.alignment = .leading
         liveTitle.spacing = 4
         let previewHeader = NSStackView(views: [liveTitle, NSView(), appearancePreview])
         previewHeader.alignment = .centerY
-        appearancePreview.widthAnchor.constraint(equalToConstant: 172).isActive = true
+        appearancePreview.maximumWidth = 215
+        appearancePreview.widthAnchor.constraint(equalToConstant: 215).isActive = true
         let previewHeaderSection = sheetSection([previewHeader, examplesSlot, Self.separator()], spacing: 4)
         examplesSlot.widthAnchor.constraint(equalTo: previewHeaderSection.widthAnchor).isActive = true
         examplesSlot.show(nil)
@@ -523,6 +616,8 @@ final class SettingsWindowController:
         showPercentButton.identifier = .init("general.showPercent")
         reverseButton.identifier = .init("general.reverse")
         weightMenu.identifier = .init("general.digitWeight")
+        typefaceMenu.identifier = .init("general.digitStyle")
+        designMenu.identifier = .init("general.design")
         contrastMenu.identifier = .init("general.contrast")
         steadyWidthButton.identifier = .init("general.steadyWidth")
         contrastMenu.toolTip = L10n.tr("Follow Increase Contrast or Differentiate Without Color in macOS.")
@@ -530,6 +625,7 @@ final class SettingsWindowController:
         powerSymbolButton.identifier = .init("general.powerSymbol")
         for (menu, titles) in [(visibilityMenu, PercentageVisibility.allCases.map(\.title)),
                                (textMenu, PercentageTextStyle.allCases.map(\.title)),
+                               (typefaceMenu, DigitStyle.allCases.map(\.title)),
                                (weightMenu, PercentageDigitWeight.allCases.map(\.title)),
                                (contrastMenu, BatteryContrastMode.allCases.map(\.title)),
                                (designMenu, BatteryDesign.allCases.map(\.title)),
@@ -537,10 +633,14 @@ final class SettingsWindowController:
                                (colorMenu, BatteryColorStyle.allCases.map(\.title))] {
             menu.addItems(withTitles: titles)
         }
+        for (index, design) in BatteryDesign.allCases.enumerated() {
+            designMenu.item(at: index)?.image = BatteryIconRenderer.image(
+                percentage: 62, isConnectedToPower: false, chargingIconStyle: .percentageFill, batteryDesign: design)
+        }
         colorMenu.item(at: 1)?.toolTip = L10n.tr("Red ≤10% · Yellow ≤20%")
         colorMenu.item(at: 2)?.toolTip = L10n.tr("Low battery + green charging")
         for control: NSControl in [layoutSelector, visibilityMenu, powerSymbolButton, showPercentButton, reverseButton, textMenu, designMenu, chargingMenu, colorMenu,
-                                   weightMenu, steadyWidthButton, contrastMenu] {
+                                   typefaceMenu, weightMenu, steadyWidthButton, contrastMenu] {
             control.target = self
             control.action = #selector(changeSheetOption(_:))
         }
@@ -549,6 +649,7 @@ final class SettingsWindowController:
             SettingsVisuals.row("Icon position", control: layoutSelector), powerSymbolButton,
             SettingsVisuals.row("Show percentage", control: visibilityMenu), showPercentButton,
             SettingsVisuals.row("Percentage Text", control: textMenu),
+            SettingsVisuals.row("Digit style", control: typefaceMenu),
             SettingsVisuals.row("Digit weight", control: weightMenu), steadyWidthButton
         ], afterHeading: SettingsVisuals.Space.heading)
         layoutSection.identifier = .init("general.layoutGroup")
@@ -579,9 +680,13 @@ final class SettingsWindowController:
             supportActions.append(tip)
         }
 #endif
+        let setup = NSButton(title: L10n.tr("Set Up Better Battery…"), target: self, action: #selector(showSetup))
+        setup.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
+        setup.imagePosition = .imageLeading
+        setup.identifier = .init("general.setup")
         let appSection = SettingsVisuals.card([
             SettingsVisuals.label("App", size: 15, weight: .semibold), loginGroup, updatesRow,
-            actionRow(supportActions, spread: true)
+            actionRow(supportActions, spread: true), setup
         ], afterHeading: SettingsVisuals.Space.heading)
         appSection.identifier = .init("general.appGroup")
         manualContent = sheetSection([layoutSection, iconSection], spacing: SettingsVisuals.Space.section)
@@ -677,6 +782,10 @@ final class SettingsWindowController:
     private func updateSaved(_ configurations: [SavedConfiguration]) {
         saved = configurations
         SavedConfiguration.store(saved)
+        adaptivePane = nil
+        let previous = adaptive
+        adaptive.removeDeletedPresets(keeping: saved)
+        if adaptive != previous { adaptive.store() }
         routePicker.selectedIndex = 0
         rebuildTable()
         refreshAppearancePreviews()
@@ -762,6 +871,15 @@ final class SettingsWindowController:
         }
     }
 
+    private func refreshExamples() {
+        let base = AppPreferences.baseIndicator
+        for preview in examplePreviews {
+            let layout = adaptive.resolve(base, snapshot: preview.snapshot, lowPower: false)
+            preview.maximumWidth = 96
+            preview.show(layout, snapshot: preview.snapshot, at: readingDate)
+        }
+    }
+
     @objc private func togglePreviewDetails(_ sender: NSButton) {
         let other = sender === proofButton ? examplesButton : proofButton
         other.state = .off
@@ -774,6 +892,7 @@ final class SettingsWindowController:
             proofView.refresh()
             examplesSlot.show(proofView)
         } else {
+            if expanded { refreshExamples() }
             examplesSlot.show(expanded ? examplesStrip : nil)
         }
     }
@@ -791,6 +910,7 @@ final class SettingsWindowController:
         case showPercentButton: appearance.hidesPercentSymbol = showPercentButton.state != .on
         case reverseButton: appearance.reversed = reverseButton.state == .on
         case textMenu: appearance.textStyle = PercentageTextStyle.allCases[textMenu.indexOfSelectedItem]
+        case typefaceMenu: appearance.digitStyle = DigitStyle.allCases[typefaceMenu.indexOfSelectedItem]
         case weightMenu: appearance.digitWeight = PercentageDigitWeight.allCases[weightMenu.indexOfSelectedItem]
         case steadyWidthButton: appearance.steadyWidth = steadyWidthButton.state == .on
         case contrastMenu: appearance.contrastMode = BatteryContrastMode.allCases[contrastMenu.indexOfSelectedItem]
@@ -808,6 +928,8 @@ final class SettingsWindowController:
         NSWorkspace.shared.open(url)
     }
 
+    @objc private func showSetup() { onShowSetup?() }
+
     @objc private func showSystemBatteryHelp() {
         let alert = NSAlert()
         alert.messageText = L10n.tr("Hide Apple’s Battery")
@@ -816,9 +938,8 @@ final class SettingsWindowController:
         alert.addButton(withTitle: L10n.tr("Open Menu Bar Settings"))
         guard let window else { return }
         alert.beginSheetModal(for: window) { response in
-            if response == .alertSecondButtonReturn,
-               let url = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension") {
-                NSWorkspace.shared.open(url)
+            if response == .alertSecondButtonReturn {
+                NSWorkspace.shared.open(Self.menuBarSettingsURL)
             }
         }
     }
@@ -922,12 +1043,93 @@ final class SettingsWindowController:
         deliveryActions.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.show(nil)
+        let disclosure = NSButton(title: L10n.tr("Sound and alerts"), target: self, action: #selector(toggleAlertOptions(_:)))
+        disclosure.identifier = .init("alerts.disclosure")
+        disclosure.isBordered = false
+        disclosure.font = .systemFont(ofSize: 15, weight: .semibold)
+        disclosure.imagePosition = .imageLeading
+        disclosure.image = NSImage(systemSymbolName: "chevron.forward", accessibilityDescription: nil)
+        disclosure.contentTintColor = .labelColor
+        disclosure.setAccessibilityExpanded(false)
+        alertOptionsSlot.show(nil)
+        let header = sheetSection([disclosure, alertOptionsSlot], spacing: 0)
+        alertOptionsSlot.widthAnchor.constraint(equalTo: header.widthAnchor).isActive = true
         let delivery = SettingsVisuals.card([
-            SettingsVisuals.heading("Sound & Delivery", symbol: "speaker.wave.2"),
+            header,
             deliveryControls, helpButton
         ], spacing: SettingsVisuals.Space.related)
         permissionSlot.show(nil)
         return SettingsVisuals.page([draining, charging, delivery], pinnedHeader: permissionSlot)
+    }
+
+    @objc private func toggleAlertOptions(_ sender: NSButton) {
+        let expanded = alertOptionsSlot.subviews.isEmpty
+        sender.image = NSImage(systemSymbolName: expanded ? "chevron.down" : "chevron.forward", accessibilityDescription: nil)
+        sender.setAccessibilityExpanded(expanded)
+        alertOptionsSlot.show(expanded ? alertControls : nil)
+        window?.contentView?.layoutSubtreeIfNeeded()
+        if expanded, let card = sender.superview?.superview {
+            card.scrollToVisible(card.bounds)
+        }
+    }
+
+    private func makeAlertControls() -> NSStackView {
+        let tones = BatteryTonePreferences.load()
+        toneStyle.addItems(withTitles: [L10n.tr("Prominent"), L10n.tr("Subtle")])
+        toneStyle.selectItem(at: tones.subtle ? 1 : 0)
+        toneVolume.numberOfTickMarks = 11
+        toneVolume.allowsTickMarkValuesOnly = true
+        toneVolume.integerValue = tones.volume
+        toneVolume.isContinuous = true
+        toneVolume.widthAnchor.constraint(equalToConstant: 156).isActive = true
+        toneVolume.setAccessibilityLabel(L10n.tr("Alert volume"))
+        volumeLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
+        volumeLabel.alignment = .right
+        volumeLabel.stringValue = L10n.percentage(tones.volume)
+        volumeLabel.widthAnchor.constraint(equalToConstant: 46).isActive = true
+        let volume = NSStackView(views: [toneVolume, volumeLabel])
+        volume.alignment = .centerY
+        let alerts = BatteryAlertOptions.load()
+        timeWarning.addItems(withTitles: BatteryAlertOptions.timeChoices.map { $0 == 0 ? L10n.tr("Off") : L10n.tr("%d min", $0) })
+        timeWarning.selectItem(at: BatteryAlertOptions.timeChoices.firstIndex(of: alerts.minutes) ?? 0)
+        disconnectWarning.state = alerts.disconnect ? .on : .off
+        slowWarning.state = alerts.slowCharge ? .on : .off
+        repeatWarning.state = alerts.repeatLow ? .on : .off
+        let controls: [(NSControl, String)] = [(toneStyle, "style"), (toneVolume, "volume"), (timeWarning, "time"),
+            (disconnectWarning, "disconnect"), (slowWarning, "slow"), (repeatWarning, "repeat")]
+        for (control, name) in controls {
+            control.identifier = .init("alerts." + name)
+            control.target = self
+            control.action = #selector(changeAlertOption(_:))
+        }
+        let volumeNote = SettingsVisuals.label("Volume is relative to the Mac’s sound level. Notification and Focus settings still apply.", size: 11, secondary: true)
+        let slowNote = SettingsVisuals.label("While charging below 80%: less than 5% gained in 30 minutes.", size: 11, secondary: true)
+        let repeatNote = SettingsVisuals.label("At 5% or less, remind me about every 5 minutes until I plug in.", size: 11, secondary: true)
+        let stack = sheetSection([
+            SettingsVisuals.row("Tone style", control: toneStyle), SettingsVisuals.row("Alert volume", control: volume),
+            volumeNote, Self.separator(), SettingsVisuals.row("Time left", control: timeWarning),
+            disconnectWarning, slowWarning, slowNote, repeatWarning, repeatNote, Self.separator()
+        ], spacing: 9)
+        stack.edgeInsets = .init(top: 12, left: 0, bottom: 2, right: 0)
+        for note in [volumeNote, slowNote, repeatNote] {
+            note.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        stack.setCustomSpacing(2, after: slowWarning)
+        stack.setCustomSpacing(2, after: repeatWarning)
+        return stack
+    }
+
+    @objc private func changeAlertOption(_ sender: NSControl) {
+        if sender === toneVolume || sender === toneStyle {
+            let tones = BatteryTonePreferences(volume: toneVolume.integerValue, subtle: toneStyle.indexOfSelectedItem == 1)
+            volumeLabel.stringValue = L10n.percentage(tones.volume)
+            tones.store()
+        } else {
+            BatteryAlertOptions(disconnect: disconnectWarning.state == .on, slowCharge: slowWarning.state == .on,
+                                minutes: BatteryAlertOptions.timeChoices[timeWarning.indexOfSelectedItem],
+                                repeatLow: repeatWarning.state == .on).store()
+            refreshNotificationAuthorizationStatus()
+        }
     }
 
     private func configureCustomRows(charging: Bool) {
@@ -1004,9 +1206,7 @@ final class SettingsWindowController:
     }
 
     @objc private func openNotificationSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension") {
-            NSWorkspace.shared.open(url)
-        }
+        NSWorkspace.shared.open(Self.notificationSettingsURL)
     }
 
     private func refreshGeneralControls() {
@@ -1038,7 +1238,7 @@ final class SettingsWindowController:
         }
     }
 
-    private func refreshNotificationControls() {
+    func refreshNotificationControls() {
         for direction in [BatteryNotificationDirection.discharging, .charging] {
             let levels = AppPreferences.notificationLevels(direction)
             let buttons = direction == .charging ? chargingNotificationThresholdCheckboxes : dischargingNotificationThresholdCheckboxes
@@ -1071,7 +1271,7 @@ final class SettingsWindowController:
         let message: String
         switch status {
         case .authorized, .provisional, .ephemeral:
-            message = AppPreferences.hasAnyNotificationThreshold
+            message = AppPreferences.hasAnyNotificationThreshold || BatteryAlertOptions.load().enabled
                 ? L10n.tr("Notifications are enabled.")
                 : L10n.tr("Notifications are off until you choose a battery level.")
         case .denied:
@@ -1161,8 +1361,16 @@ final class SettingsWindowController:
         selectPane(.general)
     }
 
+    @objc private func selectAdaptivePane() {
+        selectPane(.adaptive)
+    }
+
     @objc private func selectNotificationsPane() {
         selectPane(.notifications)
+    }
+
+    @objc private func selectHistoryPane() {
+        selectPane(.history)
     }
 
     @objc private func selectBatteryHealthPane() {
@@ -1211,8 +1419,12 @@ final class SettingsWindowController:
         switch pane {
         case .general:
             item.action = #selector(selectGeneralPane)
+        case .adaptive:
+            item.action = #selector(selectAdaptivePane)
         case .notifications:
             item.action = #selector(selectNotificationsPane)
+        case .history:
+            item.action = #selector(selectHistoryPane)
         case .batteryHealth:
             item.action = #selector(selectBatteryHealthPane)
         }

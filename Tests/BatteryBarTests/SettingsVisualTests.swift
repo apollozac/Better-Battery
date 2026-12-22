@@ -9,6 +9,113 @@ private final class VisualTestUpdater: NSObject {
 
 @MainActor
 final class SettingsVisualTests: XCTestCase {
+    func testHistoryWithSessionsAndOvernightDrain() throws {
+        _ = NSApplication.shared
+        let controller = makeGeometryController()
+        defer { controller.close() }
+        controller.selectPane(.history)
+        let root = try XCTUnwrap(controller.window?.contentView)
+        let scroll = try XCTUnwrap(root as? NSScrollView)
+        let document = try XCTUnwrap(scroll.documentView)
+        var journal = BatteryUsageJournal()
+        let midnight = Calendar.current.startOfDay(for: Date())
+        func observe(_ level: Int, at date: Date, ac: Bool = false) {
+            journal.observe(.init(percentage: level, isCharging: ac, isConnectedToPower: ac, minutesRemaining: nil), now: date)
+        }
+        for (index, drop) in [13, 8, 35, 21, 9, 26, 17].enumerated() {
+            let date = midnight + Double(index - 6) * 86400 + 8 * 3600
+            observe(96, at: date - 60, ac: true)
+            observe(96, at: date)
+            for i in 1...12 {
+                observe(96 - drop * i / 12, at: date + Double(i * 300))
+            }
+            if index == 5 {
+                let sleep = midnight - 3600
+                observe(68, at: sleep)
+                journal.willSleep(at: sleep)
+                journal.didWake(at: sleep + 8 * 3600)
+                observe(65, at: sleep + 8 * 3600)
+            }
+            observe(index == 5 ? 65 : 96 - drop, at: date + (index == 5 ? 83_000 : 3660), ac: true)
+        }
+        controller.updateHistory(journal)
+        root.layoutSubtreeIfNeeded()
+        document.layoutSubtreeIfNeeded()
+        let labels = descendants(in: document, of: NSTextField.self).filter { !$0.isHiddenOrHasHiddenAncestor }
+        XCTAssertTrue(labels.contains { $0.stringValue == L10n.tr("Overnight battery drain") })
+        XCTAssertTrue(labels.contains { $0.stringValue == "−" + L10n.percentage(3) })
+        XCTAssertTrue(labels.contains { $0.stringValue == L10n.tr("Last time on battery") })
+        XCTAssertFalse(labels.contains { $0.stringValue == L10n.tr("Waiting for an unplug and reconnect.") })
+        for label in labels {
+            let rect = label.convert(label.bounds, to: document)
+            XCTAssertTrue(document.bounds.insetBy(dx: -1, dy: -1).contains(rect), label.stringValue)
+            XCTAssertGreaterThan(rect.height, 0, label.stringValue)
+        }
+        try render(document, named: "settings-history-full")
+    }
+
+    func testAdaptiveChoicesAndLiveTimePreview() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(.init())
+            AdaptiveConfiguration().store()
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            let live = try XCTUnwrap(descendants(in: root, of: BatterySettingsPreview.self).first { $0.scale == 2 })
+            let menu = try control(NSPopUpButton.self, "general.format", in: root)
+            @MainActor func choose(_ button: NSPopUpButton, _ title: String) {
+                button.selectItem(withTitle: title)
+                XCTAssertTrue(button.sendAction(button.action, to: button.target))
+            }
+            @MainActor func text() -> String? { descendants(in: live, of: NSTextField.self).first?.stringValue }
+            for format in IndicatorFormat.allCases {
+                choose(menu, format.title)
+                XCTAssertEqual(AppPreferences.indicatorFormat, format)
+                controller.updateBatterySnapshot(AdaptiveState.onBattery.example)
+                root.layoutSubtreeIfNeeded()
+                XCTAssertEqual(text(), format.title(for: AdaptiveState.onBattery.example, appearance: .init()))
+                XCTAssertLessThanOrEqual(try XCTUnwrap(live.subviews.first).frame.width, live.bounds.width + 1)
+                if format == .percentageAndTime { try render(root, named: "settings-combined") }
+            }
+            choose(menu, IndicatorFormat.compactTime.title)
+            XCTAssertEqual(text(), "6:24")
+            controller.updateBatterySnapshot(.init(percentage: 72, isCharging: false, isConnectedToPower: false, minutesRemaining: 383))
+            XCTAssertEqual(text(), "6:23")
+            controller.selectPane(.adaptive)
+            let pane = try XCTUnwrap(controller.window?.contentView)
+            let toggle = try control(NSSwitch.self, "adaptive.enabled", in: pane)
+            XCTAssertEqual(toggle.state, .off)
+            let template = try control(NSPopUpButton.self, "adaptive.template", in: pane)
+            choose(template, L10n.tr("Minimal"))
+            XCTAssertEqual(text(), "6:23", "Browsing a template should not enable it.")
+            toggle.state = .on
+            XCTAssertTrue(toggle.sendAction(toggle.action, to: toggle.target))
+            XCTAssertTrue(AdaptiveConfiguration.load().enabled)
+            XCTAssertNil(text())
+            let look = try control(NSPopUpButton.self, "adaptive.charging.Appearance", in: pane)
+            let format = try control(NSPopUpButton.self, "adaptive.charging.Format", in: pane)
+            controller.updateBatterySnapshot(AdaptiveState.charging.example)
+            XCTAssertEqual(text(), "0:41")
+            choose(look, L10n.tr("Icon Only"))
+            XCTAssertFalse(format.isEnabled)
+            XCTAssertNil(text())
+            choose(look, L10n.tr("Classic"))
+            XCTAssertTrue(format.isEnabled)
+            choose(format, IndicatorFormat.percentageAndTime.title)
+            XCTAssertEqual(template.titleOfSelectedItem, L10n.tr("Custom"))
+            XCTAssertEqual(AdaptiveConfiguration.load()[.charging].format, .percentageAndTime)
+            XCTAssertTrue(try XCTUnwrap(text()).contains(" · "))
+            pane.layoutSubtreeIfNeeded()
+            try render(pane, named: "settings-adaptive-active")
+            toggle.state = .off
+            XCTAssertTrue(toggle.sendAction(toggle.action, to: toggle.target))
+            controller.selectPane(.general)
+            XCTAssertEqual(text(), "0:41")
+            XCTAssertEqual(BatteryPreviewAppearance.current, .init())
+        }
+    }
+
     func testVisibilityControlsAndSavedRow() throws {
         _ = NSApplication.shared
         try withSavedAppearancePreferences {
@@ -39,6 +146,135 @@ final class SettingsVisualTests: XCTestCase {
             root.layoutSubtreeIfNeeded()
             try render(root, named: "settings-number-symbol")
         }
+    }
+
+    func testSetupCanBeReopenedAndSkippedWithoutApplyingDraft() throws {
+        _ = NSApplication.shared
+        let settings = makeGeometryController()
+        defer { settings.close() }
+        var opened = false
+        settings.onShowSetup = { opened = true }
+        let root = try XCTUnwrap(settings.window?.contentView)
+        let replay = try control(NSButton.self, "general.setup", in: root)
+        XCTAssertTrue(replay.sendAction(replay.action, to: replay.target))
+        XCTAssertTrue(opened)
+        let setup = BatterySetupController(snapshot: nil)
+        setup.onFinish = { _, _ in XCTFail("Skip must not apply preferences or request notification access") }
+        let view = try XCTUnwrap(setup.window?.contentView)
+        let initial = BatteryPreviewAppearance.current
+        for name in ["choice.2", "continue", "continue", "skip"] {
+            let button = try control(NSButton.self, "setup." + name, in: view)
+            XCTAssertTrue(button.sendAction(button.action, to: button.target))
+        }
+        XCTAssertEqual(initial, .current)
+    }
+
+    func testWelcomePagesFitAndSaveOnlyOnFinish() throws {
+        _ = NSApplication.shared
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let original = NSApp.applicationIconImage
+        defer { NSApp.applicationIconImage = original }
+        if let iconPath = ProcessInfo.processInfo.environment["BETTER_BATTERY_PREVIEW_ICON"] {
+            NSApp.applicationIconImage = try XCTUnwrap(NSImage(contentsOfFile: iconPath))
+        }
+        let setup = BatterySetupController(snapshot: AdaptiveState.onBattery.example,
+                                            draft: BatterySetupDraft(defaults: defaults))
+        let window = try XCTUnwrap(setup.window)
+        window.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["BETTER_BATTERY_PREVIEW_APPEARANCE"] == "dark" ? .darkAqua : .aqua)
+        let root = try XCTUnwrap(window.contentView)
+        var results: [BatterySetupDraft] = []
+        setup.onFinish = { draft, ask in
+            XCTAssertTrue(ask)
+            results.append(draft)
+        }
+        func click(_ name: String) throws {
+            let button = try control(NSButton.self, "setup." + name, in: root)
+            XCTAssertTrue(button.sendAction(button.action, to: button.target))
+            root.layoutSubtreeIfNeeded()
+        }
+        func inspect(_ name: String) throws {
+            root.layoutSubtreeIfNeeded()
+            XCTAssertEqual(root.bounds.size, BatterySetupController.contentSize)
+            for button in descendants(in: root, of: NSButton.self) where !button.isHiddenOrHasHiddenAncestor {
+                XCTAssertGreaterThanOrEqual(button.bounds.width + 1, button.intrinsicContentSize.width, button.title)
+                XCTAssertTrue(root.bounds.insetBy(dx: -1, dy: -1).contains(button.convert(button.bounds, to: root)), button.title)
+            }
+            for stack in descendants(in: root, of: NSStackView.self) where !stack.isHiddenOrHasHiddenAncestor {
+                XCTAssertFalse(stack.hasAmbiguousLayout, "\(name) \(stack.frame) \(stack.arrangedSubviews.map { type(of: $0) })")
+            }
+            try render(root, named: "settings-setup-" + name)
+        }
+        try inspect("start")
+        try click("choice.1")
+        setup.update(AdaptiveState.charging.example, at: Date())
+        XCTAssertEqual(try control(BatterySettingsPreview.self, "setup.preview", in: root).snapshot, AdaptiveState.charging.example)
+        try inspect("indicator")
+        try click("continue")
+        try inspect("hide")
+        try click("back")
+        try click("continue")
+        try click("continue")
+        setup.updatePermission(.denied)
+        try inspect("denied")
+        setup.updatePermission(.notDetermined)
+        try inspect("alerts")
+        let full = try control(NSButton.self, "setup.alert.100", in: root)
+        full.state = .on
+        try click("alert.100")
+        try click("back")
+        try click("continue")
+        XCTAssertEqual(try control(NSButton.self, "setup.alert.100", in: root).state, .on)
+        XCTAssertTrue(results.isEmpty)
+        try click("continue")
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(results.first?.preset, .classic)
+        XCTAssertTrue(try XCTUnwrap(results.first).selected(100, direction: .charging))
+        XCTAssertFalse(AppPreferences.notificationLevels(.charging, defaults: defaults).contains(100))
+    }
+
+    func testAlertOptionsExpandPersistAndFit() throws {
+        _ = NSApplication.shared
+        let defaults = UserDefaults.standard
+        let keys = ["NotificationToneVolume", "NotificationToneSubtle", "Alert.PowerDisconnect",
+                    "Alert.SlowCharge", "Alert.TimeLeft", "Alert.RepeatLow"]
+        let saved = keys.map { defaults.object(forKey: $0) }
+        defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
+        keys.forEach { defaults.removeObject(forKey: $0) }
+        let controller = makeGeometryController()
+        defer { controller.close() }
+        controller.selectPane(.notifications)
+        let root = try XCTUnwrap(controller.window?.contentView)
+        let disclosure = try control(NSButton.self, "alerts.disclosure", in: root)
+        controller.presentAuthorization(.authorized)
+        root.layoutSubtreeIfNeeded()
+        disclosure.performClick(nil)
+        root.layoutSubtreeIfNeeded()
+        XCTAssertFalse(BatteryAlertOptions.load().enabled)
+        let volume = try control(NSSlider.self, "alerts.volume", in: root)
+        XCTAssertEqual(volume.integerValue, 100)
+        volume.integerValue = 60
+        XCTAssertTrue(volume.sendAction(volume.action, to: volume.target))
+        for (name, index) in [("style", 1), ("time", 2)] {
+            let menu = try control(NSPopUpButton.self, "alerts." + name, in: root)
+            XCTAssertEqual(menu.indexOfSelectedItem, 0)
+            menu.selectItem(at: index)
+            XCTAssertTrue(menu.sendAction(menu.action, to: menu.target))
+        }
+        for name in ["slow", "disconnect", "repeat"] {
+            let toggle = try control(NSButton.self, "alerts." + name, in: root)
+            XCTAssertEqual(toggle.state, .off)
+            toggle.performClick(nil)
+            XCTAssertGreaterThanOrEqual(toggle.bounds.width + 1, toggle.intrinsicContentSize.width)
+        }
+        XCTAssertEqual(BatteryTonePreferences.load(), .init(volume: 60, subtle: true))
+        XCTAssertEqual(BatteryAlertOptions.load(), .init(disconnect: true, slowCharge: true, minutes: 30, repeatLow: true))
+        controller.presentAuthorization(.authorized)
+        root.layoutSubtreeIfNeeded()
+        try render(root, named: "settings-extra-alerts")
+        disclosure.performClick(nil)
+        XCTAssertFalse(volume.isDescendant(of: root))
     }
 
     func testNotificationPermissionBanner() throws {
@@ -878,10 +1114,40 @@ final class SettingsVisualTests: XCTestCase {
     }
 
     private let appearancePreferenceKeys = [
+        "AdaptiveConfiguration.v1", "IndicatorFormat", "PercentageTypeface",
         "ShowPercentageOnly", "PercentagePosition", "BatteryDesign", "ReverseBattery",
         "ChargingIconStyle", "PercentageTextStyle", "HidePercentSymbol", "BatteryColorStyle",
         "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode", "NumberPowerSymbol", "PercentageVisibility"
     ]
+
+    func testManualDesignAndDigitMenusUpdateTheLiveLook() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(.init())
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            try chooseRoute(1, in: root)
+            let menu = try control(NSPopUpButton.self, "general.design", in: root)
+            XCTAssertEqual(menu.numberOfItems, 6)
+            for (index, design) in BatteryDesign.allCases.enumerated() {
+                XCTAssertNotNil(menu.item(at: index)?.image)
+                menu.selectItem(at: index)
+                XCTAssertTrue(menu.sendAction(menu.action, to: menu.target))
+                XCTAssertEqual(BatteryPreviewAppearance.current.design, design)
+            }
+            try choosePopup("Minimal", in: root)
+            let digits = try control(NSPopUpButton.self, "general.digitStyle", in: root)
+            for (index, style) in DigitStyle.allCases.enumerated() {
+                digits.selectItem(at: index)
+                XCTAssertTrue(digits.sendAction(digits.action, to: digits.target))
+                XCTAssertEqual(BatteryPreviewAppearance.current.digitStyle, style)
+                XCTAssertEqual(BatteryPreviewAppearance.current.design, .minimal)
+            }
+            root.layoutSubtreeIfNeeded()
+            try render(root, named: "settings-minimal")
+        }
+    }
 
     func testLegibilityAidsSurvivePresetChangesAndActualSizeFits() throws {
         _ = NSApplication.shared
