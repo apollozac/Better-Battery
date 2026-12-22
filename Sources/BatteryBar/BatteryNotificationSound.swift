@@ -24,10 +24,10 @@ enum BatteryNotificationSound: String, CaseIterable, Sendable {
     // reuse a cached lookup for a previous recording.
     var notificationFilename: String {
         switch self {
-        case .low: return "better-battery-l1-v2-low.wav"
-        case .critical: return "better-battery-l1-v2-critical.wav"
-        case .target: return "better-battery-l1-v2-target.wav"
-        case .full: return "better-battery-l1-v2-full.wav"
+        case .low: return "better-battery-l1-v3-low.wav"
+        case .critical: return "better-battery-l1-v3-critical.wav"
+        case .target: return "better-battery-l1-v3-target.wav"
+        case .full: return "better-battery-l1-v3-full.wav"
         }
     }
 

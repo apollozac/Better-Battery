@@ -92,8 +92,7 @@ final class BatteryAppearanceTests: XCTestCase {
         _ = NSApplication.shared
         let target = NSObject()
         let menu = BatteryStatusController.makeMenu(
-            powerSourceItem: NSMenuItem(title: "", action: nil, keyEquivalent: ""),
-            timeItem: NSMenuItem(title: "", action: nil, keyEquivalent: ""),
+            summaryItem: NSMenuItem(title: "", action: nil, keyEquivalent: ""),
             target: target
         )
         let settingsIndex = try XCTUnwrap(menu.items.firstIndex { $0.action == NSSelectorFromString("openSettings") })

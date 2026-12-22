@@ -1,6 +1,6 @@
 import Foundation
 
-enum BatteryDesign: String, CaseIterable {
+enum BatteryDesign: String, CaseIterable, Codable {
     case modern
     case classic
 
@@ -14,7 +14,7 @@ enum BatteryDesign: String, CaseIterable {
     }
 }
 
-enum ChargingIconStyle: String, CaseIterable {
+enum ChargingIconStyle: String, CaseIterable, Codable {
     case percentageFill
     case original
 
@@ -28,7 +28,7 @@ enum ChargingIconStyle: String, CaseIterable {
     }
 }
 
-enum PercentagePosition: String, CaseIterable {
+enum PercentagePosition: String, CaseIterable, Codable {
     case rightOfBattery
     case leftOfBattery
 
@@ -42,7 +42,7 @@ enum PercentagePosition: String, CaseIterable {
     }
 }
 
-enum PercentageTextStyle: String, CaseIterable {
+enum PercentageTextStyle: String, CaseIterable, Codable {
     case readable
     case compact
 
@@ -54,7 +54,7 @@ enum PercentageTextStyle: String, CaseIterable {
     }
 }
 
-enum PercentageDigitWeight: String, CaseIterable {
+enum PercentageDigitWeight: String, CaseIterable, Codable {
     case regular, medium, semibold
 
     var title: String {
@@ -66,7 +66,7 @@ enum PercentageDigitWeight: String, CaseIterable {
     }
 }
 
-enum BatteryContrastMode: String, CaseIterable {
+enum BatteryContrastMode: String, CaseIterable, Codable {
     case off, followSystem, on
 
     var title: String {
@@ -78,7 +78,7 @@ enum BatteryContrastMode: String, CaseIterable {
     }
 }
 
-enum BatteryColorStyle: String, CaseIterable {
+enum BatteryColorStyle: String, CaseIterable, Codable {
     case off
     case lowBattery
     case batteryStatus
@@ -92,7 +92,31 @@ enum BatteryColorStyle: String, CaseIterable {
     }
 }
 
-struct BatteryPreviewAppearance: Equatable {
+enum PercentageVisibility: String, CaseIterable, Codable {
+    case always, below50, below20, onBattery, charging
+
+    var title: String {
+        switch self {
+        case .always: L10n.tr("Always")
+        case .below50: L10n.tr("Below %@", L10n.percentage(50))
+        case .below20: L10n.tr("Below %@", L10n.percentage(20))
+        case .onBattery: L10n.tr("On Battery")
+        case .charging: L10n.tr("Charging")
+        }
+    }
+
+    func includes(_ snapshot: BatterySnapshot) -> Bool {
+        switch self {
+        case .always: true
+        case .below50: snapshot.percentage < 50
+        case .below20: snapshot.percentage < 20
+        case .onBattery: !snapshot.isConnectedToPower
+        case .charging: snapshot.isConnectedToPower && snapshot.isCharging
+        }
+    }
+}
+
+struct BatteryPreviewAppearance: Equatable, Codable {
     var design: BatteryDesign = .modern
     var chargingStyle: ChargingIconStyle = .percentageFill
     var position: PercentagePosition = .rightOfBattery
@@ -104,6 +128,13 @@ struct BatteryPreviewAppearance: Equatable {
     var digitWeight: PercentageDigitWeight = .regular
     var steadyWidth = false
     var contrastMode: BatteryContrastMode = .off
+
+    var visibility: PercentageVisibility = .always
+    var powerSymbol = false
+
+    func showsNumber(_ snapshot: BatterySnapshot) -> Bool {
+        percentageOnly || visibility.includes(snapshot)
+    }
 
     // These are reading aids, not part of a layout recipe. Trying another
     // preset should never take away a weight or contrast setting you need.
@@ -120,11 +151,41 @@ struct BatteryPreviewAppearance: Equatable {
              position: AppPreferences.percentagePosition, textStyle: AppPreferences.percentageTextStyle,
              reversed: AppPreferences.reverseBattery, percentageOnly: AppPreferences.showsPercentageOnly,
              hidesPercentSymbol: AppPreferences.hidesPercentSymbol, colorStyle: AppPreferences.batteryColorStyle,
-             digitWeight: AppPreferences.percentageDigitWeight, steadyWidth: AppPreferences.steadyWidth, contrastMode: AppPreferences.contrastMode)
+             digitWeight: AppPreferences.percentageDigitWeight, steadyWidth: AppPreferences.steadyWidth, contrastMode: AppPreferences.contrastMode,
+             visibility: PercentageVisibility(rawValue: UserDefaults.standard.string(forKey: "PercentageVisibility") ?? "") ?? .always,
+             powerSymbol: UserDefaults.standard.bool(forKey: "NumberPowerSymbol"))
     }
 }
 
-enum BatteryAppearancePreset: CaseIterable {
+struct SavedConfiguration: Codable, Equatable {
+    let name: String
+    let appearance: BatteryPreviewAppearance
+
+    private static let key = "SavedConfigurations.v1"
+
+    static func load(from defaults: UserDefaults = .standard) -> [Self] {
+        guard let data = defaults.data(forKey: key) else { return [] }
+        return (try? JSONDecoder().decode([Self].self, from: data)) ?? []
+    }
+
+    static func store(_ configurations: [Self], in defaults: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(configurations) {
+            defaults.set(data, forKey: key)
+        }
+    }
+
+    static func uniqueName(_ input: String, existing: [Self]) -> String? {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let reserved = BatteryAppearancePreset.allCases.map(\.title) + existing.map(\.name) + [L10n.tr("Custom")]
+        guard (1...32).contains(name.count), name.rangeOfCharacter(from: .controlCharacters) == nil,
+              !reserved.contains(where: { $0.localizedCaseInsensitiveCompare(name) == .orderedSame }) else { return nil }
+        return name
+    }
+}
+
+enum BatteryAppearancePreset: CaseIterable, Equatable {
+    static let allCases: [Self] = [.standard, .color, .classic, .compact, .reversed, .reversedNumberLeft, .numberOnly]
+    case saved(SavedConfiguration)
     case standard
     case color
     case classic
@@ -135,6 +196,7 @@ enum BatteryAppearancePreset: CaseIterable {
 
     var title: String {
         switch self {
+        case .saved(let configuration): configuration.name
         case .standard: L10n.tr("Default")
         case .color: L10n.tr("Color")
         case .classic: L10n.tr("Classic")
@@ -145,9 +207,15 @@ enum BatteryAppearancePreset: CaseIterable {
         }
     }
 
+    func resolved(for current: BatteryPreviewAppearance) -> BatteryPreviewAppearance {
+        if case .saved = self { return appearance }
+        return appearance.withLegibility(from: current)
+    }
+
     var appearance: BatteryPreviewAppearance {
         var value = BatteryPreviewAppearance()
         switch self {
+        case .saved(let configuration): return configuration.appearance
         case .standard:
             break
         case .color:
@@ -213,6 +281,8 @@ enum AppPreferences {
         let defaults = UserDefaults.standard
         // Persist the complete selection before notifying observers. The
         // individual setters would trigger intermediate render updates.
+        defaults.set(value.visibility.rawValue, forKey: "PercentageVisibility")
+        defaults.set(value.powerSymbol, forKey: "NumberPowerSymbol")
         defaults.set(value.design.rawValue, forKey: batteryDesignDefaultsKey)
         defaults.set(value.chargingStyle.rawValue, forKey: chargingIconStyleDefaultsKey)
         defaults.set(value.position.rawValue, forKey: percentagePositionDefaultsKey)

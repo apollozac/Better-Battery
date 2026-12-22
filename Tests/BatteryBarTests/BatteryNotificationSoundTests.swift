@@ -13,6 +13,7 @@ final class BatteryNotificationSoundTests: XCTestCase {
         for sound in BatteryNotificationSound.allCases {
             let url = destination.appendingPathComponent(sound.notificationFilename)
             XCTAssertNotEqual(sound.notificationFilename, sound.rawValue)
+            XCTAssertTrue(sound.notificationFilename.hasPrefix("better-battery-l1-v3-"))
             XCTAssertEqual(try Data(contentsOf: url), try Data(contentsOf: resourceURL(for: sound)))
             dates[url] = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
         }
@@ -127,10 +128,10 @@ final class BatteryNotificationSoundTests: XCTestCase {
 
     func testResourcesMatchLouderL1AndCriticalFilesExactly() throws {
         let expectedHashes: [BatteryNotificationSound: String] = [
-            .low: "259037785f0e523373d813e5ebc82690fa74603a4d52ce4d13ffc744b21ae217",
-            .target: "640399143f7079406f02759e4397cf95a2b8539d53f09e21ea1db6dea7cd9c02",
-            .full: "b057b442ff244b9e1b03a3ba451df32ff65c6f1b36e524686fb0731beaa90392",
-            .critical: "929eee62d83d0a2814b7c5e5984083494b8c62ebfe8eed17aa9fe6b804642644"
+            .low: "ca1aed19b227607979b58781683054d7fccf5b45e90fa359271e9bd17d1b6294",
+            .target: "f0395ff0dffbe3ac49ab35f9551922709c9f421ea7aec865db162a57e543dea5",
+            .full: "fee6ce70791549f8aa1733cd72c88182574c32e5a354369ec2a833c15eb45b92",
+            .critical: "ad92bb6bb57d46c59c52ed504a8fafdcc301463b7e04660897527b37d41678a7"
         ]
         for sound in BatteryNotificationSound.allCases {
             let data = try Data(contentsOf: resourceURL(for: sound))
@@ -185,12 +186,14 @@ final class BatteryNotificationSoundTests: XCTestCase {
             XCTAssertTrue(samples.suffix(480).allSatisfy { $0 == 0 }, sound.rawValue)
             let peak = try XCTUnwrap(samples.map { abs($0) }.max())
             XCTAssertGreaterThan(peak, 0, sound.rawValue)
-            XCTAssertLessThan(Double(peak) / 32_768, pow(10, -4.0 / 20), sound.rawValue)
+            XCTAssertEqual(20 * log10(Double(peak) / 32_768), -1.5, accuracy: 0.01, sound.rawValue)
             let window = 4800
             let rms = stride(from: 0, through: samples.count - window, by: window / 4).map { offset in
                 sqrt(samples[offset..<(offset + window)].reduce(0.0) { $0 + pow(Double($1) / 32_768, 2) } / Double(window))
             }.max()!
-            XCTAssertEqual(20 * log10(rms), -14.5, accuracy: 0.01, sound.rawValue)
+            // A loud transient alone isn't enough. Keep the strongest 100 ms
+            // of each tone within a narrow, sustained loudness range.
+            XCTAssertEqual(20 * log10(rms), -6.0, accuracy: 0.5, sound.rawValue)
         }
     }
 

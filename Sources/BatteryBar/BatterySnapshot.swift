@@ -74,7 +74,7 @@ struct BatterySnapshot: Equatable {
         return lines.joined(separator: "\n")
     }
 
-    private static func formattedDuration(minutes totalMinutes: Int) -> String {
+    static func formattedDuration(minutes totalMinutes: Int) -> String {
         let hours = totalMinutes / 60
         let minutes = totalMinutes % 60
 

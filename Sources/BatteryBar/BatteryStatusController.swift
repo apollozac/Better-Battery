@@ -19,81 +19,12 @@ private func batteryPowerSourceDidChange(_ context: UnsafeMutableRawPointer?) {
 }
 
 private struct StatusPresentation: Equatable {
-    let percentage: Int
-    let isConnectedToPower: Bool
-    let isCharging: Bool
-    let isFullyCharged: Bool
-    let stateDescription: String
-    let showsPercentageOnly: Bool
-    let hidesPercentSymbol: Bool
-    let batteryDesign: BatteryDesign
-    let chargingIconStyle: ChargingIconStyle
-    let percentagePosition: PercentagePosition
-    let percentageTextStyle: PercentageTextStyle
-    let digitWeight: PercentageDigitWeight
-    let steadyWidth: Bool
+    let percentage: Int?
+    let connected: Bool?
+    let charging: Bool?
+    let full: Bool?
+    let appearance: BatteryPreviewAppearance
     let highContrast: Bool
-    let reverseBattery: Bool
-    let batteryColorStyle: BatteryColorStyle
-}
-
-@MainActor
-final class InformationalMenuRowView: NSView {
-    private static let horizontalInset: CGFloat = 14.5
-    private static let rowHeight: CGFloat = 24
-
-    private let label = NSTextField(labelWithString: "")
-
-    var title: String {
-        didSet {
-            guard title != oldValue else {
-                return
-            }
-            label.stringValue = title
-            resizeToFit()
-        }
-    }
-
-    init(title: String) {
-        self.title = title
-        super.init(frame: .zero)
-
-        label.font = NSFont.menuFont(ofSize: 0)
-        label.textColor = .labelColor
-        label.stringValue = title
-        label.lineBreakMode = .byClipping
-        label.usesSingleLineMode = true
-        addSubview(label)
-        resizeToFit()
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    private func resizeToFit() {
-        let font = label.font ?? NSFont.menuFont(ofSize: 0)
-        // NSTextFieldCell adds horizontal drawing insets beyond the string's
-        // typographic advance. Using only NSString.size clips the last glyph.
-        let textSize = label.cell?.cellSize ??
-            (title as NSString).size(withAttributes: [.font: font])
-        frame.size = NSSize(
-            width: ceil(textSize.width) + (Self.horizontalInset * 2),
-            height: Self.rowHeight
-        )
-        label.frame = NSRect(
-            x: Self.horizontalInset,
-            y: floor((Self.rowHeight - ceil(textSize.height)) / 2),
-            width: ceil(textSize.width),
-            height: ceil(textSize.height)
-        )
-        invalidateIntrinsicContentSize()
-    }
-
-    override var intrinsicContentSize: NSSize {
-        frame.size
-    }
 }
 
 @MainActor
@@ -138,21 +69,14 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     private lazy var batteryHealthCache = BatteryHealthCache()
     private let notificationManager = BatteryNotificationManager()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-    private let powerSourceItem = NSMenuItem(
-        title: L10n.tr("Reading Battery…"),
-        action: nil,
-        keyEquivalent: ""
-    )
-    private let timeItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
-    private let powerSourceRow = InformationalMenuRowView(title: L10n.tr("Reading Battery…"))
-    private let timeRow = InformationalMenuRowView(title: "")
+    private let summaryItem = NSMenuItem(title: L10n.tr("Reading Battery…"), action: nil, keyEquivalent: "")
+    private var unplugTracker = UnplugTracker()
     private var timer: Timer?
     private var timerInterval: TimeInterval?
     private var powerSourceRunLoopSource: CFRunLoopSource?
     private var settingsWindowController: SettingsWindowController?
     private var latestSnapshot: BatterySnapshot?
     private var lastStatusPresentation: StatusPresentation?
-    private var isShowingUnavailableStatus = false
     private var lastSuccessfulRefreshUptime: TimeInterval?
 
 #if APP_STORE
@@ -217,20 +141,16 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             button.cell?.lineBreakMode = .byClipping
         }
 
-        Self.configureInformationalItem(powerSourceItem, with: powerSourceRow)
-        Self.configureInformationalItem(timeItem, with: timeRow)
-        timeItem.isHidden = true
-
-        let menu = Self.makeMenu(powerSourceItem: powerSourceItem, timeItem: timeItem, target: self)
+        let menu = Self.makeMenu(summaryItem: summaryItem, target: self)
         menu.delegate = self
         statusItem.menu = menu
     }
 
-    static func makeMenu(powerSourceItem: NSMenuItem, timeItem: NSMenuItem, target: AnyObject) -> NSMenu {
+    static func makeMenu(summaryItem: NSMenuItem, target: AnyObject) -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.addItem(powerSourceItem)
-        menu.addItem(timeItem)
+        summaryItem.isEnabled = false
+        menu.addItem(summaryItem)
         menu.addItem(.separator())
         let settingsItem = NSMenuItem(
             title: L10n.tr("Settings…"),
@@ -260,31 +180,6 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         menu.addItem(quitItem)
 
         return menu
-    }
-
-    static func configureInformationalItem(
-        _ menuItem: NSMenuItem,
-        with row: InformationalMenuRowView
-    ) {
-        menuItem.isEnabled = false
-        menuItem.view = row
-    }
-
-    static func updateInformationalItem(
-        _ menuItem: NSMenuItem,
-        row: InformationalMenuRowView,
-        title: String
-    ) {
-        if menuItem.title != title {
-            menuItem.title = title
-        }
-        if row.title != title {
-            row.title = title
-        }
-    }
-
-    static func powerSourceTitle(snapshot: BatterySnapshot) -> String {
-        L10n.tr("Power Source: %@", snapshot.powerSourceDescription)
     }
 
     nonisolated static func percentageTitle(
@@ -344,6 +239,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
 
     @objc private func refresh() {
         let currentSnapshot = reader.currentSnapshot()
+        unplugTracker.observe(currentSnapshot)
         latestSnapshot = currentSnapshot
         settingsWindowController?.updateBatterySnapshot(currentSnapshot)
         updateSafetyRefreshTimer(for: currentSnapshot)
@@ -354,117 +250,38 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         renderStatus(currentSnapshot)
     }
 
-    private func renderStatus(_ currentSnapshot: BatterySnapshot?) {
-        guard let snapshot = currentSnapshot else {
-            let title = "—"
-            if !isShowingUnavailableStatus {
-                let showsPercentageOnly = AppPreferences.showsPercentageOnly
-                statusItem.button?.image = showsPercentageOnly
-                    ? nil
-                    : BatteryIconRenderer.image(
-                        percentage: 0,
-                        isConnectedToPower: false,
-                        chargingIconStyle: AppPreferences.chargingIconStyle,
-                        batteryDesign: AppPreferences.batteryDesign,
-                        isReversed: AppPreferences.reverseBattery,
-                        highContrast: AppPreferences.contrastMode.isEnabled
-                    )
-                statusItem.button?.title = title
-                statusItem.button?.toolTip = L10n.tr("Battery information unavailable")
-                statusItem.button?.setAccessibilityLabel(L10n.tr("Battery information unavailable"))
-                updateStatusItemLayout(
-                    for: title,
-                    showsPercentageOnly: showsPercentageOnly,
-                    percentagePosition: AppPreferences.percentagePosition,
-                    percentageTextStyle: AppPreferences.percentageTextStyle,
-                    digitWeight: AppPreferences.percentageDigitWeight,
-                    steadyWidth: AppPreferences.steadyWidth
-                )
-                lastStatusPresentation = nil
-                isShowingUnavailableStatus = true
-            }
-            Self.updateInformationalItem(
-                powerSourceItem,
-                row: powerSourceRow,
-                title: L10n.tr("Battery information unavailable")
-            )
-            timeItem.isHidden = true
-            return
-        }
+    private func renderStatus(_ snapshot: BatterySnapshot?) {
+        let appearance = BatteryPreviewAppearance.current
+        let presentation = StatusPresentation(percentage: snapshot?.percentage,
+            connected: snapshot?.isConnectedToPower, charging: snapshot?.isCharging,
+            full: snapshot?.isFullyCharged, appearance: appearance, highContrast: appearance.contrastMode.isEnabled)
+        guard let button = statusItem.button else { return }
+        button.toolTip = snapshot?.hoverDescription ?? L10n.tr("Battery information unavailable")
+        button.setAccessibilityLabel(snapshot.map { L10n.tr("%d%% — %@", $0.percentage, $0.stateDescription) }
+            ?? L10n.tr("Battery information unavailable"))
+        guard presentation != lastStatusPresentation else { return }
+        let indicator = BatteryIndicator(snapshot, appearance: appearance, highContrast: presentation.highContrast)
+        button.image = indicator.image
+        button.imagePosition = indicator.position
+        button.font = Self.percentageFont(for: appearance.textStyle, weight: appearance.digitWeight)
+        let rendered = Self.attributedPercentageTitle(indicator.title, style: appearance.textStyle,
+            weight: appearance.digitWeight, steadyWidth: appearance.steadyWidth,
+            position: appearance.position, percentageOnly: appearance.percentageOnly)
+        button.attributedTitle = rendered
+        statusItem.length = indicator.position == .noImage
+            ? ceil(rendered.size().width) + 2 : NSStatusItem.variableLength
+        lastStatusPresentation = presentation
+    }
 
-        statusItem.button?.toolTip = snapshot.hoverDescription
-
-        let hidesPercentSymbol = AppPreferences.hidesPercentSymbol
-        let title = Self.percentageTitle(
-            percentage: snapshot.percentage,
-            hidesPercentSymbol: hidesPercentSymbol
-        )
-        let presentation = StatusPresentation(
-            percentage: snapshot.percentage,
-            isConnectedToPower: snapshot.isConnectedToPower,
-            isCharging: snapshot.isCharging,
-            isFullyCharged: snapshot.isFullyCharged,
-            stateDescription: snapshot.stateDescription,
-            showsPercentageOnly: AppPreferences.showsPercentageOnly,
-            hidesPercentSymbol: hidesPercentSymbol,
-            batteryDesign: AppPreferences.batteryDesign,
-            chargingIconStyle: AppPreferences.chargingIconStyle,
-            percentagePosition: AppPreferences.percentagePosition,
-            percentageTextStyle: AppPreferences.percentageTextStyle,
-            digitWeight: AppPreferences.percentageDigitWeight,
-            steadyWidth: AppPreferences.steadyWidth,
-            highContrast: AppPreferences.contrastMode.isEnabled,
-            reverseBattery: AppPreferences.reverseBattery,
-            batteryColorStyle: AppPreferences.batteryColorStyle
-        )
-        if presentation != lastStatusPresentation || isShowingUnavailableStatus {
-            statusItem.button?.image = presentation.showsPercentageOnly
-                ? nil
-                : BatteryIconRenderer.image(
-                    percentage: presentation.percentage,
-                    isConnectedToPower: presentation.isConnectedToPower,
-                    chargingIconStyle: presentation.chargingIconStyle,
-                    batteryDesign: presentation.batteryDesign,
-                    isReversed: presentation.reverseBattery,
-                    colorStyle: presentation.batteryColorStyle,
-                    isCharging: presentation.isCharging,
-                    isFullyCharged: presentation.isFullyCharged,
-                    highContrast: presentation.highContrast
-                )
-            statusItem.button?.title = title
-            // Announce the real percentage and power state, without any
-            // decorative spacing, even when the percent sign is hidden.
-            statusItem.button?.setAccessibilityLabel(L10n.tr("%d%% — %@", snapshot.percentage, snapshot.stateDescription))
-            updateStatusItemLayout(
-                for: title,
-                showsPercentageOnly: presentation.showsPercentageOnly,
-                percentagePosition: presentation.percentagePosition,
-                percentageTextStyle: presentation.percentageTextStyle,
-                digitWeight: presentation.digitWeight,
-                steadyWidth: presentation.steadyWidth
-            )
-            lastStatusPresentation = presentation
-            isShowingUnavailableStatus = false
-        }
-        Self.updateInformationalItem(
-            powerSourceItem,
-            row: powerSourceRow,
-            title: Self.powerSourceTitle(snapshot: snapshot)
-        )
-        if let timeDescription = snapshot.timeDescription {
-            Self.updateInformationalItem(
-                timeItem,
-                row: timeRow,
-                title: timeDescription
-            )
-            if timeItem.isHidden {
-                timeItem.isHidden = false
-            }
-        } else {
-            if !timeItem.isHidden {
-                timeItem.isHidden = true
-            }
-        }
+    private func refreshMenu() {
+        let connected = latestSnapshot?.isConnectedToPower == true
+        let summary = BatteryMenuSummary(snapshot: latestSnapshot,
+            chargeLevels: connected && notificationManager.canDeliver ? AppPreferences.notificationLevels(.charging) : [],
+            adapterWatts: connected ? BatteryMenuSummary.adapterRating() : nil,
+            unpluggedMinutes: unplugTracker.minutes(), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
+        let view = BatteryMenuView(summary)
+        summaryItem.title = view.accessibilityLabel() ?? summary.status
+        summaryItem.view = view
     }
 
     private func updateSafetyRefreshTimer(for snapshot: BatterySnapshot?) {
@@ -485,33 +302,6 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         timerInterval = interval
     }
 
-    private func updateStatusItemLayout(
-        for title: String,
-        showsPercentageOnly: Bool,
-        percentagePosition: PercentagePosition,
-        percentageTextStyle: PercentageTextStyle,
-        digitWeight: PercentageDigitWeight,
-        steadyWidth: Bool
-    ) {
-        guard let button = statusItem.button else {
-            return
-        }
-
-        button.font = Self.percentageFont(for: percentageTextStyle, weight: digitWeight)
-        let rendered = Self.attributedPercentageTitle(title, style: percentageTextStyle, weight: digitWeight,
-            steadyWidth: steadyWidth, position: percentagePosition, percentageOnly: showsPercentageOnly)
-        button.attributedTitle = rendered
-        if showsPercentageOnly {
-            button.imagePosition = .noImage
-            statusItem.length = ceil(rendered.size().width) + 2
-        } else {
-            button.imagePosition = percentagePosition == .rightOfBattery
-                ? .imageLeading
-                : .imageTrailing
-            statusItem.length = NSStatusItem.variableLength
-        }
-    }
-
     func handlePowerSourceChange() {
         refresh()
     }
@@ -522,6 +312,16 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             currentUptime: ProcessInfo.processInfo.systemUptime
         ) {
             refresh()
+        }
+        refreshMenu()
+        // Never block menu tracking on Notification Center. Refresh the
+        // cached permission if it changed outside Better Battery.
+        if latestSnapshot?.isConnectedToPower == true {
+            let wasAllowed = notificationManager.canDeliver
+            notificationManager.authorizationStatus { [weak self] _ in
+                guard let self, wasAllowed != self.notificationManager.canDeliver else { return }
+                self.refreshMenu()
+            }
         }
         if let settingsItem = menu.items.first(where: { $0.action == #selector(openSettings) }) {
             Self.removeImages(from: settingsItem)
@@ -543,7 +343,6 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
 
     @objc private func displayModeDidChange() {
         lastStatusPresentation = nil
-        isShowingUnavailableStatus = false
         renderStatus(latestSnapshot)
     }
 

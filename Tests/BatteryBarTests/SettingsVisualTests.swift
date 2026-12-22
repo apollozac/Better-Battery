@@ -9,6 +9,38 @@ private final class VisualTestUpdater: NSObject {
 
 @MainActor
 final class SettingsVisualTests: XCTestCase {
+    func testVisibilityControlsAndSavedRow() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(.init())
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            try chooseRoute(1, in: root)
+            let menu = try control(NSPopUpButton.self, "general.visibility", in: root)
+            menu.selectItem(at: 2)
+            XCTAssertTrue(menu.sendAction(menu.action, to: menu.target))
+            XCTAssertEqual(BatteryPreviewAppearance.current.visibility, .below20)
+            let preview = try XCTUnwrap(descendants(in: root, of: BatterySettingsPreview.self).first)
+            controller.updateBatterySnapshot(BatterySnapshot(percentage: 60, isCharging: true,
+                isConnectedToPower: true, minutesRemaining: nil))
+            XCTAssertTrue(descendants(in: preview, of: NSTextField.self).isEmpty)
+            let layout = try control(NSSegmentedControl.self, "general.layout", in: root)
+            layout.selectedSegment = 2
+            XCTAssertTrue(layout.sendAction(layout.action, to: layout.target))
+            XCTAssertFalse(menu.isEnabled)
+            let symbol = try control(NSButton.self, "general.powerSymbol", in: root)
+            symbol.performClick(nil)
+            XCTAssertTrue(BatteryPreviewAppearance.current.powerSymbol)
+            XCTAssertNotNil(descendants(in: preview, of: NSImageView.self).first?.image)
+            let choice = SettingsPresetButton(preset: .saved(.init(name: "Desk", appearance: .current)))
+            XCTAssertEqual(choice.title, "Desk")
+            XCTAssertEqual(choice.state, .on)
+            root.layoutSubtreeIfNeeded()
+            try render(root, named: "settings-number-symbol")
+        }
+    }
+
     func testNotificationPermissionBanner() throws {
         _ = NSApplication.shared
         let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil)
@@ -120,6 +152,17 @@ final class SettingsVisualTests: XCTestCase {
             XCTAssertGreaterThan(document.frame.height, 100)
             XCTAssertGreaterThan(document.frame.width, 500)
             XCTAssertLessThanOrEqual(document.frame.width, view.contentView.bounds.width + 1)
+            XCTAssertEqual(root.bounds.size, SettingsWindowController.contentSize)
+            for button in descendants(in: document, of: NSButton.self)
+                where !button.isHiddenOrHasHiddenAncestor && !(button is SettingsPresetButton) {
+                let frame = button.convert(button.bounds, to: document)
+                XCTAssertTrue(document.bounds.insetBy(dx: -1, dy: -1).contains(frame), button.title)
+                XCTAssertGreaterThanOrEqual(button.bounds.width + 1, button.intrinsicContentSize.width, button.title)
+            }
+            if pane == .notifications {
+                XCTAssertLessThanOrEqual(document.bounds.height, view.contentView.bounds.height + 1,
+                                         "Default notification controls should fit without scrolling")
+            }
             if pane == .general {
                 let previews = descendants(in: root, of: BatterySettingsPreview.self).filter(\.usesCurrentAppearance)
                 XCTAssertEqual(previews.count, 1, "Collapsed examples should not reserve space or appear in VoiceOver")
@@ -487,8 +530,8 @@ final class SettingsVisualTests: XCTestCase {
                 let requiredSize = captionCell.cellSize(forBounds: NSRect(x: 0, y: 0, width: caption.bounds.width, height: 1000))
                 XCTAssertLessThanOrEqual(requiredSize.height, caption.bounds.height + 1, "Translated preset titles must fit without clipping")
                 XCTAssertGreaterThan(button.frame.width, document.bounds.width * 0.8)
-                XCTAssertGreaterThanOrEqual(button.frame.height, 52)
-                XCTAssertLessThan(button.frame.height, 60)
+                XCTAssertGreaterThanOrEqual(button.frame.height, 40)
+                XCTAssertLessThanOrEqual(button.frame.height, 44)
                 XCTAssertEqual(frames[index].minX, frames[0].minX, accuracy: 0.5)
                 XCTAssertEqual(frames[index].maxX, frames[0].maxX, accuracy: 0.5)
                 XCTAssertTrue(document.bounds.insetBy(dx: -1, dy: -1).contains(frames[index]))
@@ -554,7 +597,7 @@ final class SettingsVisualTests: XCTestCase {
         }
     }
 
-    func testTopLevelCardsHaveAtLeast24PointsOfActualVerticalSeparationInEveryPane() throws {
+    func testCompactCardsRemainVisuallySeparatedInEveryPane() throws {
         _ = NSApplication.shared
         let controller = makeGeometryController()
         defer { controller.close() }
@@ -571,8 +614,7 @@ final class SettingsVisualTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(cards.count, 2, "\(pane) must exercise adjacent card spacing")
             let frames = cards.map { $0.convert($0.bounds, to: document) }
             for (upper, lower) in zip(frames, frames.dropFirst()) {
-                XCTAssertGreaterThanOrEqual(lower.minY - upper.maxY, 24 - 0.01,
-                    "\(pane): actual adjacent card frames need 24pt, not merely a stack spacing value")
+                XCTAssertEqual(lower.minY - upper.maxY, 16, accuracy: 0.5, "\(pane): check actual card spacing")
                 XCTAssertFalse(upper.intersects(lower))
             }
         }
@@ -587,8 +629,8 @@ final class SettingsVisualTests: XCTestCase {
             controller.selectPane(.general)
             let root = try XCTUnwrap(controller.window?.contentView)
             root.layoutSubtreeIfNeeded()
-            XCTAssertEqual(root.bounds.width, 620, accuracy: 0.5)
-            XCTAssertEqual(root.bounds.height, 650, accuracy: 0.5)
+            XCTAssertEqual(root.bounds.width, 560, accuracy: 0.5)
+            XCTAssertEqual(root.bounds.height, 520, accuracy: 0.5)
             XCTAssertTrue(root.isFlipped)
             let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
             let document = try XCTUnwrap(scroll.documentView)
@@ -600,7 +642,7 @@ final class SettingsVisualTests: XCTestCase {
             let header = try XCTUnwrap(root.subviews.first { live.isDescendant(of: $0) })
             let headerFrame = header.convert(header.bounds, to: root)
             XCTAssertGreaterThanOrEqual(headerFrame.height, live.bounds.height)
-            XCTAssertLessThanOrEqual(headerFrame.height, 190,
+            XCTAssertLessThanOrEqual(headerFrame.height, 90,
                 "The compact live header must leave enough room for the complete comparison sheet")
             XCTAssertTrue(root.bounds.contains(headerFrame))
 
@@ -612,7 +654,7 @@ final class SettingsVisualTests: XCTestCase {
             for button in presets {
                 let frame = button.convert(button.bounds, to: root)
                 XCTAssertTrue(viewport.insetBy(dx: -0.5, dy: -0.5).contains(frame),
-                    "\(button.title) must be fully visible without scrolling at 620×650")
+                    "\(button.title) must be fully visible without scrolling at 560×520")
                 XCTAssertGreaterThanOrEqual(frame.minY, headerFrame.maxY + 8 - 0.01)
                 XCTAssertFalse(frame.intersects(headerFrame))
             }
@@ -762,7 +804,7 @@ final class SettingsVisualTests: XCTestCase {
         }
         let groupFrames = groups.map { $0.convert($0.bounds, to: document) }
         for (earlier, later) in zip(groupFrames, groupFrames.dropFirst()) {
-            XCTAssertGreaterThanOrEqual(later.minY - earlier.maxY, 24 - 0.01,
+            XCTAssertGreaterThanOrEqual(later.minY - earlier.maxY, 16 - 0.01,
                 "Separate topics need clear space between their surfaces, not only between headings")
         }
         for group in groups {
@@ -838,7 +880,7 @@ final class SettingsVisualTests: XCTestCase {
     private let appearancePreferenceKeys = [
         "ShowPercentageOnly", "PercentagePosition", "BatteryDesign", "ReverseBattery",
         "ChargingIconStyle", "PercentageTextStyle", "HidePercentSymbol", "BatteryColorStyle",
-        "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode"
+        "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode", "NumberPowerSymbol", "PercentageVisibility"
     ]
 
     func testLegibilityAidsSurvivePresetChangesAndActualSizeFits() throws {

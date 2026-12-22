@@ -6,7 +6,7 @@ final class BatteryAppearancePresetTests: XCTestCase {
     private let appearanceKeys = [
         "BatteryDesign", "ChargingIconStyle", "PercentagePosition", "PercentageTextStyle",
         "ReverseBattery", "ShowPercentageOnly", "HidePercentSymbol", "BatteryColorStyle",
-        "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode"
+        "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode", "NumberPowerSymbol", "PercentageVisibility"
     ]
 
     func testDefaultPresetMatchesFreshInstall() {

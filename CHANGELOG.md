@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9
+
+- Makes all four notification tones louder and more sustained without changing system volume.
+- Compacts all three Settings panes for smaller displays while keeping the live preview and all seven built-in presets visible together.
+- Adds contextual battery, adapter, alert, and Low Power Mode details to the menu.
+- Offers automatic percentage visibility by level or power state.
+- Adds optional charging and plug symbols to Number Only.
+- Saves named configurations locally, including readability settings.
+
 ## 1.8.3
 
 - Waits for actual charge completion before sending the 100% notification.

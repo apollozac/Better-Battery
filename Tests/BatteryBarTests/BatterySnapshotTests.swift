@@ -321,29 +321,13 @@ final class BatterySnapshotTests: XCTestCase {
         XCTAssertEqual(registryFallbackCalls, 1)
     }
 
-    @MainActor
-    func testPowerSourceTitleDoesNotDisplayAdapterWattage() {
-        let connected = BatterySnapshot(
-            percentage: 75,
-            isCharging: true,
-            isConnectedToPower: true,
-            minutesRemaining: nil
-        )
-        XCTAssertEqual(
-            BatteryStatusController.powerSourceTitle(snapshot: connected),
-            L10n.tr("Power Source: %@", L10n.tr("Power Adapter"))
-        )
-
-        let battery = BatterySnapshot(
-            percentage: 75,
-            isCharging: false,
-            isConnectedToPower: false,
-            minutesRemaining: 120
-        )
-        XCTAssertEqual(
-            BatteryStatusController.powerSourceTitle(snapshot: battery),
-            L10n.tr("Power Source: %@", L10n.tr("Battery"))
-        )
+    func testMenuSeparatesAdapterRatingFromChargeAlerts() {
+        let snapshot = BatterySnapshot(percentage: 75, isCharging: true, isConnectedToPower: true,
+                                       minutesRemaining: nil, minutesToFull: 40)
+        let menu = BatteryMenuSummary(snapshot: snapshot, chargeLevels: [30, 80, 100], adapterWatts: 96,
+                                      unpluggedMinutes: 42, lowPower: false)
+        XCTAssertEqual(menu.details.map { $0.1 }, [L10n.percentage(80), L10n.tr("%d W", 96), L10n.tr("Off")])
+        XCTAssertEqual(menu.estimate, snapshot.timeDescription)
     }
 
     @MainActor
@@ -414,29 +398,13 @@ final class BatterySnapshotTests: XCTestCase {
     @MainActor
     func testInformationalMenuRowsAreNotSelectable() {
         let item = NSMenuItem(title: "Battery information", action: nil, keyEquivalent: "")
-        let row = InformationalMenuRowView(title: item.title)
-
-        BatteryStatusController.configureInformationalItem(item, with: row)
-
+        let menu = BatteryStatusController.makeMenu(summaryItem: item, target: NSObject())
+        XCTAssertTrue(menu.items.first === item)
         XCTAssertFalse(item.isEnabled)
-        XCTAssertTrue(item.view === row)
-
-        BatteryStatusController.updateInformationalItem(
-            item,
-            row: row,
-            title: "Power Source: Battery"
-        )
-        XCTAssertEqual(item.title, "Power Source: Battery")
-        XCTAssertEqual(row.title, "Power Source: Battery")
-
-        let font = NSFont.menuFont(ofSize: 0)
-        let typographicWidth = (row.title as NSString).size(
-            withAttributes: [.font: font]
-        ).width
-        XCTAssertGreaterThan(
-            row.intrinsicContentSize.width,
-            ceil(typographicWidth) + 29
-        )
+        let summary = BatteryMenuSummary(snapshot: nil, chargeLevels: [], adapterWatts: nil,
+                                         unpluggedMinutes: nil, lowPower: false)
+        XCTAssertTrue(summary.details.isEmpty)
+        XCTAssertTrue(BatteryMenuView(summary).accessibilityLabel()?.contains(summary.status) == true)
     }
 
     func testLoginItemPresentationReflectsSystemRegistrationState() {

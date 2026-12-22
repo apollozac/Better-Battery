@@ -247,9 +247,15 @@ enum BetterBatterySettingsPane: String, CaseIterable {
 final class SettingsWindowController:
     NSWindowController,
     NSWindowDelegate,
+    NSTextFieldDelegate,
     NSToolbarDelegate
 {
-    private static let contentSize = NSSize(width: 620, height: 650)
+    static let contentSize = NSSize(width: 560, height: 520)
+    // Allow for the page and card margins, even with always-visible scroll bars.
+    private static var cardWidth: CGFloat {
+        contentSize.width - 4 * SettingsVisuals.Space.margin
+            - NSScroller.scrollerWidth(for: .regular, scrollerStyle: .legacy)
+    }
     static let batteryCycleSupportURL = URL(
         string: "https://support.apple.com/en-us/102888"
     )!
@@ -278,6 +284,8 @@ final class SettingsWindowController:
                                                      trackingMode: .selectOne, target: nil, action: nil)
     private let showPercentButton = NSButton(checkboxWithTitle: L10n.tr("Show percent symbol"), target: nil, action: nil)
     private let reverseButton = NSButton(checkboxWithTitle: L10n.tr("Reverse Battery"), target: nil, action: nil)
+    private let visibilityMenu = NSPopUpButton()
+    private let powerSymbolButton = NSButton(checkboxWithTitle: L10n.tr("Show bolt or plug"), target: nil, action: nil)
     private let textMenu = NSPopUpButton()
     private let weightMenu = NSPopUpButton()
     private let steadyWidthButton = NSButton(checkboxWithTitle: L10n.tr("Reserve space for three digits"), target: nil, action: nil)
@@ -442,6 +450,12 @@ final class SettingsWindowController:
         let current = BatteryPreviewAppearance.current
         layoutSelector.selectedSegment = current.percentageOnly ? 2 : (current.position == .rightOfBattery ? 0 : 1)
         showPercentButton.state = current.hidesPercentSymbol ? .off : .on
+        visibilityMenu.selectItem(at: PercentageVisibility.allCases.firstIndex(of: current.visibility)!)
+        powerSymbolButton.state = current.powerSymbol ? .on : .off
+        powerSymbolButton.isHidden = !current.percentageOnly
+        for control: NSControl in [visibilityMenu, reverseButton, contrastMenu, designMenu, chargingMenu, colorMenu] {
+            control.isEnabled = !current.percentageOnly
+        }
         reverseButton.state = current.reversed ? .on : .off
         textMenu.selectItem(at: PercentageTextStyle.allCases.firstIndex(of: current.textStyle)!)
         designMenu.selectItem(at: BatteryDesign.allCases.firstIndex(of: current.design)!)
@@ -451,8 +465,13 @@ final class SettingsWindowController:
         steadyWidthButton.state = current.steadyWidth ? .on : .off
         contrastMenu.selectItem(at: BatteryContrastMode.allCases.firstIndex(of: current.contrastMode)!)
         if proofButton.state == .on { proofView.refresh() }
-        presetButtons.forEach { $0.refresh(current: current) }
-        let name = BatteryAppearancePreset.allCases.first { $0.appearance.withLegibility(from: current) == current }?.title ?? L10n.tr("Custom")
+        let match = presetButtons.first { $0.preset.resolved(for: current) == current }
+        for button in presetButtons { button.refresh(current: current, selected: button === match) }
+        let name = match?.preset.title ?? L10n.tr("Custom")
+        let isSaved = saved.contains { $0.appearance == current }
+        saveButton.isEnabled = !isSaved
+        deleteButton.isHidden = !isSaved
+        configurationLabel.toolTip = name
         configurationLabel.stringValue = L10n.tr("Current: %@", name)
     }
 
@@ -507,7 +526,10 @@ final class SettingsWindowController:
         contrastMenu.identifier = .init("general.contrast")
         steadyWidthButton.identifier = .init("general.steadyWidth")
         contrastMenu.toolTip = L10n.tr("Follow Increase Contrast or Differentiate Without Color in macOS.")
-        for (menu, titles) in [(textMenu, PercentageTextStyle.allCases.map(\.title)),
+        visibilityMenu.identifier = .init("general.visibility")
+        powerSymbolButton.identifier = .init("general.powerSymbol")
+        for (menu, titles) in [(visibilityMenu, PercentageVisibility.allCases.map(\.title)),
+                               (textMenu, PercentageTextStyle.allCases.map(\.title)),
                                (weightMenu, PercentageDigitWeight.allCases.map(\.title)),
                                (contrastMenu, BatteryContrastMode.allCases.map(\.title)),
                                (designMenu, BatteryDesign.allCases.map(\.title)),
@@ -517,24 +539,25 @@ final class SettingsWindowController:
         }
         colorMenu.item(at: 1)?.toolTip = L10n.tr("Red ≤10% · Yellow ≤20%")
         colorMenu.item(at: 2)?.toolTip = L10n.tr("Low battery + green charging")
-        for control: NSControl in [layoutSelector, showPercentButton, reverseButton, textMenu, designMenu, chargingMenu, colorMenu,
+        for control: NSControl in [layoutSelector, visibilityMenu, powerSymbolButton, showPercentButton, reverseButton, textMenu, designMenu, chargingMenu, colorMenu,
                                    weightMenu, steadyWidthButton, contrastMenu] {
             control.target = self
             control.action = #selector(changeSheetOption(_:))
         }
         let layoutSection = SettingsVisuals.card([
             SettingsVisuals.label("Layout & Percentage", size: 15, weight: .semibold),
-            SettingsVisuals.row("Icon position", control: layoutSelector), showPercentButton,
+            SettingsVisuals.row("Icon position", control: layoutSelector), powerSymbolButton,
+            SettingsVisuals.row("Show percentage", control: visibilityMenu), showPercentButton,
             SettingsVisuals.row("Percentage Text", control: textMenu),
             SettingsVisuals.row("Digit weight", control: weightMenu), steadyWidthButton
-        ], spacing: 18, afterHeading: 20)
+        ], afterHeading: SettingsVisuals.Space.heading)
         layoutSection.identifier = .init("general.layoutGroup")
         let iconSection = SettingsVisuals.card([
             SettingsVisuals.label("Battery Icon", size: 15, weight: .semibold),
             SettingsVisuals.row("Battery Design", control: designMenu), reverseButton,
             SettingsVisuals.row("Charging Icon", control: chargingMenu), SettingsVisuals.row("Battery Color", control: colorMenu),
             SettingsVisuals.row("High-contrast fill", control: contrastMenu)
-        ], spacing: 18, afterHeading: 20)
+        ], afterHeading: SettingsVisuals.Space.heading)
         iconSection.identifier = .init("general.iconGroup")
         let hideApple = NSButton(title: L10n.tr("Hide Apple’s Battery…"), target: self, action: #selector(showSystemBatteryHelp))
         hideApple.image = NSImage(systemSymbolName: "questionmark.circle", accessibilityDescription: nil)
@@ -547,27 +570,40 @@ final class SettingsWindowController:
         let versionLabel = Self.makeDetailLabel(Self.versionDescription(info: applicationInfo))
         let updatesRow = NSStackView(views: [versionLabel, NSView(), checkForUpdatesButton])
         updatesRow.alignment = .centerY
-        let supportRow = NSStackView(views: [hideApple, NSView()])
-        supportRow.alignment = .centerY
+        var supportActions = [hideApple]
 #if !APP_STORE
         if Self.tipURL(info: applicationInfo) != nil {
             let tip = NSButton(title: L10n.tr("Tip the Developer…"), target: self, action: #selector(openTipPage))
             tip.image = NSImage(systemSymbolName: "heart", accessibilityDescription: nil)
             tip.imagePosition = .imageLeading
-            supportRow.addArrangedSubview(tip)
+            supportActions.append(tip)
         }
 #endif
         let appSection = SettingsVisuals.card([
-            SettingsVisuals.label("App", size: 15, weight: .semibold), loginGroup, updatesRow, supportRow
-        ], spacing: 18, afterHeading: 20)
+            SettingsVisuals.label("App", size: 15, weight: .semibold), loginGroup, updatesRow,
+            actionRow(supportActions, spread: true)
+        ], afterHeading: SettingsVisuals.Space.heading)
         appSection.identifier = .init("general.appGroup")
-        manualContent = sheetSection([layoutSection, iconSection], spacing: 24)
+        manualContent = sheetSection([layoutSection, iconSection], spacing: SettingsVisuals.Space.section)
         for group in [layoutSection, iconSection] {
             group.widthAnchor.constraint(equalTo: manualContent!.widthAnchor).isActive = true
         }
         manualContent?.identifier = .init("general.manual")
         return SettingsVisuals.page([makeConfigurationSection(), appSection],
                                    pinnedHeader: previewHeaderSection, grouped: true)
+    }
+
+    private func actionRow(_ buttons: [NSButton], spread: Bool = false) -> NSStackView {
+        let row = NSStackView(views: buttons)
+        row.spacing = SettingsVisuals.Space.related
+        if row.fittingSize.width + row.spacing > Self.cardWidth {
+            row.orientation = .vertical
+            row.alignment = .leading
+        } else {
+            row.alignment = .centerY
+            row.insertArrangedSubview(NSView(), at: spread ? 1 : buttons.count)
+        }
+        return row
     }
 
     private func sheetSection(_ views: [NSView], spacing: CGFloat = 12) -> NSStackView {
@@ -585,8 +621,17 @@ final class SettingsWindowController:
     private func makeConfigurationSection() -> NSView {
         configurationLabel.identifier = .init("currentConfiguration")
         configurationLabel.alignment = .right
+        configurationLabel.maximumNumberOfLines = 1
+        configurationLabel.lineBreakMode = .byTruncatingTail
+        configurationLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        deleteButton.bezelStyle = .accessoryBarAction
+        deleteButton.toolTip = L10n.tr("Delete")
+        saveButton.toolTip = L10n.tr("Save Current Configuration…")
+        saveButton.setAccessibilityLabel(saveButton.toolTip)
+        saveButton.identifier = .init("general.save")
+        deleteButton.identifier = .init("general.delete")
         let header = NSStackView(views: [
-            SettingsVisuals.label("Configurations", size: 17, weight: .semibold), NSView(), configurationLabel
+            SettingsVisuals.label("Configurations", size: 17, weight: .semibold), NSView(), configurationLabel, deleteButton, saveButton
         ])
         header.alignment = .centerY
         header.spacing = 10
@@ -594,31 +639,95 @@ final class SettingsWindowController:
         routePicker.setAccessibilityLabel(L10n.tr("Configurations"))
         routePicker.setAccessibilityHelp(L10n.tr("Choose a suggestion or set up your indicator manually."))
         routePicker.onSelect = { [weak self] _ in self?.showConfigurationRoute() }
-        presetButtons = BatteryAppearancePreset.allCases.map { preset in
-            let button = SettingsPresetButton(preset: preset)
-            button.onSelect = { [weak self] in
-                self?.applyConfiguration(preset)
-            }
-            return button
-        }
-        let columnHeader = SettingsPresetButton.makeComparisonHeader()
-        let table = NSStackView(views: [columnHeader] + presetButtons)
-        table.identifier = .init("general.comparisonTable")
-        table.orientation = .vertical
-        table.alignment = .leading
-        table.spacing = 0
-        table.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: table.widthAnchor).isActive = true }
-        tableContent = SettingsVisuals.card([table], spacing: 0, verticalInset: 8)
-        tableContent?.identifier = .init("general.comparisonPanel")
-        showConfigurationRoute()
-        let section = sheetSection([header, routePicker, routeSlot], spacing: 16)
+        rebuildTable()
+        let section = sheetSection([header, routePicker, routeSlot], spacing: SettingsVisuals.Space.related)
         routePicker.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
         routeSlot.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
         return section
     }
 
+    private var saved = SavedConfiguration.load()
+    private lazy var saveButton = NSButton(title: L10n.tr("Save…"), target: self, action: #selector(saveCurrent))
+    private lazy var deleteButton = NSButton(image: NSImage(systemSymbolName: "trash", accessibilityDescription: L10n.tr("Delete"))!,
+                                            target: self, action: #selector(deleteCurrent))
+
+    private func rebuildTable() {
+        let choices = saved.map(BatteryAppearancePreset.saved) + BatteryAppearancePreset.allCases
+        presetButtons = choices.map { preset in
+            let button = SettingsPresetButton(preset: preset)
+            button.onSelect = { [weak self] in self?.applyConfiguration(preset) }
+            return button
+        }
+        var rows: [NSView] = [SettingsPresetButton.makeComparisonHeader()]
+        for (index, button) in presetButtons.enumerated() {
+            if index == saved.count && index > 0 { rows.append(Self.separator()) }
+            rows.append(button)
+        }
+        let table = NSStackView(views: rows)
+        table.identifier = .init("general.comparisonTable")
+        table.orientation = .vertical
+        table.alignment = .leading
+        table.spacing = 0
+        table.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: table.widthAnchor).isActive = true }
+        tableContent = SettingsVisuals.card([table], spacing: 0, verticalInset: 6)
+        tableContent?.identifier = .init("general.comparisonPanel")
+        showConfigurationRoute()
+    }
+
+    private func updateSaved(_ configurations: [SavedConfiguration]) {
+        saved = configurations
+        SavedConfiguration.store(saved)
+        routePicker.selectedIndex = 0
+        rebuildTable()
+        refreshAppearancePreviews()
+        if let first = presetButtons.first {
+            window?.contentView?.layoutSubtreeIfNeeded()
+            first.enclosingScrollView?.documentView?.scroll(.zero)
+        }
+    }
+
+    private weak var confirmSave: NSButton?
+
+    @objc private func saveCurrent() {
+        guard let window else { return }
+        let recipe = BatteryPreviewAppearance.current
+        let alert = NSAlert()
+        alert.messageText = L10n.tr("Save Current Configuration…")
+        alert.informativeText = L10n.tr("Choose a unique name (up to 32 characters).")
+        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 290, height: 24))
+        field.delegate = self
+        field.setAccessibilityLabel(L10n.tr("Configurations"))
+        alert.accessoryView = field
+        confirmSave = alert.addButton(withTitle: L10n.tr("Save"))
+        confirmSave?.isEnabled = false
+        alert.addButton(withTitle: L10n.tr("Cancel"))
+        alert.window.initialFirstResponder = field
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .alertFirstButtonReturn,
+                  let name = SavedConfiguration.uniqueName(field.stringValue, existing: self.saved) else { return }
+            self.updateSaved([SavedConfiguration(name: name, appearance: recipe)] + self.saved)
+        }
+    }
+
+    func controlTextDidChange(_ notification: Notification) {
+        guard let field = notification.object as? NSTextField else { return }
+        confirmSave?.isEnabled = SavedConfiguration.uniqueName(field.stringValue, existing: saved) != nil
+    }
+
+    @objc private func deleteCurrent() {
+        guard let window, let match = saved.first(where: { $0.appearance == .current }) else { return }
+        let alert = NSAlert()
+        alert.messageText = L10n.tr("Delete “%@”?", match.name)
+        alert.addButton(withTitle: L10n.tr("Delete")).hasDestructiveAction = true
+        alert.addButton(withTitle: L10n.tr("Cancel"))
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self, response == .alertFirstButtonReturn else { return }
+            self.updateSaved(self.saved.filter { $0 != match })
+        }
+    }
+
     private func applyConfiguration(_ preset: BatteryAppearancePreset) {
-        AppPreferences.applyAppearance(preset.appearance.withLegibility(from: .current))
+        AppPreferences.applyAppearance(preset.resolved(for: .current))
         refreshAppearancePreviews()
     }
 
@@ -677,6 +786,8 @@ final class SettingsWindowController:
             if !appearance.percentageOnly {
                 appearance.position = layoutSelector.selectedSegment == 0 ? .rightOfBattery : .leftOfBattery
             }
+        case visibilityMenu: appearance.visibility = PercentageVisibility.allCases[visibilityMenu.indexOfSelectedItem]
+        case powerSymbolButton: appearance.powerSymbol = powerSymbolButton.state == .on
         case showPercentButton: appearance.hidesPercentSymbol = showPercentButton.state != .on
         case reverseButton: appearance.reversed = reverseButton.state == .on
         case textMenu: appearance.textStyle = PercentageTextStyle.allCases[textMenu.indexOfSelectedItem]
@@ -738,12 +849,15 @@ final class SettingsWindowController:
                 else { dischargingNotificationThresholdCheckboxes[level] = button }
                 return button
             }
-            // Two rows leave room for accessibility sizing and translated custom controls.
-            let rows = stride(from: 0, to: buttons.count, by: 3).map { start in
-                let row = NSStackView(views: Array(buttons[start..<min(start + 3, buttons.count)]))
+            // Use a single line unless localized labels need a second row.
+            let gap = SettingsVisuals.Space.related
+            let widest = buttons.map(\.intrinsicContentSize.width).max() ?? 0
+            let columns = CGFloat(buttons.count) * (widest + gap) - gap <= Self.cardWidth ? buttons.count : 3
+            let rows = stride(from: 0, to: buttons.count, by: columns).map { start in
+                let row = NSStackView(views: Array(buttons[start..<min(start + columns, buttons.count)]))
                 row.orientation = .horizontal
                 row.distribution = .fillEqually
-                row.spacing = 20
+                row.spacing = gap
                 return row
             }
             let stack = NSStackView(views: rows)
@@ -762,15 +876,14 @@ final class SettingsWindowController:
             let controls = NSStackView(views: [label, levels, custom])
             controls.orientation = .vertical
             controls.alignment = .leading
-            controls.spacing = 10
-            controls.setCustomSpacing(16, after: levels)
+            controls.spacing = SettingsVisuals.Space.related
             [label, levels, custom].forEach { $0.widthAnchor.constraint(equalTo: controls.widthAnchor).isActive = true }
             return SettingsVisuals.card([
                 SettingsVisuals.heading(charging ? "Battery Charging" : "Battery Draining",
                     symbol: charging ? "arrow.up.circle.fill" : "arrow.down.circle.fill",
                     color: charging ? .systemGreen : .systemOrange),
                 SettingsVisuals.directionExample(charging: charging), controls
-            ], spacing: 20, afterHeading: 14)
+            ], spacing: SettingsVisuals.Space.related)
         }
         let draining = thresholdCard(charging: false)
         let charging = thresholdCard(charging: true)
@@ -799,23 +912,20 @@ final class SettingsWindowController:
         let helpButton = NSButton(title: L10n.tr("About Low Battery Alerts…"), target: self, action: #selector(showLowBatteryHelp))
         helpButton.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)
         helpButton.imagePosition = .imageLeading
-        let deliveryActions = NSStackView(views: [testButton, settingsButton, NSView()])
-        deliveryActions.orientation = .horizontal
-        deliveryActions.alignment = .centerY
-        deliveryActions.spacing = 12
+        let deliveryActions = actionRow([testButton, settingsButton])
         testButton.setContentHuggingPriority(.required, for: .horizontal)
         settingsButton.setContentHuggingPriority(.required, for: .horizontal)
         let deliveryControls = NSStackView(views: [deliveryActions, notificationStatusSlot])
         deliveryControls.orientation = .vertical
         deliveryControls.alignment = .leading
-        deliveryControls.spacing = 10
+        deliveryControls.spacing = 4
         deliveryActions.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.show(nil)
         let delivery = SettingsVisuals.card([
             SettingsVisuals.heading("Sound & Delivery", symbol: "speaker.wave.2"),
             deliveryControls, helpButton
-        ], spacing: 18, afterHeading: 16)
+        ], spacing: SettingsVisuals.Space.related)
         permissionSlot.show(nil)
         return SettingsVisuals.page([draining, charging, delivery], pinnedHeader: permissionSlot)
     }

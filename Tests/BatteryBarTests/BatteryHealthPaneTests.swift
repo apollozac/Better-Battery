@@ -209,7 +209,7 @@ final class BatteryHealthPaneTests: XCTestCase {
             NSApp.appearance = NSAppearance(named: .aqua)
         }
         let pane = BatteryHealthPane(cycleLimit: 1_000, target: NSObject(), supportAction: supportAction)
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 650),
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: SettingsWindowController.contentSize),
                               styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         defer { window.close() }

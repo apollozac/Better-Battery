@@ -7,6 +7,7 @@ final class BatterySettingsPreview: NSView {
     private let icon = NSImageView()
     private let percentage = NSTextField(labelWithString: "")
     private let content = NSStackView()
+    private lazy var iconWidth = icon.widthAnchor.constraint(equalToConstant: 31 * scale)
     private(set) var snapshot: BatterySnapshot?
     let scale: CGFloat
     var appearanceOverride: BatteryPreviewAppearance?
@@ -27,7 +28,7 @@ final class BatterySettingsPreview: NSView {
         addSubview(content)
         NSLayoutConstraint.activate([
             heightAnchor.constraint(equalToConstant: 34 * scale),
-            icon.widthAnchor.constraint(equalToConstant: 31 * scale),
+            iconWidth,
             icon.heightAnchor.constraint(equalToConstant: 15 * scale),
             content.centerXAnchor.constraint(equalTo: centerXAnchor),
             content.centerYAnchor.constraint(equalTo: centerYAnchor),
@@ -47,26 +48,21 @@ final class BatterySettingsPreview: NSView {
 
     func refresh() {
         let appearance = appearanceOverride ?? .current
-        let title = snapshot.map {
-            BatteryStatusController.percentageTitle(percentage: $0.percentage, hidesPercentSymbol: appearance.hidesPercentSymbol)
-        } ?? "—"
-        let text = appearance.previewTitle(title, scale: scale)
-        percentage.attributedStringValue = text
-        percentage.setAccessibilityValue(title)
-        icon.image = BatteryIconRenderer.image(
-            percentage: snapshot?.percentage ?? 0, isConnectedToPower: snapshot?.isConnectedToPower ?? false,
-            chargingIconStyle: appearance.chargingStyle,
-            batteryDesign: appearance.design,
-            isReversed: appearance.reversed,
-            colorStyle: snapshot == nil ? .off : appearance.colorStyle,
-            isCharging: snapshot?.isCharging ?? false,
-            isFullyCharged: snapshot?.isFullyCharged ?? false,
-            highContrast: appearance.contrastMode.isEnabled
-        )
+        let indicator = BatteryIndicator(snapshot, appearance: appearance)
+        percentage.attributedStringValue = appearance.previewTitle(indicator.title, scale: scale)
+        percentage.setAccessibilityValue(indicator.title)
+        iconWidth.constant = (appearance.percentageOnly ? 14 : 31) * scale
+        content.spacing = (appearance.percentageOnly ? 3 : 6) * scale
+        icon.image = indicator.image
         icon.contentTintColor = icon.image?.isTemplate == true ? .labelColor : nil
         content.arrangedSubviews.forEach { content.removeArrangedSubview($0); $0.removeFromSuperview() }
-        let views: [NSView] = appearance.percentageOnly ? [percentage]
-            : appearance.position == .leftOfBattery ? [percentage, icon] : [icon, percentage]
+        let views: [NSView]
+        switch indicator.position {
+        case .imageOnly: views = [icon]
+        case .noImage: views = [percentage]
+        case .imageTrailing: views = [percentage, icon]
+        default: views = [icon, percentage]
+        }
         views.forEach { content.addArrangedSubview($0) }
         setAccessibilityElement(true)
         let description = snapshot?.hoverDescription ?? L10n.tr("Battery information unavailable")
@@ -138,6 +134,7 @@ final class LegibilityProofView: NSView {
         var steady = natural
         steady.steadyWidth = true
         let extra = max(0, Int((steady.previewTitle(shortTitle).size().width - natural.previewTitle(shortTitle).size().width).rounded()))
+        widthNote.isHidden = !current.showsNumber(BatterySnapshot(percentage: 1, isCharging: true, isConnectedToPower: true, minutesRemaining: nil))
         widthNote.stringValue = current.steadyWidth
             ? L10n.tr("Steady width adds %d pt at 1%%.", extra)
             : L10n.tr("Automatic width saves %d pt at 1%%.", extra)
@@ -230,16 +227,15 @@ private final class LegibilityProofSample: NSView {
     override func accessibilityChildren() -> [Any]? { [] }
 
     func refresh(_ recipe: BatteryPreviewAppearance, highContrast: Bool) {
-        button.image = recipe.percentageOnly ? nil : BatteryIconRenderer.image(
-            percentage: level, isConnectedToPower: true, chargingIconStyle: recipe.chargingStyle, batteryDesign: recipe.design,
-            isReversed: recipe.reversed, colorStyle: recipe.colorStyle, isCharging: true, isFullyCharged: false, highContrast: highContrast)
+        let snapshot = BatterySnapshot(percentage: level, isCharging: true, isConnectedToPower: true, minutesRemaining: nil)
+        let indicator = BatteryIndicator(snapshot, appearance: recipe, highContrast: highContrast)
+        button.image = indicator.image
         // A borderless content button normally dims template artwork. The
         // menu bar uses foreground ink, including on an explicitly dark strip.
         button.contentTintColor = button.image?.isTemplate == true ? .labelColor : nil
-        button.imagePosition = recipe.percentageOnly ? .noImage : recipe.position == .rightOfBattery ? .imageLeading : .imageTrailing
+        button.imagePosition = indicator.position
         button.font = BatteryStatusController.percentageFont(for: recipe.textStyle, weight: recipe.digitWeight)
-        let title = BatteryStatusController.percentageTitle(percentage: level, hidesPercentSymbol: recipe.hidesPercentSymbol)
-        button.attributedTitle = recipe.previewTitle(title)
+        button.attributedTitle = recipe.previewTitle(indicator.title)
         button.invalidateIntrinsicContentSize()
     }
 }
@@ -295,6 +291,11 @@ final class SettingsPresetButton: NSButton {
         }
         caption.font = .systemFont(ofSize: 13)
         caption.lineBreakMode = .byWordWrapping
+        if case .saved = preset {
+            caption.maximumNumberOfLines = 2
+            caption.lineBreakMode = .byTruncatingTail
+            toolTip = preset.title + "\n" + details
+        }
         checkmark.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)
         checkmark.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
         checkmark.contentTintColor = .labelColor
@@ -306,23 +307,23 @@ final class SettingsPresetButton: NSButton {
             content.trailingAnchor.constraint(equalTo: trailingAnchor),
             content.topAnchor.constraint(equalTo: topAnchor),
             content.bottomAnchor.constraint(equalTo: bottomAnchor),
-            // Give each row enough air to follow one preset across both columns.
-            heightAnchor.constraint(equalToConstant: 53)
+            // Leave room for two lines of translated text and the full-size samples.
+            heightAnchor.constraint(equalToConstant: 42)
         ])
         refresh(current: .current)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    func refresh(current: BatteryPreviewAppearance) {
-        let recipe = preset.appearance.withLegibility(from: current)
+    func refresh(current: BatteryPreviewAppearance, selected selection: Bool? = nil) {
+        let recipe = preset.resolved(for: current)
         let contrast = recipe.contrastMode.isEnabled
         for sample in samples where sample.appearanceOverride != recipe || lastContrast != contrast {
             sample.appearanceOverride = recipe
             sample.refresh()
         }
         lastContrast = contrast
-        let selected = current == recipe
+        let selected = selection ?? (current == recipe)
         state = selected ? .on : .off
         setAccessibilityValue(selected ? 1 : 0)
         needsDisplay = true
@@ -418,7 +419,7 @@ final class SettingsPresetButton: NSButton {
             let alpha: CGFloat = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast ? 0.15 :
                 (state == .on || isHighlighted ? 0.065 : 0.035)
             NSColor.labelColor.withAlphaComponent(alpha).setFill()
-            NSBezierPath(roundedRect: bounds.insetBy(dx: 0, dy: 4), xRadius: 8, yRadius: 8).fill()
+            NSBezierPath(roundedRect: bounds.insetBy(dx: 0, dy: 2), xRadius: 7, yRadius: 7).fill()
         }
         let thickness: CGFloat = 1 / (window?.backingScaleFactor ?? 2)
         let y = isFlipped ? bounds.minY : bounds.maxY - thickness
@@ -472,7 +473,7 @@ enum SettingsVisuals {
         let row = NSStackView(views: [title, NSView(), control])
         row.orientation = .horizontal
         row.alignment = .centerY
-        row.spacing = 16
+        row.spacing = 8
         title.setContentHuggingPriority(.defaultHigh, for: .horizontal)
         control.setContentCompressionResistancePriority(.required, for: .horizontal)
         control.setAccessibilityLabel(L10n.tr(key))
@@ -497,14 +498,14 @@ enum SettingsVisuals {
     // the largest gap between unrelated cards. Preserve horizontal room for
     // translated labels and the comparison columns.
     enum Space {
+        static let margin: CGFloat = 16
         static let related: CGFloat = 8
-        static let heading: CGFloat = 16
-        static let group: CGFloat = 24
-        static let section: CGFloat = 28
+        static let heading: CGFloat = 12
+        static let section: CGFloat = 16
     }
 
-    static func card(_ views: [NSView], spacing: CGFloat = 14, afterHeading: CGFloat? = nil,
-                     verticalInset: CGFloat = 20) -> NSView {
+    static func card(_ views: [NSView], spacing: CGFloat = 10, afterHeading: CGFloat? = nil,
+                     verticalInset: CGFloat = 12) -> NSView {
         let box = SettingsCardView()
         let stack = NSStackView(views: views)
         stack.orientation = .vertical
@@ -514,8 +515,8 @@ enum SettingsVisuals {
         stack.translatesAutoresizingMaskIntoConstraints = false
         box.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: 18),
-            stack.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -18),
+            stack.leadingAnchor.constraint(equalTo: box.leadingAnchor, constant: Space.margin),
+            stack.trailingAnchor.constraint(equalTo: box.trailingAnchor, constant: -Space.margin),
             stack.topAnchor.constraint(equalTo: box.topAnchor, constant: verticalInset),
             stack.bottomAnchor.constraint(equalTo: box.bottomAnchor, constant: -verticalInset)
         ])
@@ -535,7 +536,7 @@ enum SettingsVisuals {
         return box
     }
 
-    static func page(_ cards: [NSView], topInset: CGFloat = 24, grouped: Bool = false) -> NSView {
+    static func page(_ cards: [NSView], topInset: CGFloat = Space.margin, grouped: Bool = false) -> NSView {
         let document = SettingsDocumentView(grouped: grouped)
         let stack = NSStackView(views: cards)
         stack.orientation = .vertical
@@ -544,10 +545,10 @@ enum SettingsVisuals {
         stack.translatesAutoresizingMaskIntoConstraints = false
         document.addSubview(stack)
         NSLayoutConstraint.activate([
-            stack.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: 24),
-            stack.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -24),
+            stack.leadingAnchor.constraint(equalTo: document.leadingAnchor, constant: Space.margin),
+            stack.trailingAnchor.constraint(equalTo: document.trailingAnchor, constant: -Space.margin),
             stack.topAnchor.constraint(equalTo: document.topAnchor, constant: topInset),
-            stack.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -24)
+            stack.bottomAnchor.constraint(equalTo: document.bottomAnchor, constant: -Space.margin)
         ])
         cards.forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
         let scroll = NSScrollView()
@@ -568,10 +569,10 @@ enum SettingsVisuals {
         root.addSubview(pinnedHeader)
         root.addSubview(scroll)
         NSLayoutConstraint.activate([
-            pinnedHeader.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: 24),
-            pinnedHeader.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -24),
-            pinnedHeader.topAnchor.constraint(equalTo: root.topAnchor, constant: 16),
-            scroll.topAnchor.constraint(equalTo: pinnedHeader.bottomAnchor, constant: 8),
+            pinnedHeader.leadingAnchor.constraint(equalTo: root.leadingAnchor, constant: Space.margin),
+            pinnedHeader.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -Space.margin),
+            pinnedHeader.topAnchor.constraint(equalTo: root.topAnchor, constant: Space.related),
+            scroll.topAnchor.constraint(equalTo: pinnedHeader.bottomAnchor, constant: Space.related),
             scroll.leadingAnchor.constraint(equalTo: root.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: root.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor)

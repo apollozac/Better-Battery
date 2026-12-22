@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Reproduce L1, raise its delivery level 4 dB, and add an original 1% sigh.
+"""Render the louder L1 v3 alerts offline, including the original 1% sigh.
 
 Standard library only. No Apple recordings or samples. Run from any directory.
-The original L1 note timings, synthesis, and quantization are retained before
-applying gain, so the existing three sounds change only in volume.
+Keep the pitches, timing and attack of L1. Sustain the notes and give the
+upper harmonics more presence so the cues carry over other audio.
 """
 
 import hashlib
@@ -17,7 +17,7 @@ import wave
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "Resources/Sounds"
 RATE = 48_000
-GAIN_DB = 4.0
+PEAK = 10 ** (-1.5 / 20)
 SCORES = {
     "Low": [(0.025, 69, .23, .78, .42), (.305, 65, .38, 1, .23)],
     "Target": [(.025, 69, .18, .64, .48), (.165, 74, .36, 1, .62)],
@@ -37,11 +37,12 @@ def note(pitch, duration, brightness):
         phase = 2 * math.pi * frequency * time
         attack = math.sin(min(time / .013, 1) * math.pi / 2) ** 2
         release = .5 - .5 * math.cos(math.pi * min((duration - time) / .060, 1))
-        envelope = attack * release * math.exp(-time / (duration / 3.2))
+        envelope = attack * release * math.exp(-1.6 * time / duration)
         settling = -.002 * .022 * (1 - math.exp(-time / .022))
         body = 2 * math.pi * frequency * (time + settling)
         value = (math.sin(body)
-                 + .13 * brightness * math.exp(-time / .080) * math.sin(phase * 2)
+                 + (.075 + .13 * brightness * math.exp(-time / .080)) * math.sin(body * 2)
+                 + .05 * math.sin(body * 3)
                  + .10 * brightness * math.exp(-time / .020) * math.sin(phase * 3.18)
                  + .022 * brightness * math.exp(-time / .012) * math.sin(phase * 4.71))
         samples.append(value * envelope)
@@ -63,16 +64,24 @@ def render(score):
             offset = round((start + delay) * RATE)
             for index, sample in enumerate(rendered):
                 samples[offset + index] += amplitude * strength * sample
-    gain = min(10 ** (-18.5 / 20) / window_rms(samples),
-               10 ** (-8 / 20) / max(abs(v) for v in samples))
+    # Smooth only the highest peaks (particularly the full-charge chord).
+    # Keep the remainder linear, then normalize before 16-bit quantization.
+    knee = .78
+    def soften(sample):
+        excess = abs(sample) - knee
+        if excess <= 0:
+            return sample
+        return math.copysign(knee + (1 - knee) * math.tanh(excess / (1 - knee)), sample)
+
+    samples = [soften(v) for v in samples]
+    gain = PEAK / max(abs(v) for v in samples)
     rng = random.Random(20261020)
     result = []
     for sample in samples:
         sample *= gain
         dither = rng.random() - rng.random() if abs(sample) > 1e-10 else 0
-        original = round(sample * 32767 + dither)
-        result.append(round(original * 10 ** (GAIN_DB / 20)))
-    assert max(abs(v) for v in result) < 32768 * 10 ** (-3.9 / 20)
+        result.append(round(sample * 32767 + dither))
+    assert max(abs(v) for v in result) < 32768 * 10 ** (-1.4 / 20)
     assert all(v == 0 for v in result[:480] + result[-480:])
     return result
 

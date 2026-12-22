@@ -28,8 +28,8 @@ final class BatteryHealthPane {
         let hero = NSStackView(views: [dial, info])
         hero.orientation = .horizontal
         hero.alignment = .centerY
-        hero.spacing = 26
-        cards.append(SettingsVisuals.card([hero], verticalInset: 22))
+        hero.spacing = 18
+        cards.append(SettingsVisuals.card([hero]))
 #endif
         cycles.font = .monospacedDigitSystemFont(ofSize: 25, weight: .medium)
         let cycleRow = SettingsVisuals.row("Cycle Count", control: cycles)
@@ -118,7 +118,7 @@ final class CapacityDial: NSView {
         value.setAccessibilityElement(false)
         addSubview(value)
         NSLayoutConstraint.activate([
-            widthAnchor.constraint(equalToConstant: 124), heightAnchor.constraint(equalTo: widthAnchor),
+            widthAnchor.constraint(equalToConstant: 120), heightAnchor.constraint(equalTo: widthAnchor),
             value.centerXAnchor.constraint(equalTo: centerXAnchor), value.centerYAnchor.constraint(equalTo: centerYAnchor)
         ])
         setAccessibilityElement(true)

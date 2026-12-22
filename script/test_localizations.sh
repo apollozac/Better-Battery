@@ -34,6 +34,11 @@ checks=(
     BatteryDigitLegibilityTests/testLocalizedPercentPlacementKeepsSteadyWidthAndBatteryAnchor
     SettingsVisualTests/testNotificationPercentagesFollowLocalizedPlacement
     SettingsVisualTests/testNotificationPermissionBanner
+    SettingsVisualTests/testVisibilityControlsAndSavedRow
+    SmartIndicatorTests/testMenuLayout
+    SmartIndicatorTests/testSavedConfigurationsRoundTrip
+    SmartIndicatorTests/testVisibilityAndNativePowerSymbols
+    SmartIndicatorTests/testUnplugTimeStartsOnlyAtObservedTransition
     SettingsVisualTests/testCustomAlertRowsStayUniqueAndMatchPresetCheckboxes
     SettingsVisualTests/testAllPanesLayOutAndRender
     SettingsVisualTests/testPresetSamplesAreFixedAndComparisonColumnsAlignWithoutClipping

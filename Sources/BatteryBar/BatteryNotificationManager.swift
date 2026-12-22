@@ -104,6 +104,7 @@ final class BatteryNotificationManager: NSObject,
     private let center: UNUserNotificationCenter
     private var coordinator = BatteryNotificationCoordinator()
     private var pendingDelivery: Task<Void, Never>?
+    private(set) var canDeliver = false
     private var soundsReady = false
     private let soundLogger = Logger(subsystem: "com.local.BatteryBar", category: "NotificationSounds")
 
@@ -114,6 +115,7 @@ final class BatteryNotificationManager: NSObject,
 
     func start() {
         center.delegate = self
+        authorizationStatus()
         prepareSounds()
         // Do not retain an obsolete percentage from a previous run. As with
         // ordinary alerts, the first reading establishes a fresh baseline.
@@ -192,10 +194,11 @@ final class BatteryNotificationManager: NSObject,
     }
 
     func authorizationStatus(
-        completion: @escaping (UNAuthorizationStatus) -> Void
+        completion: @escaping (UNAuthorizationStatus) -> Void = { _ in }
     ) {
-        center.getNotificationSettings { settings in
+        center.getNotificationSettings { [weak self] settings in
             DispatchQueue.main.async {
+                self?.canDeliver = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
                 completion(settings.authorizationStatus)
             }
         }

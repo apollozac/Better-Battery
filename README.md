@@ -22,7 +22,11 @@ signed and notarized by Apple.
 
 ## What it does
 
-- Shows a percentage-matched battery icon with the percentage beside it.
+- Shows the percentage beside the battery by default. In General → Configure
+  manually, show it only below 50% or 20%, on battery, or while charging.
+- Click the indicator for charge, estimates, Low Power Mode, the next enabled
+  charging alert, and the adapter rating when reported (not live power draw).
+  Time since unplugging appears after the app observes a switch to battery.
 - Shows a lightning bolt while charging and an upright plug when connected to
   power without charging, including when the battery is full.
 - Lets you compare seven suggested configurations or fine-tune the indicator
@@ -32,14 +36,19 @@ signed and notarized by Apple.
   and high-contrast fill that can follow macOS accessibility settings. An
   actual-size preview compares 1%, 11%, and 100% on light and dark backgrounds.
   Choosing a different suggested layout keeps these reading preferences.
-- Offers a percentage-only mode designed to sit beside Apple's battery icon.
+- Number Only always shows the digits. Optionally add a bolt when charging
+  or a plug when connected but not charging.
+- Save a named appearance in General to restore it alongside the built-in
+  configurations. Saved appearances include visibility and legibility,
+  not notification levels or Open at Login. Deleting one leaves the current
+  appearance in place.
 - Shows maximum capacity relative to when the battery was new, battery condition,
   cycle count, and Apple's design cycle limit when the Mac model is recognized.
 - Shows when battery health was last checked. After readings on two different
   days, a local journal compares capacity and cycles with the first reading.
 - Offers independent charging and draining alerts at preset or custom battery
   levels.
-- Uses distinct original tones for low battery, charge targets, and full charge,
+- Uses distinct original tones for low battery, 1%, charge targets, and full charge,
   with previews in Notifications settings.
 - Can open automatically when you log in.
 - Checks for signed updates and can install them automatically.
@@ -93,7 +102,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 1.8.3
+./script/generate_appcast.sh 1.9
 ```
 
 ## Privacy
