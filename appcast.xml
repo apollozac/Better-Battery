@@ -3,6 +3,25 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.0</title>
+            <pubDate>Tue, 22 Dec 2026 07:50:40 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>61</sparkle:version>
+            <sparkle:shortVersionString>2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<ul>
+  <li>Show the percentage, time remaining, both together, or the estimated time your Mac will be empty or fully charged.</li>
+  <li>Use Adaptive to switch layouts automatically as the battery drains, Low Power Mode turns on, or you plug in. It’s off by default.</li>
+  <li>Try four new battery designs: Legacy, Minimal, Vertical, and Segmented. Choose rounded or monospaced digits, too.</li>
+  <li>Click the indicator to switch looks, see what you’ve used since unplugging, or open Battery History.</li>
+  <li>See seven days of awake battery use, recent unplugged sessions, and overnight battery loss. History stays on your Mac and adds no polling.</li>
+  <li>Adjust alert volume, choose Prominent or Subtle tones, and opt into alerts for slow charging, power disconnects, time remaining, and critically low battery reminders.</li>
+  <li>Look for the new silver charging plug icon. Open Settings → General → Set Up Better Battery to try the new setup at any time.</li>
+</ul>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.0/Better-Battery.zip" length="4255467" type="application/octet-stream" sparkle:edSignature="synpFiz9BO4MHkSCNEKsSxCJDHB95YFUUJsyye1FtFwzh9wHdQZkWRDJOvpFhGTxi5JhhJ0xTw5QEAErFijdAw=="/>
+        </item>
+        <item>
             <title>1.9</title>
             <pubDate>Mon, 21 Dec 2026 21:27:20 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -37,15 +56,6 @@
 </ul>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.8.3/Better-Battery.zip" length="3460230" type="application/octet-stream" sparkle:edSignature="Ml/YhTUqEcMxJUjqpEE4OVnN4708q0HkGqjcSXbQ1rHQja7AK0Q7XgZDRo35HSUokmtBggdl3vqeTyRc8ZUlBw=="/>
-        </item>
-        <item>
-            <title>1.8.2</title>
-            <pubDate>Thu, 10 Dec 2026 19:24:35 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>54</sparkle:version>
-            <sparkle:shortVersionString>1.8.2</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.8.2/Better-Battery.zip" length="3456838" type="application/octet-stream" sparkle:edSignature="G4z5Hew+Wc5+TA9y/N73DXX9H84eZHJyqPPyqGhefpQHFfa0i5WHToRqxPrlodoVP3p2ym6IeKfD+aTG9E/lCg=="/>
         </item>
     </channel>
 </rss>
