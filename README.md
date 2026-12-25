@@ -53,6 +53,8 @@ signed with Developer ID and notarized by Apple.
   with a live menu bar preview and optional examples at other levels.
   Choose Modern, Classic, Legacy, Minimal, Vertical or Segmented under
   **Configure manually**. Minimal puts a charge bar under the readout.
+  Enable **Translucent outline** for a softer border and tip on Classic,
+  Legacy, Vertical, or Segmented. High-contrast fill keeps the outline solid.
   Digit style can be System, Rounded or Monospaced.
 - Offers three digit weights independently of size, optional fixed-width numbers,
   and high-contrast fill that can follow macOS accessibility settings. An
@@ -132,7 +134,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.0
+./script/generate_appcast.sh 2.0.1
 ```
 
 ## Privacy

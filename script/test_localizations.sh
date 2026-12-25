@@ -25,6 +25,9 @@ else
 fi
 
 checks=(
+    BatteryContrastTests/testTranslucentOutlineOnlySoftensTheCase
+    BatteryAppearancePresetTests/testTranslucentOutlineRoundTripsWithoutChangingExistingLooks
+    SettingsVisualTests/testTranslucentOutlineControlFollowsDesignAndContrast
     BatterySetupTests/testSetupLaunchHonorsFirstRunAndExplicitReplay
     BatterySetupTests/testSetupMergesOnlyEditedAlerts
     BatterySetupTests/testSetupPreviewPreservesAdaptiveUntilExplicitSelection

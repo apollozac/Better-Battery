@@ -40,7 +40,8 @@ struct BatteryIndicator {
                 isReversed: appearance.reversed, colorStyle: snapshot == nil ? .off : appearance.colorStyle,
                 isCharging: snapshot?.isCharging ?? false, isFullyCharged: snapshot?.isFullyCharged ?? false,
                 highContrast: highContrast ?? appearance.contrastMode.isEnabled,
-                overrideTint: configuration.amber ? .amber : nil)
+                overrideTint: configuration.amber ? .amber : nil,
+                translucentOutline: appearance.translucentOutline == true)
             position = title.isEmpty ? .imageOnly : appearance.position == .rightOfBattery ? .imageLeading : .imageTrailing
         }
     }

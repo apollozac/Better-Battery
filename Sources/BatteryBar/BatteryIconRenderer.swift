@@ -47,7 +47,8 @@ enum BatteryIconRenderer {
         isCharging: Bool = true,
         isFullyCharged: Bool = false,
         highContrast: Bool = false,
-        overrideTint: Tint? = nil
+        overrideTint: Tint? = nil,
+        translucentOutline: Bool = false
     ) -> NSImage {
         let source = monochromeImage(
             percentage: percentage,
@@ -57,7 +58,8 @@ enum BatteryIconRenderer {
             chargingIconStyle: chargingIconStyle,
             batteryDesign: batteryDesign,
             isReversed: isReversed,
-            highContrast: highContrast
+            highContrast: highContrast,
+            translucentOutline: translucentOutline
         )
         guard let tint = overrideTint ?? tint(
             percentage: percentage,
@@ -112,7 +114,8 @@ enum BatteryIconRenderer {
         chargingIconStyle: ChargingIconStyle,
         batteryDesign: BatteryDesign,
         isReversed: Bool,
-        highContrast: Bool
+        highContrast: Bool,
+        translucentOutline: Bool
     ) -> NSImage {
         let clampedPercentage = min(max(percentage, 0), 100)
         let powerIndicator = Self.powerIndicator(
@@ -133,11 +136,13 @@ enum BatteryIconRenderer {
         // Keep the stock terminal width in the system-matching Modern charging
         // treatment. Elsewhere, add one Retina pixel without changing the canvas.
         let modernTerminalWidth: CGFloat = fullBatteryWithBolt ? 1.5 : 2
+        // Dim the case and its terminal, never the charge or power glyph.
+        let rimAlpha: CGFloat = translucentOutline && batteryDesign.hasOutline && !highContrast ? 0.45 : 1
         switch batteryDesign {
         case .minimal, .vertical:
             return compactImage(percentage: displayedPercentage, vertical: batteryDesign == .vertical,
                                 power: powerIndicator, description: description, reversed: isReversed,
-                                highContrast: highContrast)
+                                highContrast: highContrast, rimAlpha: rimAlpha)
         case .modern where !highContrast:
             return modernImage(percentage: displayedPercentage, powerIndicator: powerIndicator,
                                accessibilityDescription: description, isReversed: isReversed,
@@ -145,7 +150,7 @@ enum BatteryIconRenderer {
         case .classic, .legacy, .segmented, .modern:
             return outlinedImage(percentage: displayedPercentage, design: batteryDesign, powerIndicator: powerIndicator,
                                  description: description, isReversed: isReversed, highContrast: highContrast,
-                                 modernTerminalWidth: modernTerminalWidth)
+                                 modernTerminalWidth: modernTerminalWidth, rimAlpha: rimAlpha)
         }
     }
 
@@ -204,7 +209,7 @@ enum BatteryIconRenderer {
     }
 
     private static func compactImage(percentage: Int, vertical: Bool, power: PowerIndicator,
-                                     description: String, reversed: Bool, highContrast: Bool) -> NSImage {
+                                     description: String, reversed: Bool, highContrast: Bool, rimAlpha: CGFloat) -> NSImage {
         let size = vertical ? NSSize(width: 15, height: 15) : chargingImageSize
         let image = NSImage(size: size, flipped: false) { _ in
             NSGraphicsContext.saveGraphicsState()
@@ -224,13 +229,14 @@ enum BatteryIconRenderer {
                 shell.windingRule = .evenOdd
                 shell.append(NSBezierPath(roundedRect: body.insetBy(dx: rim, dy: rim),
                                           xRadius: 2.5 - rim, yRadius: 2.5 - rim))
-                NSColor.black.setFill()
+                NSColor.black.withAlphaComponent(rimAlpha).setFill()
                 shell.fill()
                 NSBezierPath(roundedRect: NSRect(x: 5.5, y: 13, width: 4, height: 1.5),
                              xRadius: 0.75, yRadius: 0.75).fill()
                 let cell = body.insetBy(dx: rim + 0.75, dy: rim + 0.75)
                 let height = modernFillWidth(percentage: percentage, bodyWidth: cell.height)
                 if height > 0 {
+                    NSColor.black.setFill()
                     NSBezierPath(rect: NSRect(x: cell.minX, y: cell.minY, width: cell.width, height: height)).addClip()
                     NSBezierPath(roundedRect: cell, xRadius: 0.75, yRadius: 0.75).fill()
                 }
@@ -282,7 +288,7 @@ enum BatteryIconRenderer {
     /// variants keep their heavier rim and clearer separation from the fill.
     private static func outlinedImage(percentage: Int, design: BatteryDesign, powerIndicator: PowerIndicator,
                                       description: String, isReversed: Bool, highContrast: Bool,
-                                      modernTerminalWidth: CGFloat) -> NSImage {
+                                      modernTerminalWidth: CGFloat, rimAlpha: CGFloat) -> NSImage {
         let size = chargingImageSize
         let modern = design == .modern
         let body = NSRect(x: 1.5, y: 1.5, width: modern ? 23 : 23.5, height: 12)
@@ -296,9 +302,11 @@ enum BatteryIconRenderer {
             let shell = NSBezierPath(roundedRect: body, xRadius: radius, yRadius: radius)
             shell.windingRule = .evenOdd
             shell.append(NSBezierPath(roundedRect: interior, xRadius: radius - rim, yRadius: radius - rim))
-            NSColor.black.setFill()
+            let rimColor = NSColor.black.withAlphaComponent(rimAlpha)
+            rimColor.setFill()
             shell.fill()
 
+            NSColor.black.setFill()
             if design == .segmented {
                 drawSegments(percentage: percentage, center: NSPoint(x: body.midX, y: body.midY), highContrast: highContrast)
             } else if percentage > 0 {
@@ -314,12 +322,17 @@ enum BatteryIconRenderer {
                 NSGraphicsContext.restoreGraphicsState()
             }
 
+            rimColor.setFill()
             if modern {
                 let cap = NSRect(x: 25.5, y: 5.5, width: modernTerminalWidth, height: 4)
                 NSBezierPath(roundedRect: cap, xRadius: cap.width / 2, yRadius: cap.width / 2).fill()
             } else if legacy {
                 // The older silhouette has a broad, integrated rectangular cap.
                 let cap = NSRect(x: body.maxX - 0.5, y: body.midY - 3, width: 3, height: 6)
+                // The cap overlaps the rim. Avoid darkening their shared edge.
+                if rimAlpha < 1 {
+                    NSBezierPath(rect: NSRect(x: body.maxX, y: cap.minY, width: cap.width, height: cap.height)).addClip()
+                }
                 NSBezierPath(roundedRect: cap, xRadius: 0.75, yRadius: 0.75).fill()
             } else {
                 // Reflection keeps the flat edge against the body in either direction.

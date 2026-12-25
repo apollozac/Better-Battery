@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- Adds an optional translucent outline and tip for Classic, Legacy, Vertical, and Segmented. The charge level, bolt, and plug stay solid. High-contrast fill takes priority.
+- To try it, open Settings → General → Configure manually → Battery Icon, choose an outlined design, and turn on Translucent outline. Existing looks are unchanged.
+
 ## 2.0
 
 - Adds Legacy, Minimal, Vertical and Segmented battery designs and independent rounded or monospaced digits.

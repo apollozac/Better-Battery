@@ -65,6 +65,45 @@ final class BatteryContrastTests: XCTestCase {
         }
     }
 
+    func testTranslucentOutlineOnlySoftensTheCase() throws {
+        for design in BatteryDesign.allCases {
+            for reversed in [false, true] {
+                func pixels(_ translucent: Bool, contrast: Bool = false, charging: Bool? = nil) throws -> [UInt8] {
+                    try alpha(BatteryIconRenderer.image(percentage: 80, isConnectedToPower: charging != nil,
+                        chargingIconStyle: .percentageFill, batteryDesign: design, isReversed: reversed,
+                        colorStyle: .batteryStatus, isCharging: charging == true, highContrast: contrast,
+                        translucentOutline: translucent))
+                }
+                XCTAssertEqual(try pixels(false, contrast: true), try pixels(true, contrast: true))
+                let solid = try pixels(false), soft = try pixels(true)
+                if design == .modern || design == .minimal {
+                    XCTAssertEqual(solid, soft)
+                    continue
+                }
+                let vertical = design == .vertical
+                func index(_ x: Int, _ y: Int) -> Int {
+                    if vertical { return (reversed ? 29 - y : y) * 30 + x }
+                    return y * 62 + (reversed ? 61 - x : x)
+                }
+                let rim = vertical ? index(5, 15) : index(3, 15)
+                let tip = vertical ? index(15, 2) : index(53, 15)
+                let fill = vertical ? index(15, 18) : index(10, 15)
+                for p in [rim, tip] {
+                    XCTAssertGreaterThan(solid[p], 245, "\(design) at \(p)")
+                    XCTAssertTrue((110...120).contains(soft[p]), "\(design) at \(p): \(soft[p])")
+                }
+                XCTAssertEqual(soft[fill], solid[fill])
+                XCTAssertGreaterThan(soft[fill], 245)
+                for charging in [true, false] {
+                    let powered = try pixels(true, charging: charging)
+                    XCTAssertEqual(powered[rim], soft[rim], accuracy: 3)
+                    let center = vertical ? index(15, 16) : index(26, 15)
+                    XCTAssertGreaterThan(powered[center], 245, "The power glyph stays solid")
+                }
+            }
+        }
+    }
+
     private func alpha(_ image: NSImage) throws -> [UInt8] {
         let width = Int(image.size.width * 2), height = Int(image.size.height * 2)
         let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: width, pixelsHigh: height,

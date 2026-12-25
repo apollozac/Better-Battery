@@ -5,6 +5,13 @@ enum BatteryDesign: String, CaseIterable, Codable {
     case classic
     case legacy, minimal, vertical, segmented
 
+    var hasOutline: Bool {
+        switch self {
+        case .classic, .legacy, .vertical, .segmented: true
+        case .modern, .minimal: false
+        }
+    }
+
     var title: String {
         switch self {
         case .modern:
@@ -151,6 +158,9 @@ struct BatteryPreviewAppearance: Equatable, Codable {
     // Older saved configurations have no typeface key. Keep their system
     // styling, including in adaptive rules which embed saved configurations.
     var typeface: DigitStyle?
+    // Omit the default so pre-2.0.1 saved looks and adaptive rules still decode
+    // and compare equal after toggling the option back off.
+    var translucentOutline: Bool?
     var digitStyle: DigitStyle {
         get { typeface ?? .system }
         set { typeface = newValue == .system ? nil : newValue }
@@ -179,7 +189,8 @@ struct BatteryPreviewAppearance: Equatable, Codable {
              digitWeight: AppPreferences.percentageDigitWeight, steadyWidth: AppPreferences.steadyWidth, contrastMode: AppPreferences.contrastMode,
              visibility: PercentageVisibility(rawValue: UserDefaults.standard.string(forKey: "PercentageVisibility") ?? "") ?? .always,
              powerSymbol: UserDefaults.standard.bool(forKey: "NumberPowerSymbol"),
-             typeface: UserDefaults.standard.string(forKey: "PercentageTypeface").flatMap(DigitStyle.init(rawValue:)))
+             typeface: UserDefaults.standard.string(forKey: "PercentageTypeface").flatMap(DigitStyle.init(rawValue:)),
+             translucentOutline: UserDefaults.standard.bool(forKey: "TranslucentOutline") ? true : nil)
     }
 }
 
@@ -319,6 +330,7 @@ enum AppPreferences {
         defaults.set(value.colorStyle.rawValue, forKey: batteryColorStyleDefaultsKey)
         defaults.set(value.digitWeight.rawValue, forKey: digitWeightKey)
         defaults.set(value.typeface?.rawValue, forKey: "PercentageTypeface")
+        defaults.set(value.translucentOutline, forKey: "TranslucentOutline")
         defaults.set(value.steadyWidth, forKey: steadyWidthKey)
         defaults.set(value.contrastMode.rawValue, forKey: contrastModeKey)
         NotificationCenter.default.post(name: displayModeDidChangeNotification, object: nil)

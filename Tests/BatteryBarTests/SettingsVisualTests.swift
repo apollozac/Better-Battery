@@ -1114,11 +1114,43 @@ final class SettingsVisualTests: XCTestCase {
     }
 
     private let appearancePreferenceKeys = [
+        "TranslucentOutline",
         "AdaptiveConfiguration.v1", "IndicatorFormat", "PercentageTypeface",
         "ShowPercentageOnly", "PercentagePosition", "BatteryDesign", "ReverseBattery",
         "ChargingIconStyle", "PercentageTextStyle", "HidePercentSymbol", "BatteryColorStyle",
         "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode", "NumberPowerSymbol", "PercentageVisibility"
     ]
+
+    func testTranslucentOutlineControlFollowsDesignAndContrast() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            AppPreferences.applyAppearance(.init())
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            try chooseRoute(1, in: root)
+            let outline = try control(NSButton.self, "general.translucentOutline", in: root)
+            XCTAssertTrue(outline.isHidden)
+            try choosePopup("Classic", in: root)
+            XCTAssertFalse(outline.isHiddenOrHasHiddenAncestor)
+            XCTAssertEqual(outline.state, .off)
+            outline.performClick(nil)
+            XCTAssertEqual(BatteryPreviewAppearance.current.translucentOutline, true)
+            let contrast = try control(NSPopUpButton.self, "general.contrast", in: root)
+            contrast.selectItem(withTitle: BatteryContrastMode.on.title)
+            XCTAssertTrue(contrast.sendAction(contrast.action, to: contrast.target))
+            XCTAssertFalse(outline.isEnabled)
+            contrast.selectItem(withTitle: BatteryContrastMode.off.title)
+            XCTAssertTrue(contrast.sendAction(contrast.action, to: contrast.target))
+            XCTAssertTrue(outline.isEnabled)
+            XCTAssertEqual(outline.state, .on)
+            root.layoutSubtreeIfNeeded()
+            let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
+            try render(try XCTUnwrap(scroll.documentView), named: "translucent-outline")
+            outline.performClick(nil)
+            XCTAssertEqual(BatteryPreviewAppearance.current, BatteryPreviewAppearance(design: .classic))
+        }
+    }
 
     func testManualDesignAndDigitMenusUpdateTheLiveLook() throws {
         _ = NSApplication.shared

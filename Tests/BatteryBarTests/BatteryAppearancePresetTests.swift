@@ -4,10 +4,30 @@ import XCTest
 
 final class BatteryAppearancePresetTests: XCTestCase {
     private let appearanceKeys = [
+        "TranslucentOutline",
         "BatteryDesign", "ChargingIconStyle", "PercentagePosition", "PercentageTextStyle", "PercentageTypeface",
         "ReverseBattery", "ShowPercentageOnly", "HidePercentSymbol", "BatteryColorStyle",
         "PercentageDigitWeight", "SteadyPercentageWidth", "BatteryContrastMode", "NumberPowerSymbol", "PercentageVisibility"
     ]
+
+    func testTranslucentOutlineRoundTripsWithoutChangingExistingLooks() throws {
+        let original = SavedConfiguration(name: "Original", appearance: .init(design: .classic))
+        let oldData = try JSONEncoder().encode(original)
+        XCTAssertFalse(String(decoding: oldData, as: UTF8.self).contains("translucentOutline"))
+        XCTAssertEqual(try JSONDecoder().decode(SavedConfiguration.self, from: oldData), original)
+        var soft = original.appearance
+        soft.translucentOutline = true
+        var rules = AdaptiveConfiguration()
+        rules[.charging] = .init(look: .preset(.saved(.init(name: "Soft", appearance: soft))))
+        let data = try JSONEncoder().encode(rules)
+        XCTAssertEqual(try JSONDecoder().decode(AdaptiveConfiguration.self, from: data), rules)
+        withSavedDefaults(keys: appearanceKeys) {
+            AppPreferences.applyAppearance(soft)
+            XCTAssertEqual(BatteryPreviewAppearance.current, soft)
+            AppPreferences.applyAppearance(original.appearance)
+            XCTAssertEqual(BatteryPreviewAppearance.current, original.appearance)
+        }
+    }
 
     func testLooksSavedBeforeDigitStyleStillDecode() throws {
         var appearance = BatteryPreviewAppearance()

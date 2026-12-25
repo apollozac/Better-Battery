@@ -302,6 +302,7 @@ final class SettingsWindowController:
                                                      trackingMode: .selectOne, target: nil, action: nil)
     private let showPercentButton = NSButton(checkboxWithTitle: L10n.tr("Show percent symbol"), target: nil, action: nil)
     private let reverseButton = NSButton(checkboxWithTitle: L10n.tr("Reverse Battery"), target: nil, action: nil)
+    private let translucentOutlineButton = NSButton(checkboxWithTitle: L10n.tr("Translucent outline"), target: nil, action: nil)
     private let visibilityMenu = NSPopUpButton()
     private let powerSymbolButton = NSButton(checkboxWithTitle: L10n.tr("Show bolt or plug"), target: nil, action: nil)
     private let textMenu = NSPopUpButton()
@@ -310,6 +311,7 @@ final class SettingsWindowController:
     private let steadyWidthButton = NSButton(checkboxWithTitle: L10n.tr("Reserve space for three digits"), target: nil, action: nil)
     private let contrastMenu = NSPopUpButton()
     private let designMenu = NSPopUpButton()
+    private var previewsUseTranslucentOutline: Bool?
     private let chargingMenu = NSPopUpButton()
     private let colorMenu = NSPopUpButton()
     private let examplesButton = NSButton(title: L10n.tr("Examples"), target: nil, action: nil)
@@ -516,6 +518,18 @@ final class SettingsWindowController:
             control.isEnabled = !current.percentageOnly
         }
         reverseButton.state = current.reversed ? .on : .off
+        translucentOutlineButton.isHidden = !current.design.hasOutline
+        translucentOutlineButton.isEnabled = !current.percentageOnly && !current.contrastMode.isEnabled
+        translucentOutlineButton.state = current.translucentOutline == true ? .on : .off
+        let softRim = current.translucentOutline == true && !current.contrastMode.isEnabled
+        if previewsUseTranslucentOutline != softRim {
+            previewsUseTranslucentOutline = softRim
+            for (index, design) in BatteryDesign.allCases.enumerated() {
+                designMenu.item(at: index)?.image = BatteryIconRenderer.image(
+                    percentage: 62, isConnectedToPower: false, chargingIconStyle: .percentageFill,
+                    batteryDesign: design, translucentOutline: softRim)
+            }
+        }
         textMenu.selectItem(at: PercentageTextStyle.allCases.firstIndex(of: current.textStyle)!)
         typefaceMenu.selectItem(at: DigitStyle.allCases.firstIndex(of: current.digitStyle)!)
         designMenu.selectItem(at: BatteryDesign.allCases.firstIndex(of: current.design)!)
@@ -615,6 +629,7 @@ final class SettingsWindowController:
         }
         showPercentButton.identifier = .init("general.showPercent")
         reverseButton.identifier = .init("general.reverse")
+        translucentOutlineButton.identifier = .init("general.translucentOutline")
         weightMenu.identifier = .init("general.digitWeight")
         typefaceMenu.identifier = .init("general.digitStyle")
         designMenu.identifier = .init("general.design")
@@ -633,14 +648,10 @@ final class SettingsWindowController:
                                (colorMenu, BatteryColorStyle.allCases.map(\.title))] {
             menu.addItems(withTitles: titles)
         }
-        for (index, design) in BatteryDesign.allCases.enumerated() {
-            designMenu.item(at: index)?.image = BatteryIconRenderer.image(
-                percentage: 62, isConnectedToPower: false, chargingIconStyle: .percentageFill, batteryDesign: design)
-        }
         colorMenu.item(at: 1)?.toolTip = L10n.tr("Red ≤10% · Yellow ≤20%")
         colorMenu.item(at: 2)?.toolTip = L10n.tr("Low battery + green charging")
         for control: NSControl in [layoutSelector, visibilityMenu, powerSymbolButton, showPercentButton, reverseButton, textMenu, designMenu, chargingMenu, colorMenu,
-                                   typefaceMenu, weightMenu, steadyWidthButton, contrastMenu] {
+                                   typefaceMenu, weightMenu, steadyWidthButton, contrastMenu, translucentOutlineButton] {
             control.target = self
             control.action = #selector(changeSheetOption(_:))
         }
@@ -655,7 +666,7 @@ final class SettingsWindowController:
         layoutSection.identifier = .init("general.layoutGroup")
         let iconSection = SettingsVisuals.card([
             SettingsVisuals.label("Battery Icon", size: 15, weight: .semibold),
-            SettingsVisuals.row("Battery Design", control: designMenu), reverseButton,
+            SettingsVisuals.row("Battery Design", control: designMenu), translucentOutlineButton, reverseButton,
             SettingsVisuals.row("Charging Icon", control: chargingMenu), SettingsVisuals.row("Battery Color", control: colorMenu),
             SettingsVisuals.row("High-contrast fill", control: contrastMenu)
         ], afterHeading: SettingsVisuals.Space.heading)
@@ -909,6 +920,7 @@ final class SettingsWindowController:
         case powerSymbolButton: appearance.powerSymbol = powerSymbolButton.state == .on
         case showPercentButton: appearance.hidesPercentSymbol = showPercentButton.state != .on
         case reverseButton: appearance.reversed = reverseButton.state == .on
+        case translucentOutlineButton: appearance.translucentOutline = translucentOutlineButton.state == .on ? true : nil
         case textMenu: appearance.textStyle = PercentageTextStyle.allCases[textMenu.indexOfSelectedItem]
         case typefaceMenu: appearance.digitStyle = DigitStyle.allCases[typefaceMenu.indexOfSelectedItem]
         case weightMenu: appearance.digitWeight = PercentageDigitWeight.allCases[weightMenu.indexOfSelectedItem]
