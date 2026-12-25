@@ -3,6 +3,18 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.0.1</title>
+            <pubDate>Fri, 25 Dec 2026 17:02:19 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>62</sparkle:version>
+            <sparkle:shortVersionString>2.0.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Prefer the softer battery outline from macOS Tahoe? Go to <strong>Settings → General → Configure manually → Battery Icon</strong>, choose Classic, Legacy, Vertical, or Segmented, and turn on <strong>Translucent outline</strong>.</p>
+<p>The charge level, lightning bolt, and plug stay solid. The option is off by default, and High-contrast fill always keeps the outline solid.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.0.1/Better-Battery.zip" length="4258037" type="application/octet-stream" sparkle:edSignature="sN5WvAjxulemuJwKrDuvtv42Yas75gViEdXTZxFwU6ZdDQE6k6XWO72XyQZ6MGyByL7oBOLMBDFWw041xQK8Dg=="/>
+        </item>
+        <item>
             <title>2.0</title>
             <pubDate>Tue, 22 Dec 2026 07:50:40 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -38,24 +50,6 @@
 </ul>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.9/Better-Battery.zip" length="3533329" type="application/octet-stream" sparkle:edSignature="JjHXnZ1t4l7azkLphrYOwFlHNaO+PFMWQNVKd/KSvbfvix4dYgvOd7wnceV2JItsnLVKxSlFgFzvM8aOwHabAw=="/>
-        </item>
-        <item>
-            <title>1.8.3</title>
-            <pubDate>Fri, 11 Dec 2026 14:15:45 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>55</sparkle:version>
-            <sparkle:shortVersionString>1.8.3</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<ul>
-  <li>The 100% alert now waits for charging to finish, even if the menu bar already shows 100%.</li>
-  <li>Notifications settings show when alerts need permission and how to enable them.</li>
-  <li>Custom alerts no longer duplicate existing levels or offer 100% while draining or 1% while charging.</li>
-  <li>The Modern icon distinguishes 1% from empty and 99% from full.</li>
-  <li>The menu says “Not Charging” when connected to power but neither charging nor full.</li>
-  <li>Incomplete battery readings no longer trigger false 0% warnings.</li>
-</ul>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.8.3/Better-Battery.zip" length="3460230" type="application/octet-stream" sparkle:edSignature="Ml/YhTUqEcMxJUjqpEE4OVnN4708q0HkGqjcSXbQ1rHQja7AK0Q7XgZDRo35HSUokmtBggdl3vqeTyRc8ZUlBw=="/>
         </item>
     </channel>
 </rss>
