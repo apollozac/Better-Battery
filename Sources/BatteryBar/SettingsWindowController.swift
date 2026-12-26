@@ -10,11 +10,13 @@ final class CustomBatteryAlertRow: NSStackView, NSTextFieldDelegate {
     var onChange: (() -> Void)?
     private(set) var level: Int
     private let range: ClosedRange<Int>
+    private let presets: Set<Int>
     var unavailableLevels: () -> Set<Int> = { [] }
     var isEnabled: Bool { checkbox.state == .on }
 
     init(level: Int, enabled: Bool, direction: BatteryNotificationDirection) {
         range = direction.validLevels
+        presets = Set(direction == .charging ? AppPreferences.chargingNotificationPresets : AppPreferences.dischargingNotificationPresets)
         self.level = min(max(level, range.lowerBound), range.upperBound)
         super.init(frame: .zero)
         orientation = .horizontal
@@ -29,6 +31,7 @@ final class CustomBatteryAlertRow: NSStackView, NSTextFieldDelegate {
         field.alignment = .right
         field.delegate = self
         let label = L10n.tr(direction == .charging ? "Custom charging percentage" : "Custom draining percentage")
+        checkbox.setAccessibilityLabel(label)
         field.setAccessibilityLabel(label)
         field.translatesAutoresizingMaskIntoConstraints = false
         field.widthAnchor.constraint(equalToConstant: 48).isActive = true
@@ -71,7 +74,9 @@ final class CustomBatteryAlertRow: NSStackView, NSTextFieldDelegate {
     @objc private func step() {
         var candidate = stepper.integerValue
         let delta = candidate > level ? 1 : -1
-        let used = unavailableLevels()
+        // Stepping through 20% must not convert a custom alert into a preset
+        // and remove its own control mid-edit. Explicit typing still can.
+        let used = unavailableLevels().union(presets)
         while range.contains(candidate), used.contains(candidate) { candidate += delta }
         commit(candidate)
     }
@@ -278,11 +283,24 @@ final class SettingsWindowController:
 
     var onClose: (() -> Void)?
     var onShowSetup: (() -> Void)?
+    var onCancelOneTime: (() -> Void)?
 
     private let batteryHealthCache: BatteryHealthCache
     private let applicationInfo: [String: Any]
     private let notificationManager: BatteryNotificationManager?
-    private let appearancePreview = BatterySettingsPreview()
+    private let appearancePreview = BatterySettingsPreview(rowHeight: 46)
+    private let adaptiveNotice = SettingsContentSlot()
+    private lazy var adaptiveLink: NSStackView = {
+        let message = SettingsVisuals.label("Previewing General. Adaptive controls the menu bar.", size: 12, secondary: true)
+        let button = NSButton(title: L10n.tr("Adaptive"), target: self, action: #selector(selectAdaptivePane))
+        button.identifier = .init("general.manageAdaptive")
+        button.controlSize = .small
+        button.image = NSImage(systemSymbolName: "chevron.forward", accessibilityDescription: nil)
+        button.imagePosition = .imageTrailing
+        let row = NSStackView(views: [message, NSView(), button])
+        row.alignment = .centerY
+        return row
+    }()
     private let formatMenu = IndicatorPopUpButton()
     private var readingDate: Date
     private var adaptive = AdaptiveConfiguration.load()
@@ -321,6 +339,21 @@ final class SettingsWindowController:
     private let examplesStrip = NSStackView()
     private let examplesSlot = SettingsContentSlot()
     private let alertOptionsSlot = SettingsContentSlot()
+    private lazy var moreAlerts = NSButton(title: "", target: self, action: #selector(toggleAlertOptions(_:)))
+    private lazy var notificationSettings = NSButton(title: L10n.tr("Open Notification Settings"),
+                                                     target: self, action: #selector(openNotificationSettings))
+    private let oneTimeSlot = SettingsContentSlot()
+    private let oneTimeLabel = NSTextField(wrappingLabelWithString: "")
+    private lazy var oneTimeRow: NSStackView = {
+        let cancel = NSButton(title: L10n.tr("Cancel Alert"), target: self, action: #selector(cancelOneTime))
+        cancel.controlSize = .small
+        cancel.identifier = .init("alerts.cancelOneTime")
+        oneTimeLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        oneTimeLabel.identifier = .init("alerts.oneTime")
+        let row = NSStackView(views: [oneTimeLabel, NSView(), cancel])
+        row.alignment = .centerY
+        return row
+    }()
     private let toneStyle = NSPopUpButton()
     private let toneVolume = NSSlider(value: 100, minValue: 0, maxValue: 100, target: nil, action: nil)
     private let volumeIcon = NSImageView()
@@ -334,6 +367,9 @@ final class SettingsWindowController:
     private let routePicker = ConfigurationRoutePicker()
     private let routeSlot = SettingsContentSlot()
     private var manualContent: NSView?
+    private var appContent: NSView?
+    private var iconGroup: NSView?
+    private var visibilityRow: NSView?
     private var tableContent: NSView?
     private let configurationLabel = SettingsVisuals.label("Custom", size: 11, secondary: true)
     private let openAtLoginCheckbox = NSButton(
@@ -526,10 +562,14 @@ final class SettingsWindowController:
 
     private func refreshLivePreview() {
         let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-        let configuration = adaptive.resolve(AppPreferences.baseIndicator, snapshot: batterySnapshot, lowPower: lowPower)
+        let editingBase = adaptive.enabled && routePicker.selectedIndex != 2
+            && window?.toolbar?.selectedItemIdentifier == BetterBatterySettingsPane.general.toolbarIdentifier
+        let configuration = editingBase ? AppPreferences.baseIndicator :
+            adaptive.resolve(AppPreferences.baseIndicator, snapshot: batterySnapshot, lowPower: lowPower)
+        adaptiveNotice.show(editingBase ? adaptiveLink : nil)
         appearancePreview.show(configuration, snapshot: batterySnapshot, at: readingDate)
         livePreviewStateLabel.stringValue = batterySnapshot.map {
-            adaptive.enabled
+            editingBase ? $0.stateDescription : adaptive.enabled
                 ? L10n.tr("Adaptive") + " · " + AdaptiveState.current($0, lowPower: lowPower).title
                 : L10n.tr("Live • %@", $0.stateDescription)
         } ?? L10n.tr("Battery information unavailable")
@@ -547,6 +587,10 @@ final class SettingsWindowController:
         visibilityMenu.selectItem(at: PercentageVisibility.allCases.firstIndex(of: current.visibility)!)
         powerSymbolButton.state = current.powerSymbol ? .on : .off
         powerSymbolButton.isHidden = !current.percentageOnly
+        iconGroup?.isHidden = current.percentageOnly
+        let format = AppPreferences.indicatorFormat
+        visibilityRow?.isHidden = current.percentageOnly || (format != .percentage && format != .percentageAndTime)
+        steadyWidthButton.isHidden = format != .percentage
         for control: NSControl in [visibilityMenu, reverseButton, contrastMenu, designMenu, chargingMenu, colorMenu] {
             control.isEnabled = !current.percentageOnly
         }
@@ -577,9 +621,13 @@ final class SettingsWindowController:
         let name = match?.preset.title ?? L10n.tr("Custom")
         let isSaved = saved.contains { $0.appearance == current }
         saveButton.isEnabled = !isSaved
-        deleteButton.isHidden = !isSaved
+        let app = routePicker.selectedIndex == 2
+        saveButton.isHidden = app || isSaved
+        deleteButton.isHidden = app || !isSaved
         configurationLabel.toolTip = name
-        configurationLabel.stringValue = L10n.tr("Current: %@", name)
+        configurationLabel.stringValue = adaptive.enabled
+            ? (app ? L10n.tr("Adaptive") : L10n.tr("General") + " · " + name)
+            : L10n.tr("Current: %@", name)
     }
 
     func selectPane(_ pane: BetterBatterySettingsPane) {
@@ -648,12 +696,19 @@ final class SettingsWindowController:
         liveTitle.orientation = .vertical
         liveTitle.alignment = .leading
         liveTitle.spacing = 4
-        let previewHeader = NSStackView(views: [liveTitle, NSView(), appearancePreview])
+        let result = NSStackView(views: [appearancePreview, configurationLabel])
+        result.orientation = .vertical
+        result.alignment = .centerX
+        result.spacing = 0
+        configurationLabel.widthAnchor.constraint(equalTo: appearancePreview.widthAnchor).isActive = true
+        let previewHeader = NSStackView(views: [liveTitle, NSView(), result])
         previewHeader.alignment = .centerY
         appearancePreview.maximumWidth = 215
         appearancePreview.widthAnchor.constraint(equalToConstant: 215).isActive = true
-        let previewHeaderSection = sheetSection([previewHeader, examplesSlot, Self.separator()], spacing: 4)
-        examplesSlot.widthAnchor.constraint(equalTo: previewHeaderSection.widthAnchor).isActive = true
+        let previewHeaderSection = sheetSection([previewHeader, examplesSlot, adaptiveNotice], spacing: 2)
+        for slot in [examplesSlot, adaptiveNotice] {
+            slot.widthAnchor.constraint(equalTo: previewHeaderSection.widthAnchor).isActive = true
+        }
         examplesSlot.show(nil)
 
         layoutSelector.identifier = .init("general.layout")
@@ -689,22 +744,29 @@ final class SettingsWindowController:
             control.target = self
             control.action = #selector(changeSheetOption(_:))
         }
+        let visibility = SettingsVisuals.row("Show percentage", control: visibilityMenu)
+        visibilityRow = visibility
         let layoutSection = SettingsVisuals.card([
-            SettingsVisuals.label("Layout & Percentage", size: 15, weight: .semibold),
+            SettingsVisuals.heading("Layout", symbol: "rectangle.split.2x1"),
             SettingsVisuals.row("Icon position", control: layoutSelector), powerSymbolButton,
-            SettingsVisuals.row("Show percentage", control: visibilityMenu), showPercentButton,
+            visibility, showPercentButton
+        ], afterHeading: SettingsVisuals.Space.heading)
+        let digitsSection = SettingsVisuals.card([
+            SettingsVisuals.heading("Appearance", symbol: "textformat"),
             SettingsVisuals.row("Percentage Text", control: textMenu),
             SettingsVisuals.row("Digit style", control: typefaceMenu),
             SettingsVisuals.row("Digit weight", control: weightMenu), steadyWidthButton
         ], afterHeading: SettingsVisuals.Space.heading)
         layoutSection.identifier = .init("general.layoutGroup")
+        digitsSection.identifier = .init("general.digitsGroup")
         let iconSection = SettingsVisuals.card([
-            SettingsVisuals.label("Battery Icon", size: 15, weight: .semibold),
+            SettingsVisuals.heading("Battery Icon", symbol: "battery.75"),
             SettingsVisuals.row("Battery Design", control: designMenu), translucentOutlineButton, reverseButton,
             SettingsVisuals.row("Charging Icon", control: chargingMenu), SettingsVisuals.row("Battery Color", control: colorMenu),
             SettingsVisuals.row("High-contrast fill", control: contrastMenu)
         ], afterHeading: SettingsVisuals.Space.heading)
         iconSection.identifier = .init("general.iconGroup")
+        iconGroup = iconSection
         let hideApple = NSButton(title: L10n.tr("Hide Apple’s Battery…"), target: self, action: #selector(showSystemBatteryHelp))
         hideApple.image = NSImage(systemSymbolName: "questionmark.circle", accessibilityDescription: nil)
         hideApple.imagePosition = .imageLeading
@@ -714,33 +776,38 @@ final class SettingsWindowController:
         loginGroup.spacing = 4
 
         let versionLabel = Self.makeDetailLabel(Self.versionDescription(info: applicationInfo))
-        let updatesRow = NSStackView(views: [versionLabel, NSView(), checkForUpdatesButton])
-        updatesRow.alignment = .centerY
-        var supportActions = [hideApple]
+        var appRows: [NSView] = [SettingsVisuals.heading("App", symbol: "gearshape"), loginGroup, Self.separator(), versionLabel]
 #if !APP_STORE
+        var actions = [checkForUpdatesButton]
         if Self.tipURL(info: applicationInfo) != nil {
             let tip = NSButton(title: L10n.tr("Tip the Developer…"), target: self, action: #selector(openTipPage))
             tip.image = NSImage(systemSymbolName: "heart", accessibilityDescription: nil)
             tip.imagePosition = .imageLeading
-            supportActions.append(tip)
+            actions.insert(tip, at: 0)
         }
+        appRows.append(actionRow(actions, spread: actions.count == 2))
 #endif
         let setup = NSButton(title: L10n.tr("Set Up Better Battery…"), target: self, action: #selector(showSetup))
         setup.image = NSImage(systemSymbolName: "sparkles", accessibilityDescription: nil)
         setup.imagePosition = .imageLeading
         setup.identifier = .init("general.setup")
-        let appSection = SettingsVisuals.card([
-            SettingsVisuals.label("App", size: 15, weight: .semibold), loginGroup, updatesRow,
-            actionRow(supportActions, spread: true), setup
+        let setupSection = SettingsVisuals.card([
+            SettingsVisuals.heading("Menu Bar", symbol: "menubar.rectangle"),
+            actionRow([setup, hideApple])
         ], afterHeading: SettingsVisuals.Space.heading)
+        let appSection = SettingsVisuals.card(appRows, afterHeading: SettingsVisuals.Space.heading)
         appSection.identifier = .init("general.appGroup")
-        manualContent = sheetSection([layoutSection, iconSection], spacing: SettingsVisuals.Space.section)
-        for group in [layoutSection, iconSection] {
-            group.widthAnchor.constraint(equalTo: manualContent!.widthAnchor).isActive = true
+        setupSection.identifier = .init("general.setupGroup")
+        func groups(_ views: [NSView]) -> NSStackView {
+            let stack = sheetSection(views, spacing: SettingsVisuals.Space.section)
+            views.forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
+            return stack
         }
+        appContent = groups([setupSection, appSection])
+        manualContent = groups([layoutSection, digitsSection, iconSection])
         manualContent?.identifier = .init("general.manual")
-        return SettingsVisuals.page([makeConfigurationSection(), appSection],
-                                   pinnedHeader: previewHeaderSection, grouped: true)
+        let header = sheetSection([previewHeaderSection, makeConfigurationSection()], spacing: 4)
+        return SettingsVisuals.page([routeSlot], pinnedHeader: header, grouped: true)
     }
 
     private func actionRow(_ buttons: [NSButton], spread: Bool = false) -> NSStackView {
@@ -770,19 +837,17 @@ final class SettingsWindowController:
 
     private func makeConfigurationSection() -> NSView {
         configurationLabel.identifier = .init("currentConfiguration")
-        configurationLabel.alignment = .right
+        configurationLabel.alignment = .center
         configurationLabel.maximumNumberOfLines = 1
         configurationLabel.lineBreakMode = .byTruncatingTail
         configurationLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         deleteButton.bezelStyle = .accessoryBarAction
         deleteButton.toolTip = L10n.tr("Delete")
-        saveButton.toolTip = L10n.tr("Save Current Configuration…")
+        saveButton.toolTip = L10n.tr("Save Appearance…")
         saveButton.setAccessibilityLabel(saveButton.toolTip)
         saveButton.identifier = .init("general.save")
         deleteButton.identifier = .init("general.delete")
-        let header = NSStackView(views: [
-            SettingsVisuals.label("Configurations", size: 17, weight: .semibold), NSView(), configurationLabel, deleteButton, saveButton
-        ])
+        let header = NSStackView(views: [routePicker, NSView(), deleteButton, saveButton])
         header.alignment = .centerY
         header.spacing = 10
         routePicker.identifier = .init("general.configurationRoute")
@@ -790,10 +855,7 @@ final class SettingsWindowController:
         routePicker.setAccessibilityHelp(L10n.tr("Choose a suggestion or set up your indicator manually."))
         routePicker.onSelect = { [weak self] _ in self?.showConfigurationRoute() }
         rebuildTable()
-        let section = sheetSection([header, routePicker, routeSlot], spacing: 4)
-        routePicker.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
-        routeSlot.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
-        return section
+        return header
     }
 
     private var saved = SavedConfiguration.load()
@@ -808,9 +870,12 @@ final class SettingsWindowController:
             button.onSelect = { [weak self] in self?.applyConfiguration(preset) }
             return button
         }
-        var rows: [NSView] = [SettingsPresetButton.makeComparisonHeader()]
+        var rows: [NSView] = [SettingsPresetButton.makeComparisonHeader(saved: !saved.isEmpty)]
         for (index, button) in presetButtons.enumerated() {
-            if index == saved.count && index > 0 { rows.append(Self.separator()) }
+            if index == saved.count && index > 0 {
+                rows.append(Self.separator())
+                rows.append(SettingsPresetButton.makeComparisonHeader())
+            }
             rows.append(button)
         }
         let table = NSStackView(views: rows)
@@ -834,10 +899,6 @@ final class SettingsWindowController:
         routePicker.selectedIndex = 0
         rebuildTable()
         refreshAppearancePreviews()
-        if let first = presetButtons.first {
-            window?.contentView?.layoutSubtreeIfNeeded()
-            first.enclosingScrollView?.documentView?.scroll(.zero)
-        }
     }
 
     private weak var confirmSave: NSButton?
@@ -846,7 +907,7 @@ final class SettingsWindowController:
         guard let window else { return }
         let recipe = BatteryPreviewAppearance.current
         let alert = NSAlert()
-        alert.messageText = L10n.tr("Save Current Configuration…")
+        alert.messageText = L10n.tr("Save Appearance…")
         alert.informativeText = L10n.tr("Choose a unique name (up to 32 characters).")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 290, height: 24))
         field.delegate = self
@@ -885,10 +946,18 @@ final class SettingsWindowController:
         refreshAppearancePreviews()
     }
 
-    @objc private func showConfigurationRoute() {
-        if let content = routePicker.selectedIndex == 1 ? manualContent : tableContent {
-            routeSlot.show(content)
+    private func showConfigurationRoute() {
+        let content = switch routePicker.selectedIndex {
+        case 1: manualContent
+        case 2: appContent
+        default: tableContent
         }
+        routeSlot.show(content)
+        guard let scroll = routeSlot.enclosingScrollView else { return }
+        refreshGeneralControls()
+        window?.contentView?.layoutSubtreeIfNeeded()
+        scroll.documentView?.scroll(.zero)
+        window?.recalculateKeyViewLoop()
     }
 
     private func configureExamples() {
@@ -919,7 +988,8 @@ final class SettingsWindowController:
     private func refreshExamples() {
         let base = AppPreferences.baseIndicator
         for preview in examplePreviews {
-            let layout = adaptive.resolve(base, snapshot: preview.snapshot, lowPower: false)
+            let layout = routePicker.selectedIndex == 2
+                ? adaptive.resolve(base, snapshot: preview.snapshot, lowPower: false) : base
             preview.maximumWidth = 96
             preview.show(layout, snapshot: preview.snapshot, at: readingDate)
         }
@@ -1012,6 +1082,8 @@ final class SettingsWindowController:
                     action: charging ? #selector(toggleChargingNotificationThreshold(_:)) : #selector(toggleDischargingNotificationThreshold(_:)))
                 button.tag = level
                 button.font = .systemFont(ofSize: 13)
+                let context = L10n.tr(charging ? "Battery Charging" : "Battery Draining")
+                button.setAccessibilityLabel(context + ", " + button.title)
                 if charging { chargingNotificationThresholdCheckboxes[level] = button }
                 else { dischargingNotificationThresholdCheckboxes[level] = button }
                 return button
@@ -1037,22 +1109,13 @@ final class SettingsWindowController:
         configureCustomRows(charging: false)
         configureCustomRows(charging: true)
         func thresholdCard(charging: Bool) -> NSView {
-            let label = SettingsVisuals.label(charging ? "Notify when the level rises to:" : "Notify when the level falls to:", size: 12, secondary: true)
             let levels = thresholds(charging: charging)
             let custom = charging ? chargingCustomStack : drainingCustomStack
-            let controls = NSStackView(views: [label, levels, custom])
-            controls.orientation = .vertical
-            controls.alignment = .leading
-            controls.spacing = SettingsVisuals.Space.related
-            [label, levels, custom].forEach { $0.widthAnchor.constraint(equalTo: controls.widthAnchor).isActive = true }
             let heading = SettingsVisuals.heading(charging ? "Battery Charging" : "Battery Draining",
                 symbol: charging ? "arrow.up.circle.fill" : "arrow.down.circle.fill",
                 color: charging ? .systemGreen : .systemOrange)
-            let example = SettingsVisuals.directionExample(charging: charging)
-            let header = NSStackView(views: [heading, NSView(), example])
-            header.alignment = .centerY
-            header.spacing = SettingsVisuals.Space.related
-            return SettingsVisuals.card([header, controls], spacing: SettingsVisuals.Space.related)
+            return SettingsVisuals.card([heading, levels, custom], spacing: SettingsVisuals.Space.related,
+                                        afterHeading: SettingsVisuals.Space.heading)
         }
         let draining = thresholdCard(charging: false)
         let charging = thresholdCard(charging: true)
@@ -1077,7 +1140,7 @@ final class SettingsWindowController:
         previewItem.submenu = previewMenu
         testButton.menu?.addItem(previewItem)
         testButton.setAccessibilityLabel(L10n.tr("Test notification sound"))
-        let settingsButton = NSButton(title: L10n.tr("Open Notification Settings"), target: self, action: #selector(openNotificationSettings))
+        let settingsButton = notificationSettings
         let helpButton = NSButton(title: L10n.tr("About Low Battery Alerts…"), target: self, action: #selector(showLowBatteryHelp))
         helpButton.image = NSImage(systemSymbolName: "info.circle", accessibilityDescription: nil)
         helpButton.imagePosition = .imageLeading
@@ -1091,7 +1154,8 @@ final class SettingsWindowController:
         deliveryActions.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.show(nil)
-        let disclosure = NSButton(title: L10n.tr("More alerts"), target: self, action: #selector(toggleAlertOptions(_:)))
+        let disclosure = moreAlerts
+        updateMoreAlertsTitle()
         disclosure.identifier = .init("alerts.disclosure")
         disclosure.isBordered = false
         disclosure.font = .systemFont(ofSize: 13, weight: .medium)
@@ -1103,11 +1167,25 @@ final class SettingsWindowController:
         let footer = sheetSection([actionRow([disclosure, helpButton], spread: true), alertOptionsSlot], spacing: 0)
         alertOptionsSlot.widthAnchor.constraint(equalTo: footer.widthAnchor).isActive = true
         let delivery = SettingsVisuals.card([
-            makeToneControls(), deliveryControls, footer
+            SettingsVisuals.heading("Sound & Delivery", symbol: "speaker.wave.2"),
+            makeToneControls(), deliveryControls, Self.separator(), footer
         ], spacing: SettingsVisuals.Space.related)
         permissionSlot.show(nil)
-        return SettingsVisuals.page([draining, charging, delivery], pinnedHeader: permissionSlot)
+        oneTimeSlot.show(nil)
+        let header = sheetSection([permissionSlot, oneTimeSlot], spacing: 0)
+        for slot in [permissionSlot, oneTimeSlot] {
+            slot.widthAnchor.constraint(equalTo: header.widthAnchor).isActive = true
+        }
+        return SettingsVisuals.page([draining, charging, delivery], pinnedHeader: header)
     }
+
+    private func updateMoreAlertsTitle() {
+        let options = BatteryAlertOptions.load()
+        let count = [options.disconnect, options.slowCharge, options.minutes > 0, options.repeatLow].filter { $0 }.count
+        moreAlerts.title = L10n.tr("More alerts") + (count == 0 ? "" : " (\(count))")
+    }
+
+    @objc private func cancelOneTime() { onCancelOneTime?() }
 
     @objc private func toggleAlertOptions(_ sender: NSButton) {
         let expanded = alertOptionsSlot.subviews.isEmpty
@@ -1205,6 +1283,7 @@ final class SettingsWindowController:
             BatteryAlertOptions(disconnect: disconnectWarning.state == .on, slowCharge: slowWarning.state == .on,
                                 minutes: BatteryAlertOptions.timeChoices[timeWarning.indexOfSelectedItem],
                                 repeatLow: repeatWarning.state == .on).store()
+            updateMoreAlertsTitle()
             refreshNotificationAuthorizationStatus()
         }
     }
@@ -1232,7 +1311,10 @@ final class SettingsWindowController:
         let stack = direction == .charging ? chargingCustomStack : drainingCustomStack
         let row = CustomBatteryAlertRow(level: level, enabled: enabled, direction: direction)
         row.unavailableLevels = { [weak self, weak row] in
-            Set(self?.customRows(direction).filter { $0 !== row && $0.isEnabled }.map(\.level) ?? [])
+            guard let self else { return [] }
+            let buttons = direction == .charging ? self.chargingNotificationThresholdCheckboxes : self.dischargingNotificationThresholdCheckboxes
+            let selected = buttons.compactMap { $0.value.state == .on ? $0.key : nil }
+            return Set(self.customRows(direction).filter { $0 !== row && $0.isEnabled }.map(\.level)).union(selected)
         }
         row.onChange = { [weak self] in self?.saveLevels(direction) }
         stack.addArrangedSubview(row)
@@ -1316,12 +1398,23 @@ final class SettingsWindowController:
     }
 
     func refreshNotificationControls() {
+        presentOneTimeAlert(notificationManager?.oneTimeAlert)
         for direction in [BatteryNotificationDirection.discharging, .charging] {
             let levels = AppPreferences.notificationLevels(direction)
             let buttons = direction == .charging ? chargingNotificationThresholdCheckboxes : dischargingNotificationThresholdCheckboxes
             for (level, button) in buttons { button.state = levels.contains(level) ? .on : .off }
         }
         refreshNotificationAuthorizationStatus()
+    }
+
+    func presentOneTimeAlert(_ alert: OneTimeBatteryAlert?) {
+        guard let alert else {
+            oneTimeSlot.show(nil)
+            return
+        }
+        let direction = L10n.tr(alert.direction == .charging ? "Battery Charging" : "Battery Draining")
+        oneTimeLabel.stringValue = [L10n.tr("One-Time Alert"), direction, L10n.percentage(alert.threshold)].joined(separator: " · ")
+        oneTimeSlot.show(oneTimeRow)
     }
 
     private func showNotificationStatus(_ message: String) {
@@ -1346,20 +1439,23 @@ final class SettingsWindowController:
 
     func presentAuthorization(_ status: UNAuthorizationStatus, feedback: String? = nil) {
         let message: String
+        let selected = AppPreferences.hasAnyNotificationThreshold || BatteryAlertOptions.load().enabled
+            || notificationManager?.oneTimeAlert != nil
         switch status {
         case .authorized, .provisional, .ephemeral:
-            message = AppPreferences.hasAnyNotificationThreshold || BatteryAlertOptions.load().enabled
-                || notificationManager?.oneTimeAlert != nil
+            message = selected
                 ? L10n.tr("Notifications are enabled.")
                 : L10n.tr("Notifications are off until you choose a battery level.")
         case .denied:
             message = L10n.tr("Notifications are disabled in System Settings.")
         case .notDetermined:
-            message = L10n.tr("Your selected alerts are off until you allow notifications.")
+            message = selected ? L10n.tr("Your selected alerts are off until you allow notifications.")
+                : L10n.tr("Notifications are off until you choose a battery level.")
         @unknown default:
             message = L10n.tr("Notification permission is unavailable.")
         }
         let needsPermission = status == .notDetermined || status == .denied
+        notificationSettings.isHidden = needsPermission
         if needsPermission {
             permissionLabel.stringValue = message
             enableButton.title = status == .denied ? L10n.tr("Open Notification Settings") : L10n.tr("Enable Notifications")

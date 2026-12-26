@@ -324,3 +324,14 @@
 "Charging time" = "Oplaadtijd";
 "Until you unplug or quit Better Battery." = "Tot je de voeding loskoppelt of Better Battery stopt.";
 "Until you plug in or quit Better Battery." = "Tot je de voeding aansluit of Better Battery stopt.";
+
+"This choice turns off Adaptive." = "Deze keuze schakelt ‘Adaptief’ uit.";
+"Hide Apple’s Battery (optional)" = "Verberg Apples batterij (optioneel)";
+"Edit rules" = "Wijzig regels";
+"Restore custom rules" = "Herstel eigen regels";
+"Preview how your indicator changes with battery level and power source." = "Bekijk hoe de indicator verandert met het batterijniveau en de voedingsbron.";
+"Presets" = "Voorinstellingen";
+"Customize" = "Pas aan";
+"Saved" = "Bewaard";
+"Save Appearance…" = "Bewaar weergave…";
+"Previewing General. Adaptive controls the menu bar." = "Voorvertoning van ‘Algemeen’. De menubalk gebruikt ‘Adaptief’.";

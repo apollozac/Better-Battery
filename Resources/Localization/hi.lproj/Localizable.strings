@@ -324,3 +324,14 @@
 "Charging time" = "चार्जिंग का समय";
 "Until you unplug or quit Better Battery." = "पावर से डिस्कनेक्ट करने या Better Battery बंद करने तक।";
 "Until you plug in or quit Better Battery." = "पावर से कनेक्ट करने या Better Battery बंद करने तक।";
+
+"This choice turns off Adaptive." = "यह विकल्प चुनने पर “अनुकूली” बंद हो जाएगा।";
+"Hide Apple’s Battery (optional)" = "Apple की बैटरी छिपाएँ (वैकल्पिक)";
+"Edit rules" = "नियम बदलें";
+"Restore custom rules" = "कस्टम नियम बहाल करें";
+"Preview how your indicator changes with battery level and power source." = "देखें कि बैटरी स्तर और पावर स्रोत के अनुसार संकेतक कैसे बदलता है।";
+"Presets" = "प्रीसेट";
+"Customize" = "कस्टमाइज़ करें";
+"Saved" = "सहेजे गए";
+"Save Appearance…" = "स्वरूप सहेजें…";
+"Previewing General. Adaptive controls the menu bar." = "“सामान्य” का प्रीव्यू। मेनू बार में “अनुकूली” लागू है।";

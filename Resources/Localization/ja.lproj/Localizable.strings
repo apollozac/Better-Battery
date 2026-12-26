@@ -324,3 +324,14 @@
 "Charging time" = "充電時間";
 "Until you unplug or quit Better Battery." = "電源を外すか、Better Batteryを終了するまで有効です。";
 "Until you plug in or quit Better Battery." = "電源につなぐか、Better Batteryを終了するまで有効です。";
+
+"This choice turns off Adaptive." = "この選択で「自動切替」がオフになります。";
+"Hide Apple’s Battery (optional)" = "Appleのバッテリー表示を隠す（任意）";
+"Edit rules" = "ルールを編集";
+"Restore custom rules" = "カスタムルールを復元";
+"Preview how your indicator changes with battery level and power source." = "バッテリー残量や電源による表示の変化を確認できます。";
+"Presets" = "プリセット";
+"Customize" = "カスタマイズ";
+"Saved" = "保存済み";
+"Save Appearance…" = "外観を保存…";
+"Previewing General. Adaptive controls the menu bar." = "「一般」のプレビューです。メニューバーには「自動切替」が適用されます。";

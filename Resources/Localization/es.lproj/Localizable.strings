@@ -324,3 +324,14 @@
 "Charging time" = "Tiempo de carga";
 "Until you unplug or quit Better Battery." = "Hasta que desconectes el Mac o salgas de Better Battery.";
 "Until you plug in or quit Better Battery." = "Hasta que conectes el Mac a la corriente o salgas de Better Battery.";
+
+"This choice turns off Adaptive." = "Esta opción desactiva el modo «Adaptativo».";
+"Hide Apple’s Battery (optional)" = "Ocultar la batería de Apple (opcional)";
+"Edit rules" = "Editar reglas";
+"Restore custom rules" = "Restaurar reglas personalizadas";
+"Preview how your indicator changes with battery level and power source." = "Comprueba cómo cambia el indicador según el nivel de batería y la fuente de alimentación.";
+"Presets" = "Preajustes";
+"Customize" = "Personalizar";
+"Saved" = "Guardados";
+"Save Appearance…" = "Guardar aspecto…";
+"Previewing General. Adaptive controls the menu bar." = "Vista previa de «General». La barra de menús usa el modo «Adaptativo».";

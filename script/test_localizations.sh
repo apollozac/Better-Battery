@@ -33,6 +33,11 @@ checks=(
     BatterySetupTests/testSetupLaunchHonorsFirstRunAndExplicitReplay
     BatterySetupTests/testSetupMergesOnlyEditedAlerts
     BatterySetupTests/testSetupPreviewPreservesAdaptiveUntilExplicitSelection
+    SettingsVisualTests/testPreviewEditsGeneralWithoutDisablingAdaptiveOrChangingSavedLooks
+    SettingsVisualTests/testOneTimeAlertIsSeparateFromRecurringLevels
+    AdaptivePaneTests/testPreviewAndDisclosureDoNotApplyRulesOrWritePreferences
+    AdaptivePaneTests/testRestoreAfterComparingTemplatesKeepsNewEnablementAndSavedAppearance
+    AdaptivePaneTests/testMenuSyncDoesNotEchoEditsOrRestoreStaleRules
     SettingsVisualTests/testWelcomePagesFitAndSaveOnlyOnFinish
     SettingsVisualTests/testSetupCanBeReopenedAndSkippedWithoutApplyingDraft
     LocalizationTests/testActiveConfigurationStringsMatchRequestedCatalog

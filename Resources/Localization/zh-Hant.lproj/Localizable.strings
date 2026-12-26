@@ -324,3 +324,14 @@
 "Charging time" = "充電時間";
 "Until you unplug or quit Better Battery." = "拔除電源或結束 Better Battery 後即失效。";
 "Until you plug in or quit Better Battery." = "接上電源或結束 Better Battery 後即失效。";
+
+"This choice turns off Adaptive." = "選擇此項會關閉「自動調整」。";
+"Hide Apple’s Battery (optional)" = "隱藏 Apple 電池圖像（選用）";
+"Edit rules" = "編輯規則";
+"Restore custom rules" = "還原自訂規則";
+"Preview how your indicator changes with battery level and power source." = "預覽電池指示器如何隨電量和供電方式變化。";
+"Presets" = "預設配置";
+"Customize" = "自訂";
+"Saved" = "已儲存";
+"Save Appearance…" = "儲存外觀…";
+"Previewing General. Adaptive controls the menu bar." = "正在預覽「一般」設定。選單列使用「自動調整」設定。";

@@ -1,6 +1,6 @@
 import AppKit
 
-/// Two light-weight routes through the same settings. These are navigation,
+/// Lightweight routes through the same settings. These are navigation,
 /// not appearance choices: switching route never changes the saved indicator.
 @MainActor
 final class ConfigurationRoutePicker: NSView {
@@ -19,8 +19,9 @@ final class ConfigurationRoutePicker: NSView {
         setAccessibilityLabel(L10n.tr("Configurations"))
         setAccessibilityHelp(L10n.tr("Choose a suggestion or set up your indicator manually."))
         let recipes = [
-            (L10n.tr("Suggested configurations"), "square.grid.2x2", "suggested"),
-            (L10n.tr("Configure manually"), "slider.horizontal.3", "manual")
+            (L10n.tr("Presets"), "square.grid.2x2", "suggested"),
+            (L10n.tr("Customize"), "slider.horizontal.3", "manual"),
+            (L10n.tr("App"), "gearshape", "app")
         ]
         tabs = recipes.enumerated().map { index, item in
             let tab = ConfigurationRouteTab(title: item.0, symbol: item.1)
@@ -37,7 +38,7 @@ final class ConfigurationRoutePicker: NSView {
         let row = NSStackView(views: tabs)
         row.orientation = .horizontal
         row.alignment = .centerY
-        row.spacing = 24
+        row.spacing = 18
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -61,19 +62,9 @@ final class ConfigurationRoutePicker: NSView {
     }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: tabs.map { $0.intrinsicContentSize.width }.reduce(0, +) + 24, height: 36)
+        NSSize(width: tabs.map { $0.intrinsicContentSize.width }.reduce(0, +) + 36, height: 36)
     }
 
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        needsDisplay = true
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        NSColor.separatorColor.setFill()
-        let thickness = 1 / (window?.backingScaleFactor ?? 2)
-        NSRect(x: bounds.minX, y: bounds.minY, width: bounds.width, height: thickness).fill()
-    }
 }
 
 @MainActor

@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 import XCTest
 @testable import BatteryBar
 
@@ -69,6 +70,22 @@ final class BatterySetupTests: XCTestCase {
         XCTAssertFalse(reopened.hasAlerts)
         XCTAssertFalse(reopened.selected(20, direction: .discharging))
         XCTAssertFalse(reopened.selected(80, direction: .charging))
+    }
+
+    func testFinishingBeforePermissionLookupCompletesOnlyAsksForSelectedAlerts() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var draft = BatterySetupDraft(defaults: defaults)
+        XCTAssertTrue(draft.shouldRequestPermission(nil))
+        XCTAssertTrue(draft.shouldRequestPermission(.notDetermined))
+        XCTAssertFalse(draft.shouldRequestPermission(.authorized))
+        XCTAssertFalse(draft.shouldRequestPermission(.denied))
+        XCTAssertFalse(draft.shouldRequestPermission(.provisional))
+        draft.setAlert(20, direction: .discharging, enabled: false)
+        draft.setAlert(80, direction: .charging, enabled: false)
+        XCTAssertFalse(draft.shouldRequestPermission(nil))
+        XCTAssertFalse(draft.shouldRequestPermission(.notDetermined))
     }
 
     func testSetupPreviewPreservesAdaptiveUntilExplicitSelection() throws {

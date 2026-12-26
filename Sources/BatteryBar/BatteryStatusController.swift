@@ -571,6 +571,19 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         settingsWindowController?.refreshAppearancePreviews()
     }
 
+    // Finder and Spotlight can reopen the app even when the menu bar is crowded.
+    // Preserve the current page and any in-progress sheet or setup draft.
+    func reopen() {
+        if let setupController {
+            setupController.present()
+        } else if let window = settingsWindowController?.window {
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openPane(.general)
+        }
+    }
+
     func showSetup() {
         if let setupController {
             setupController.present()
@@ -631,6 +644,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             }
 #endif
             controller.onShowSetup = { [weak self] in self?.showSetup() }
+            controller.onCancelOneTime = { [weak self] in self?.cancelOneTime() }
             controller.onClose = { [weak self, weak controller] in
                 guard self?.settingsWindowController === controller else {
                     return

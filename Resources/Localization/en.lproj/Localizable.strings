@@ -324,3 +324,14 @@
 "Charging time" = "Charging time";
 "Until you unplug or quit Better Battery." = "Until you unplug or quit Better Battery.";
 "Until you plug in or quit Better Battery." = "Until you plug in or quit Better Battery.";
+
+"This choice turns off Adaptive." = "This choice turns off Adaptive.";
+"Hide Apple’s Battery (optional)" = "Hide Apple’s Battery (optional)";
+"Edit rules" = "Edit rules";
+"Restore custom rules" = "Restore custom rules";
+"Preview how your indicator changes with battery level and power source." = "Preview how your indicator changes with battery level and power source.";
+"Presets" = "Presets";
+"Customize" = "Customize";
+"Saved" = "Saved";
+"Save Appearance…" = "Save Appearance…";
+"Previewing General. Adaptive controls the menu bar." = "Previewing General. Adaptive controls the menu bar.";

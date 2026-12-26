@@ -13,15 +13,15 @@ final class ConfigurationRoutePickerTests: XCTestCase {
         let before = BatteryPreviewAppearance.current
         let picker = ConfigurationRoutePicker()
         let tabs = buttons(in: picker)
-        XCTAssertEqual(tabs.map(\.title), [L10n.tr("Suggested configurations"), L10n.tr("Configure manually")])
+        XCTAssertEqual(tabs.map(\.title), [L10n.tr("Presets"), L10n.tr("Customize"), L10n.tr("App")])
         XCTAssertEqual(picker.selectedIndex, 0)
-        XCTAssertEqual(tabs.map(\.state), [.on, .off])
+        XCTAssertEqual(tabs.map(\.state), [.on, .off, .off])
         XCTAssertTrue(tabs.allSatisfy { !$0.isBordered && $0.acceptsFirstResponder && $0.accessibilityRole() == .radioButton })
         var changes: [Int] = []
         picker.onSelect = { changes.append($0) }
         tabs[1].performClick(nil)
         XCTAssertEqual(picker.selectedIndex, 1)
-        XCTAssertEqual(tabs.map(\.state), [.off, .on])
+        XCTAssertEqual(tabs.map(\.state), [.off, .on, .off])
         XCTAssertEqual(changes, [1])
         XCTAssertTrue(tabs[0].accessibilityPerformPress())
         XCTAssertEqual(changes, [1, 0])
@@ -45,10 +45,12 @@ final class ConfigurationRoutePickerTests: XCTestCase {
         picker.onSelect = { changes.append($0) }
         tabs[0].keyDown(with: right)
         XCTAssertEqual(picker.selectedIndex, 1)
-        XCTAssertEqual(tabs.map(\.state), [.off, .on])
+        XCTAssertEqual(tabs.map(\.state), [.off, .on, .off])
         tabs[1].keyDown(with: right)
-        XCTAssertEqual(picker.selectedIndex, 1)
-        XCTAssertEqual(changes, [1], "At the end, navigation must not reselect or emit another callback")
+        XCTAssertEqual(picker.selectedIndex, 2)
+        XCTAssertEqual(tabs.map(\.state), [.off, .off, .on])
+        tabs[2].keyDown(with: right)
+        XCTAssertEqual(changes, [1, 2], "At the end, navigation must not reselect or emit another callback")
     }
 
     func testLocalizedNavigationFitsAndMaintainsItsSizeWhenSelected() {
@@ -57,7 +59,7 @@ final class ConfigurationRoutePickerTests: XCTestCase {
         picker.frame = NSRect(x: 0, y: 0, width: 572, height: 36)
         picker.layoutSubtreeIfNeeded()
         let tabs = buttons(in: picker)
-        XCTAssertEqual(tabs.count, 2)
+        XCTAssertEqual(tabs.count, 3)
         let before = tabs.map(\.frame)
         for tab in tabs {
             XCTAssertTrue(picker.bounds.insetBy(dx: -1, dy: -1).contains(tab.convert(tab.bounds, to: picker)))

@@ -414,10 +414,10 @@ final class SettingsPresetButton: NSButton {
         needsDisplay = true
     }
 
-    static func makeComparisonHeader() -> NSView {
+    static func makeComparisonHeader(saved: Bool = false) -> NSView {
         let header = NSView()
         header.identifier = .init("general.presets.header")
-        let name = SettingsVisuals.label("Preset", size: 12, secondary: true)
+        let name = SettingsVisuals.label(saved ? "Saved" : "Preset", size: 12, secondary: true)
         let battery = SettingsVisuals.label("On Battery", size: 12, secondary: true)
         let charging = SettingsVisuals.label("Charging", size: 12, secondary: true)
         battery.alignment = .center
@@ -615,30 +615,6 @@ enum SettingsVisuals {
             scroll.bottomAnchor.constraint(equalTo: root.bottomAnchor)
         ])
         return root
-    }
-
-    static func directionExample(charging: Bool) -> NSView {
-        let from = charging ? 79 : 21
-        let to = charging ? 80 : 20
-        func battery(_ value: Int) -> NSView {
-            let image = NSImageView(image: BatteryIconRenderer.image(percentage: value, isConnectedToPower: charging, chargingIconStyle: .percentageFill, batteryDesign: .modern))
-            image.contentTintColor = charging ? .systemGreen : .systemOrange
-            let number = label(L10n.percentage(value), size: 18, weight: .medium)
-            number.font = .monospacedDigitSystemFont(ofSize: 18, weight: .medium)
-            let row = NSStackView(views: [image, number])
-            row.spacing = 6
-            return row
-        }
-        let arrow = label("→", size: 20, secondary: true)
-        let bell = NSImageView(image: NSImage(systemSymbolName: "bell.badge", accessibilityDescription: L10n.tr("Notification")) ?? NSImage())
-        bell.contentTintColor = .controlAccentColor
-        let example = NSStackView(views: [battery(from), arrow, battery(to), bell])
-        example.orientation = .horizontal
-        example.alignment = .centerY
-        example.spacing = 10
-        example.setAccessibilityElement(true)
-        example.setAccessibilityLabel(L10n.tr(charging ? "Example: charging from %d to %d percent" : "Example: draining from %d to %d percent", from, to))
-        return example
     }
 }
 

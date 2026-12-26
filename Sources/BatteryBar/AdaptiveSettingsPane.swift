@@ -16,6 +16,15 @@ final class IndicatorPopUpButton: NSPopUpButton {
 final class AdaptiveSettingsPane: NSObject {
     private let toggle = NSSwitch()
     private let templates = NSPopUpButton()
+    private let guidance = NSTextField(wrappingLabelWithString: "")
+    private let editRules = NSButton(title: L10n.tr("Edit rules"), target: nil, action: nil)
+    private let restoreCustom = NSButton(title: L10n.tr("Restore custom rules"), target: nil, action: nil)
+    private let content = SettingsContentSlot()
+    private lazy var examples = makeExamples()
+    private lazy var rulesTable = makeRulesTable()
+    private var samples: [AdaptiveState: BatterySettingsPreview] = [:]
+    private var customRules: [AdaptiveState: AdaptiveConfiguration.Rule]?
+    private var editingWhileOff = false
     private let looks: [AdaptiveConfiguration.Look]
     private var configuration: AdaptiveConfiguration
     private let onChange: (AdaptiveConfiguration) -> Void
@@ -54,12 +63,50 @@ final class AdaptiveSettingsPane: NSObject {
         templates.menu?.autoenablesItems = false
         templates.target = self
         templates.action = #selector(edit)
-        let guidance = SettingsVisuals.label(
-            "Use these settings as the battery state changes. The first matching row wins.",
-            size: 11, secondary: true)
+        restoreCustom.identifier = .init("adaptive.restoreCustom")
+        restoreCustom.controlSize = .small
+        restoreCustom.target = self
+        restoreCustom.action = #selector(edit)
+        guidance.font = .systemFont(ofSize: 11)
+        guidance.textColor = .secondaryLabelColor
         let options = SettingsVisuals.card([heading, SettingsVisuals.row("Choose a starting point", control: templates),
-                                           guidance], spacing: 6)
+                                           restoreCustom, guidance], spacing: 6)
 
+        editRules.identifier = .init("adaptive.editRules")
+        editRules.isBordered = false
+        editRules.font = .systemFont(ofSize: 13, weight: .medium)
+        editRules.imagePosition = .imageLeading
+        editRules.contentTintColor = .labelColor
+        editRules.target = self
+        editRules.action = #selector(toggleEditor)
+        let rules = SettingsVisuals.card([editRules, content], spacing: SettingsVisuals.Space.related)
+        content.widthAnchor.constraint(equalTo: rules.widthAnchor, constant: -2 * SettingsVisuals.Space.margin).isActive = true
+        return SettingsVisuals.page([options, rules], grouped: true)
+    }
+
+    private func makeExamples() -> NSView {
+        let states: [AdaptiveState] = [.below10, .onBattery, .charging]
+        let strip = columns(states.map { state in
+            let title = NSTextField(wrappingLabelWithString: state.title)
+            title.font = .systemFont(ofSize: 12, weight: .medium)
+            title.textColor = .secondaryLabelColor
+            title.alignment = .center
+            let preview = BatterySettingsPreview(scale: 1.3, rowHeight: 36)
+            preview.maximumWidth = 145
+            samples[state] = preview
+            let sample = NSStackView(views: [preview, title])
+            sample.orientation = .vertical
+            sample.alignment = .centerX
+            sample.spacing = 2
+            title.widthAnchor.constraint(equalTo: sample.widthAnchor).isActive = true
+            preview.widthAnchor.constraint(equalTo: sample.widthAnchor).isActive = true
+            return sample
+        })
+        strip.identifier = .init("adaptive.examples")
+        return strip
+    }
+
+    private func makeRulesTable() -> NSView {
         let headings = ["Power state", "Appearance", "Format"].map {
             SettingsVisuals.label($0, size: 11, weight: .medium, secondary: true)
         }
@@ -84,8 +131,12 @@ final class AdaptiveSettingsPane: NSObject {
             controls.append(separator)
             controls.append(columns([sample, look, format]))
         }
-        let table = SettingsVisuals.card(controls, spacing: 5)
-        return SettingsVisuals.page([options, table], grouped: true)
+        let table = NSStackView(views: controls)
+        table.orientation = .vertical
+        table.alignment = .leading
+        table.spacing = 5
+        controls.forEach { $0.widthAnchor.constraint(equalTo: table.widthAnchor).isActive = true }
+        return table
     }
 
     private func columns(_ cells: [NSView]) -> NSStackView {
@@ -115,38 +166,71 @@ final class AdaptiveSettingsPane: NSObject {
         return button
     }
 
+    @objc private func toggleEditor() {
+        editingWhileOff.toggle()
+        refresh(snapshot: snapshot)
+    }
+
     @objc private func edit(_ sender: NSControl) {
         if sender === toggle {
             configuration.enabled = toggle.state == .on
+            editingWhileOff = false
+        } else if sender === restoreCustom {
+            guard let customRules else { return }
+            configuration.rules = customRules
+            self.customRules = nil
         } else if sender === templates {
             let index = templates.indexOfSelectedItem
             guard AdaptiveConfiguration.Template.allCases.indices.contains(index) else { return }
+            // Keep the last custom set while comparing multiple templates. Never
+            // restore the switch state along with the appearance and format rules.
+            if configuration.template == nil { customRules = configuration.rules }
             configuration.rules = AdaptiveConfiguration.Template.allCases[index].rules
         } else {
             let state = AdaptiveState.allCases[sender.tag]
             guard let row = rows[state] else { return }
+            let previous = configuration[state]
             if sender === row.look {
                 configuration[state].look = looks[row.look.indexOfSelectedItem]
             } else {
                 let index = row.format.indexOfSelectedItem
                 configuration[state].format = index == 0 ? nil : state.formats[index - 1]
             }
+            if configuration[state] != previous { customRules = nil }
         }
         refresh(snapshot: snapshot)
         onChange(configuration)
     }
 
     func sync(_ value: AdaptiveConfiguration) {
+        if value.enabled != configuration.enabled { editingWhileOff = false }
+        if value.rules != configuration.rules { customRules = nil }
         configuration = value
     }
 
     func refresh(snapshot: BatterySnapshot?) {
         toggle.state = configuration.enabled ? .on : .off
+        let expanded = configuration.enabled || editingWhileOff
+        editRules.isHidden = configuration.enabled
+        editRules.image = NSImage(systemSymbolName: expanded ? "chevron.down" : "chevron.forward", accessibilityDescription: nil)
+        editRules.setAccessibilityExpanded(expanded)
+        restoreCustom.isHidden = customRules == nil
+        guidance.stringValue = expanded
+            ? L10n.tr("Use these settings as the battery state changes. The first matching row wins.")
+            : L10n.tr("Preview how your indicator changes with battery level and power source.")
+        content.show(expanded ? rulesTable : examples)
         let choices = AdaptiveConfiguration.Template.allCases
         templates.lastItem?.isHidden = configuration.template != nil
         templates.selectItem(at: configuration.template.flatMap { choices.firstIndex(of: $0) } ?? choices.count)
         let base = AppPreferences.baseIndicator
         let now = Date()
+        if !expanded {
+            for (state, preview) in samples {
+                preview.show(configuration[state].resolve(base), snapshot: state.example, at: now)
+            }
+            self.snapshot = snapshot
+            return
+        }
         for (state, row) in rows {
             let rule = configuration[state]
             row.look.selectItem(at: looks.firstIndex(of: rule.look) ?? 0)

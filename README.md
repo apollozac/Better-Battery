@@ -22,13 +22,16 @@ signed with Developer ID and notarized by Apple.
 
 ## What it does
 
-- Shows the percentage beside the battery by default. In General → Configure
-  manually, show it only below 50% or 20%, on battery, or while charging.
+- Shows the percentage beside the battery by default. In **General → Customize**,
+  show it only below 50% or 20%, on battery, or while charging.
 - Use the menu next to **Menu Bar** to show time remaining,
   hours and minutes (6:24), a percentage with time, or a projected empty or
   full time. The percentage returns when macOS has no applicable estimate.
 - **Adaptive** (off by default) lets you use different layouts and formats as
-  power changes. Start with Color, Minimal, or Classic, then edit any row.
+  power changes. Preview three examples or choose **Edit rules** to adjust
+  each state before turning Adaptive on. While Adaptive is on, **Presets**
+  and **Customize** preview your General settings without changing which
+  rule controls the menu bar.
   On battery, levels below 10% and 20% take priority over Low Power Mode.
   Connected Macs use the charging, full, or not charging row. Turn Adaptive
   off to return to General. Neither feature starts a new polling timer.
@@ -71,18 +74,20 @@ signed with Developer ID and notarized by Apple.
   results or app names are included.
 - Shows a lightning bolt while charging and an upright plug when connected to
   power without charging, including when the battery is full.
-- On first launch, preview an indicator, learn how to hide Apple's battery
-  and choose alerts. Finish applies the changes; Skip or close to discard
-  the draft. Replay it from **Settings → General → Set Up Better Battery…**.
-- Lets you compare nine suggested configurations or fine-tune the indicator
-  manually. The reversed battery is available with the number on either side,
+- On first launch, compare indicators, optionally hide Apple's battery
+  and choose alerts. **Finish** applies your choices. Skip or close to discard
+  the draft. Replay setup from **Settings → General → App → Set Up Better Battery…**.
+  If you can't find the menu bar icon, open Better Battery again from Finder
+  or Spotlight to bring setup or Settings forward.
+- Compare nine looks in **General → Presets** or fine-tune the indicator
+  in **Customize**. The reversed battery is available with the number on either side,
   with a live menu bar preview and optional examples at other levels.
   Choose **Tahoe** for a compact percentage to the left of a Classic battery
   with a translucent outline.
   Choose **High Visibility** for Large semibold digits, space for three digits
   and a high-contrast battery. Large is also available separately.
   Choose Modern, Classic, Legacy, Minimal, Vertical or Segmented under
-  **Configure manually**. Minimal puts a charge bar under the readout.
+  **Customize**. Minimal puts a charge bar under the readout.
   Enable **Translucent outline** for a softer border and tip on Classic,
   Legacy, Vertical, or Segmented. High-contrast fill keeps the outline solid.
   Digit style can be System, Rounded or Monospaced.
@@ -92,10 +97,10 @@ signed with Developer ID and notarized by Apple.
   Choosing a different suggested layout keeps these reading preferences.
 - Number Only always shows the digits. Optionally add a bolt when charging
   or a plug when connected but not charging.
-- Save a named appearance in General to restore it alongside the built-in
-  configurations. Saved appearances include visibility and legibility,
-  not notification levels or Open at Login. Deleting one leaves the current
-  appearance in place.
+- Save a named appearance in General to restore it from **Presets → Saved**.
+  Saved appearances include visibility and legibility, not the time or
+  percentage format, notification levels or Open at Login. Deleting one
+  leaves the current appearance in place.
 - Shows maximum capacity relative to when the battery was new, battery condition,
   cycle count, and Apple's design cycle limit when the Mac model is recognized.
 - Shows when battery health was last checked. After readings on two different
@@ -106,8 +111,9 @@ signed with Developer ID and notarized by Apple.
 - Choose **One-Time Alert** in the menu for a single charging or draining
   target, including **Custom…**. Full Charge waits for charging to finish.
   The target clears when reached, when the power source changes, or when the
-  app quits. Choose **Cancel Alert** to clear it sooner. Recurring settings
-  are unchanged, and matching alerts play only one sound.
+  app quits. Choose **Cancel Alert** in the menu or in **Settings → Notifications**
+  to clear it sooner. Recurring settings are unchanged, and matching alerts
+  play only one sound.
 - Uses distinct original tones for low battery, 1%, charge targets, and full charge,
   with previews in Notifications settings. Adjust **Alert volume** from 0%
   (silent) to 100% and choose Prominent (default) or Subtle tones. Use
@@ -170,7 +176,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.2
+./script/generate_appcast.sh 2.3
 ```
 
 ## Privacy

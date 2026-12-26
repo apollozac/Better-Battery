@@ -324,3 +324,14 @@
 "Charging time" = "Thời gian sạc";
 "Until you unplug or quit Better Battery." = "Có hiệu lực đến khi bạn rút sạc hoặc thoát Better Battery.";
 "Until you plug in or quit Better Battery." = "Có hiệu lực đến khi bạn cắm sạc hoặc thoát Better Battery.";
+
+"This choice turns off Adaptive." = "Lựa chọn này sẽ tắt chế độ Thích ứng.";
+"Hide Apple’s Battery (optional)" = "Ẩn pin của Apple (tùy chọn)";
+"Edit rules" = "Sửa quy tắc";
+"Restore custom rules" = "Khôi phục quy tắc tùy chỉnh";
+"Preview how your indicator changes with battery level and power source." = "Xem trước cách chỉ báo thay đổi theo mức pin và nguồn điện.";
+"Presets" = "Mẫu";
+"Customize" = "Tùy chỉnh";
+"Saved" = "Đã lưu";
+"Save Appearance…" = "Lưu giao diện…";
+"Previewing General. Adaptive controls the menu bar." = "Bản xem trước của Cài đặt chung. Thanh menu dùng chế độ Thích ứng.";

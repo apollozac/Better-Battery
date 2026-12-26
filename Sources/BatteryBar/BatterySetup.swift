@@ -31,6 +31,11 @@ struct BatterySetupDraft {
 
     var hasAlerts: Bool { levels.values.contains { !$0.isEmpty } }
 
+    func shouldRequestPermission(_ permission: UNAuthorizationStatus?) -> Bool {
+        // Finish can beat the asynchronous status lookup on first launch.
+        hasAlerts && (permission == nil || permission == .notDetermined)
+    }
+
     func selected(_ level: Int, direction: BatteryNotificationDirection) -> Bool {
         levels[direction]?.contains(level) == true
     }
@@ -64,6 +69,46 @@ private final class WelcomeSurface: NSView {
     }
 }
 
+/// Keep the entire choice, including its sample, a single native radio button.
+private final class StarterChoice: NSButton {
+    private let sample = BatterySettingsPreview(
+        snapshot: BatterySnapshot(percentage: 20, isCharging: false, isConnectedToPower: false, minutesRemaining: nil),
+        scale: 0.95, rowHeight: 28
+    )
+    private var lastContrast: Bool?
+
+    func installSample(index: Int) {
+        sample.identifier = .init("setup.sample.\(index)")
+        sample.maximumWidth = 72
+        sample.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(sample)
+        NSLayoutConstraint.activate([
+            heightAnchor.constraint(equalToConstant: 30),
+            sample.widthAnchor.constraint(equalToConstant: 72),
+            sample.trailingAnchor.constraint(equalTo: trailingAnchor),
+            sample.centerYAnchor.constraint(equalTo: centerYAnchor)
+        ])
+    }
+
+    func refresh(_ recipe: BatteryPreviewAppearance, selected: Bool) {
+        state = selected ? .on : .off
+        font = .systemFont(ofSize: 12, weight: selected ? .semibold : .regular)
+        let contrast = recipe.contrastMode.isEnabled
+        guard sample.appearanceOverride != recipe || contrast != lastContrast else { return }
+        lastContrast = contrast
+        sample.appearanceOverride = recipe
+        sample.refresh()
+        sample.setAccessibilityElement(false)
+        sample.toolTip = nil
+    }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        super.hitTest(point) == nil ? nil : self
+    }
+
+    override func accessibilityChildren() -> [Any]? { [] }
+}
+
 @MainActor
 final class BatterySetupController: NSWindowController, NSWindowDelegate {
     static let contentSize = NSSize(width: 480, height: 398)
@@ -78,7 +123,7 @@ final class BatterySetupController: NSWindowController, NSWindowDelegate {
     private let progress = (0..<3).map { _ in NSBox() }
     private let preview = BatterySettingsPreview(scale: 1.8, rowHeight: 44)
     private let live = NSTextField(labelWithString: "")
-    private var options: [(BatteryAppearancePreset, NSButton)] = []
+    private var options: [(BatteryAppearancePreset, StarterChoice)] = []
     private let keep = NSButton(title: L10n.tr("Keep current settings"), target: nil, action: nil)
     private let hint = SettingsVisuals.label("You can change these anytime in Settings.", size: 12, secondary: true)
     private let forward = NSButton(title: "", target: nil, action: nil)
@@ -196,8 +241,11 @@ final class BatterySetupController: NSWindowController, NSWindowDelegate {
         for (index, segment) in progress.enumerated() {
             segment.fillColor = index <= page ? .controlAccentColor : .quaternaryLabelColor
         }
-        let headings = ["Choose your indicator", "Keep just one battery", "Choose your alerts"]
-        heading.stringValue = L10n.tr(headings[page])
+        heading.stringValue = switch page {
+        case 0: L10n.tr("Choose your indicator")
+        case 1: L10n.tr("Hide Apple’s Battery (optional)")
+        default: L10n.tr("Choose your alerts")
+        }
         forward.title = L10n.tr(page == 2 ? "Finish" : "Continue")
         skip.title = L10n.tr("Skip setup")
         if skip.intrinsicContentSize.width + back.intrinsicContentSize.width + forward.intrinsicContentSize.width + 32 > width {
@@ -232,15 +280,21 @@ final class BatterySetupController: NSWindowController, NSWindowDelegate {
         options.removeAll()
         let choices: [BatteryAppearancePreset] = [.standard, .classic, .color, .numberOnly]
         for (index, preset) in choices.enumerated() {
-            let button = NSButton(radioButtonWithTitle: preset.title, target: self, action: #selector(choose(_:)))
+            let button = StarterChoice(frame: .zero)
+            button.setButtonType(.radio)
+            button.title = preset.title
+            button.target = self
+            button.action = #selector(choose(_:))
             button.tag = index
             button.identifier = .init("setup.choice.\(index)")
+            button.alignment = .left
+            button.installSample(index: index)
             options.append((preset, button))
         }
         let pairs = [0, 2].map { start in
             let row = NSStackView(views: [options[start].1, options[start+1].1])
             row.distribution = .fillEqually
-            row.spacing = 14
+            row.spacing = 12
             return row
         }
         keep.target = self
@@ -251,9 +305,10 @@ final class BatterySetupController: NSWindowController, NSWindowDelegate {
         keep.controlSize = .small
         hint.alignment = .center
         updatePreview()
-        let panel = SettingsVisuals.card(pairs, spacing: 12)
-        let stack = column([preview, live, panel, keep, hint])
+        let panel = SettingsVisuals.card(pairs, spacing: 6, verticalInset: 9)
+        let stack = column([preview, live, panel, hint, keep], gap: 10)
         stack.setCustomSpacing(0, after: preview)
+        stack.setCustomSpacing(2, after: hint)
         panel.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         return stack
     }
@@ -268,12 +323,16 @@ final class BatterySetupController: NSWindowController, NSWindowDelegate {
         live.stringValue = snapshot.map { L10n.tr("Live • %@", $0.stateDescription) }
             ?? L10n.tr("Battery information unavailable")
         for (preset, button) in options {
-            let selected = draft.preset.map { $0 == preset }
-                ?? (!adaptive.enabled && preset.resolved(for: base.appearance) == base.appearance)
-            button.state = selected ? .on : .off
+            let recipe = preset.resolved(for: base.appearance)
+            let selected = draft.preset.map { $0 == preset } ?? (!adaptive.enabled && recipe == base.appearance)
+            button.refresh(recipe, selected: selected)
         }
         keep.isHidden = draft.preset == nil
-        hint.isHidden = !keep.isHidden
+        let willDisableAdaptive = adaptive.enabled && draft.preset != nil
+        hint.isHidden = !keep.isHidden && !willDisableAdaptive
+        hint.stringValue = willDisableAdaptive
+            ? L10n.tr("This choice turns off Adaptive.")
+            : L10n.tr("You can change these anytime in Settings.")
     }
 
     @objc private func choose(_ sender: NSButton) {
@@ -368,7 +427,7 @@ final class BatterySetupController: NSWindowController, NSWindowDelegate {
         openNotifications.isHidden = permission != .denied || !draft.hasAlerts
         if !openNotifications.isHidden {
             status.stringValue = L10n.tr("Notifications are disabled in System Settings.")
-        } else if draft.hasAlerts && permission == .notDetermined {
+        } else if draft.shouldRequestPermission(permission) {
             status.stringValue = L10n.tr("Apply your choices and allow notifications when macOS asks.")
         } else {
             status.stringValue = L10n.tr("You can change these anytime in Settings.")
@@ -388,7 +447,7 @@ final class BatterySetupController: NSWindowController, NSWindowDelegate {
             displayPage()
             return
         }
-        onFinish?(draft, draft.hasAlerts && permission == .notDetermined)
+        onFinish?(draft, draft.shouldRequestPermission(permission))
         close()
     }
 }

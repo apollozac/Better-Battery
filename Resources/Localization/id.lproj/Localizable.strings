@@ -324,3 +324,14 @@
 "Charging time" = "Waktu pengisian daya";
 "Until you unplug or quit Better Battery." = "Hingga daya dicabut atau Anda keluar dari Better Battery.";
 "Until you plug in or quit Better Battery." = "Hingga daya disambungkan atau Anda keluar dari Better Battery.";
+
+"This choice turns off Adaptive." = "Pilihan ini menonaktifkan mode Adaptif.";
+"Hide Apple’s Battery (optional)" = "Sembunyikan Baterai Apple (opsional)";
+"Edit rules" = "Edit aturan";
+"Restore custom rules" = "Pulihkan aturan khusus";
+"Preview how your indicator changes with battery level and power source." = "Lihat perubahan indikator sesuai level baterai dan sumber daya.";
+"Presets" = "Preset";
+"Customize" = "Sesuaikan";
+"Saved" = "Tersimpan";
+"Save Appearance…" = "Simpan tampilan…";
+"Previewing General. Adaptive controls the menu bar." = "Pratinjau “Umum”. Bar menu menggunakan mode Adaptif.";

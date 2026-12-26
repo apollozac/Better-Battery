@@ -324,3 +324,14 @@
 "Charging time" = "Час заряджання";
 "Until you unplug or quit Better Battery." = "До від’єднання живлення або виходу з Better Battery.";
 "Until you plug in or quit Better Battery." = "До під’єднання живлення або виходу з Better Battery.";
+
+"This choice turns off Adaptive." = "Цей вибір вимкне режим «Адаптація».";
+"Hide Apple’s Battery (optional)" = "Приховати значок акумулятора Apple (необов’язково)";
+"Edit rules" = "Змінити правила";
+"Restore custom rules" = "Відновити власні правила";
+"Preview how your indicator changes with battery level and power source." = "Перегляньте, як змінюється індикатор залежно від рівня заряду та джерела живлення.";
+"Presets" = "Набори";
+"Customize" = "Налаштувати";
+"Saved" = "Збережені";
+"Save Appearance…" = "Зберегти вигляд…";
+"Previewing General. Adaptive controls the menu bar." = "Перегляд: «Загальні». У смузі меню діє «Адаптація».";

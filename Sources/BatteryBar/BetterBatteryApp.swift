@@ -46,4 +46,9 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         statusController = controller
         if welcome { controller.showSetup() }
     }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        statusController?.reopen()
+        return false
+    }
 }

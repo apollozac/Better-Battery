@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.3
+
+- Compare four indicator styles during setup. Hiding Apple’s battery is optional. Replay setup from Settings → General → App.
+- General now separates Presets, Customize, and App. The preview stays visible as you scroll, and controls that don’t apply to your layout stay out of the way.
+- Preview Adaptive configurations before turning them on. When Adaptive is on, General shows the look you’re editing and tells you what controls the menu bar.
+- See and cancel a one-time alert in Notifications without changing recurring alerts. The custom level stepper skips preset and duplicate levels.
+- Open Better Battery again from Finder or Spotlight to bring setup or Settings forward if the menu bar icon is hard to find.
+
+## 2.2
+
+- Set a one-time alert from the menu bar or choose the High Visibility preset for larger, steadier digits.
+- Compare two points in Battery History, review recent charging sessions, and see how today’s hourly drain compares with recent days.
+
 ## 2.1.1
 
 - All four battery alerts are louder, with the same pitches and timing.

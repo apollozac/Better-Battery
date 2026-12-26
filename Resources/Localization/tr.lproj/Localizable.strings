@@ -324,3 +324,14 @@
 "Charging time" = "Şarj süresi";
 "Until you unplug or quit Better Battery." = "Güç bağlantısını kesene veya Better Battery’den çıkana kadar.";
 "Until you plug in or quit Better Battery." = "Güce bağlayana veya Better Battery’den çıkana kadar.";
+
+"This choice turns off Adaptive." = "Bu seçim “Uyarlanabilir” modunu kapatır.";
+"Hide Apple’s Battery (optional)" = "Apple’ın Pil Simgesini Gizle (isteğe bağlı)";
+"Edit rules" = "Kuralları düzenle";
+"Restore custom rules" = "Özel kuralları geri yükle";
+"Preview how your indicator changes with battery level and power source." = "Pil düzeyine ve güç kaynağına göre göstergenin nasıl değiştiğini görün.";
+"Presets" = "Ön Ayarlar";
+"Customize" = "Özelleştir";
+"Saved" = "Kaydedilenler";
+"Save Appearance…" = "Görünümü kaydet…";
+"Previewing General. Adaptive controls the menu bar." = "“Genel” önizleniyor. Menü çubuğunda “Uyarlanabilir” modu etkin.";

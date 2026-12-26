@@ -211,6 +211,9 @@ final class SettingsVisualTests: XCTestCase {
             layout.selectedSegment = 2
             XCTAssertTrue(layout.sendAction(layout.action, to: layout.target))
             XCTAssertFalse(menu.isEnabled)
+            let iconGroup = try control(NSView.self, "general.iconGroup", in: root)
+            XCTAssertTrue(iconGroup.isHiddenOrHasHiddenAncestor)
+            XCTAssertTrue(menu.isHiddenOrHasHiddenAncestor)
             let symbol = try control(NSButton.self, "general.powerSymbol", in: root)
             symbol.performClick(nil)
             XCTAssertTrue(BatteryPreviewAppearance.current.powerSymbol)
@@ -220,6 +223,49 @@ final class SettingsVisualTests: XCTestCase {
             XCTAssertEqual(choice.state, .on)
             root.layoutSubtreeIfNeeded()
             try render(root, named: "settings-number-symbol")
+            layout.selectedSegment = 0
+            XCTAssertTrue(layout.sendAction(layout.action, to: layout.target))
+            XCTAssertFalse(iconGroup.isHiddenOrHasHiddenAncestor)
+            XCTAssertFalse(menu.isHiddenOrHasHiddenAncestor)
+            XCTAssertTrue(symbol.isHiddenOrHasHiddenAncestor)
+            XCTAssertEqual(BatteryPreviewAppearance.current.visibility, .below20)
+        }
+    }
+
+    func testPreviewEditsGeneralWithoutDisablingAdaptiveOrChangingSavedLooks() throws {
+        _ = NSApplication.shared
+        try withSavedAppearancePreferences {
+            let original = UserDefaults.standard.data(forKey: "SavedConfigurations.v1")
+            defer { UserDefaults.standard.set(original, forKey: "SavedConfigurations.v1") }
+            let saved = SavedConfiguration(name: String(repeating: "W", count: 32), appearance: .init())
+            SavedConfiguration.store([saved])
+            AppPreferences.applyAppearance(saved.appearance)
+            AppPreferences.indicatorFormat = .percentage
+            var adaptive = AdaptiveConfiguration()
+            adaptive.enabled = true
+            adaptive[.onBattery] = .init(look: .iconOnly)
+            adaptive[.lowPower] = .init(look: .iconOnly)
+            adaptive.store()
+            let controller = makeGeometryController()
+            defer { controller.close() }
+            let root = try XCTUnwrap(controller.window?.contentView)
+            root.layoutSubtreeIfNeeded()
+            let label = try currentConfiguration(in: root)
+            XCTAssertTrue(label.stringValue.contains(saved.name))
+            XCTAssertTrue(root.bounds.contains(label.convert(label.bounds, to: root)))
+            XCTAssertTrue(descendants(in: root, of: NSTextField.self).contains { $0.stringValue == L10n.tr("Saved") })
+            let preview = try XCTUnwrap(descendants(in: root, of: BatterySettingsPreview.self).first { $0.scale == 2 })
+            let choice = try XCTUnwrap(descendants(in: root, of: SettingsPresetButton.self).first { $0.preset == .numberOnly })
+            choice.performClick(nil)
+            root.layoutSubtreeIfNeeded()
+            XCTAssertEqual(descendants(in: preview, of: NSTextField.self).first?.stringValue, L10n.percentage(73))
+            XCTAssertTrue(descendants(in: preview, of: NSImageView.self).isEmpty)
+            XCTAssertEqual(AdaptiveConfiguration.load(), adaptive)
+            XCTAssertEqual(SavedConfiguration.load(), [saved])
+            try render(root, named: "settings-general-overridden")
+            try control(NSButton.self, "general.manageAdaptive", in: root).performClick(nil)
+            XCTAssertEqual(controller.window?.toolbar?.selectedItemIdentifier, BetterBatterySettingsPane.adaptive.toolbarIdentifier)
+            XCTAssertTrue(AdaptiveConfiguration.load().enabled)
         }
     }
 
@@ -230,6 +276,7 @@ final class SettingsVisualTests: XCTestCase {
         var opened = false
         settings.onShowSetup = { opened = true }
         let root = try XCTUnwrap(settings.window?.contentView)
+        try chooseRoute(2, in: root)
         let replay = try control(NSButton.self, "general.setup", in: root)
         XCTAssertTrue(replay.sendAction(replay.action, to: replay.target))
         XCTAssertTrue(opened)
@@ -389,8 +436,34 @@ final class SettingsVisualTests: XCTestCase {
         root.layoutSubtreeIfNeeded()
         XCTAssertEqual(button.title, L10n.tr("Open Notification Settings"))
         XCTAssertEqual(button.action, NSSelectorFromString("openNotificationSettings"))
+        XCTAssertEqual(descendants(in: root, of: NSButton.self).filter {
+            $0.action == NSSelectorFromString("openNotificationSettings") && !$0.isHiddenOrHasHiddenAncestor
+        }.count, 1)
         controller.presentAuthorization(.authorized)
         XCTAssertFalse(button.isDescendant(of: root))
+    }
+
+    func testOneTimeAlertIsSeparateFromRecurringLevels() throws {
+        _ = NSApplication.shared
+        let controller = makeGeometryController()
+        defer { controller.close() }
+        let before = AppPreferences.notificationLevels(.discharging)
+        controller.selectPane(.notifications)
+        let root = try XCTUnwrap(controller.window?.contentView)
+        let alert = try XCTUnwrap(OneTimeBatteryAlert(threshold: 45, snapshot: AdaptiveState.onBattery.example))
+        controller.presentOneTimeAlert(alert)
+        controller.presentAuthorization(.authorized)
+        root.layoutSubtreeIfNeeded()
+        let label = try control(NSTextField.self, "alerts.oneTime", in: root)
+        XCTAssertTrue(label.stringValue.contains(L10n.percentage(45)))
+        XCTAssertTrue(label.stringValue.contains(L10n.tr("Battery Draining")))
+        let cancel = try control(NSButton.self, "alerts.cancelOneTime", in: root)
+        XCTAssertTrue(root.bounds.contains(cancel.convert(cancel.bounds, to: root)))
+        try render(root, named: "settings-one-time")
+        controller.onCancelOneTime = { [weak controller] in controller?.presentOneTimeAlert(nil) }
+        cancel.performClick(nil)
+        XCTAssertFalse(cancel.isDescendant(of: root))
+        XCTAssertEqual(AppPreferences.notificationLevels(.discharging), before)
     }
 
     func testCustomAlertRowsStayUniqueAndMatchPresetCheckboxes() throws {
@@ -415,6 +488,14 @@ final class SettingsVisualTests: XCTestCase {
         XCTAssertEqual(AppPreferences.notificationLevels(.discharging), [20, 29, 30])
         first.checkbox.performClick(nil)
         XCTAssertEqual(rows().map(\.level), [29, 30])
+        second.field.integerValue = 21
+        second.controlTextDidEndEditing(Notification(name: NSText.didEndEditingNotification))
+        let stepper = try XCTUnwrap(descendants(in: second, of: NSStepper.self).first)
+        stepper.integerValue = 20
+        XCTAssertTrue(stepper.sendAction(stepper.action, to: stepper.target))
+        XCTAssertEqual(second.level, 19)
+        XCTAssertTrue(second.isDescendant(of: root))
+        XCTAssertEqual(AppPreferences.notificationLevels(.discharging), [19, 20])
         second.field.integerValue = 10
         second.controlTextDidEndEditing(Notification(name: NSText.didEndEditingNotification))
         XCTAssertEqual(rows().count, 1)
@@ -502,13 +583,31 @@ final class SettingsVisualTests: XCTestCase {
                 }
                 let rows = descendants(in: document, of: SettingsPresetButton.self)
                 XCTAssertEqual(rows.count, BatteryAppearancePreset.allCases.count)
-                let route = try control(ConfigurationRoutePicker.self, "general.configurationRoute", in: document)
-                XCTAssertEqual(descendants(in: route, of: NSButton.self).count, 2)
+                let route = try control(ConfigurationRoutePicker.self, "general.configurationRoute", in: root)
+                XCTAssertFalse(route.isDescendant(of: view))
+                XCTAssertEqual(descendants(in: route, of: NSButton.self).count, 3)
+                try chooseRoute(1, in: root)
+                let navigation = route.convert(route.bounds, to: root)
                 let live = try XCTUnwrap(previews.first { $0.scale == 2 })
                 let before = live.convert(live.bounds, to: root)
                 view.contentView.scroll(to: NSPoint(x: 0, y: 200))
                 root.layoutSubtreeIfNeeded()
                 XCTAssertEqual(live.convert(live.bounds, to: root), before, "Live preview stays pinned while options scroll")
+                XCTAssertEqual(route.convert(route.bounds, to: root), navigation)
+                try chooseRoute(2, in: root)
+                XCTAssertEqual(view.contentView.bounds.minY, 0, accuracy: 0.5)
+                let appButtons = descendants(in: root, of: NSButton.self)
+                let tip = try XCTUnwrap(appButtons.first { $0.title == L10n.tr("Tip the Developer…") })
+                let update = try XCTUnwrap(appButtons.first { $0.title == L10n.tr("Check for Updates…") })
+                let left = tip.convert(tip.bounds, to: root)
+                let right = update.convert(update.bounds, to: root)
+                XCTAssertEqual(left.midY, right.midY, accuracy: 0.5)
+                XCTAssertLessThan(left.maxX, right.minX)
+                XCTAssertTrue(root.bounds.contains(left) && root.bounds.contains(right))
+                XCTAssertGreaterThanOrEqual(left.width + 1, tip.intrinsicContentSize.width)
+                XCTAssertGreaterThanOrEqual(right.width + 1, update.intrinsicContentSize.width)
+                try render(root, named: "settings-app")
+                try chooseRoute(0, in: root)
                 view.contentView.scroll(to: .zero)
             }
             if pane == .batteryHealth {
@@ -541,6 +640,7 @@ final class SettingsVisualTests: XCTestCase {
             let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(), notificationManager: nil, applicationInfo: info)
             defer { controller.close() }
             let content = try XCTUnwrap(controller.window?.contentView)
+            try chooseRoute(2, in: content)
             let tips = buttons(in: content).filter { $0.title == L10n.tr("Tip the Developer…") }
             XCTAssertEqual(tips.count, configured ? 1 : 0)
             if let tip = tips.first {
@@ -956,7 +1056,11 @@ final class SettingsVisualTests: XCTestCase {
             document.layoutSubtreeIfNeeded()
             XCTAssertTrue(document.isFlipped, "This test measures top-to-bottom gaps in document coordinates")
             let stack = try XCTUnwrap(document.subviews.first as? NSStackView)
-            let cards = stack.arrangedSubviews.filter { !$0.isHidden && (pane == .general || $0 is SettingsCardView) }
+            if pane == .general {
+                try chooseRoute(2, in: root)
+            }
+            let group = pane == .general ? try XCTUnwrap(stack.arrangedSubviews.first?.subviews.first as? NSStackView) : stack
+            let cards = group.arrangedSubviews.filter { !$0.isHidden && $0 is SettingsCardView }
             XCTAssertGreaterThanOrEqual(cards.count, 2, "\(pane) must exercise adjacent card spacing")
             let frames = cards.map { $0.convert($0.bounds, to: document) }
             for (upper, lower) in zip(frames, frames.dropFirst()) {
@@ -988,7 +1092,7 @@ final class SettingsVisualTests: XCTestCase {
             let header = try XCTUnwrap(root.subviews.first { live.isDescendant(of: $0) })
             let headerFrame = header.convert(header.bounds, to: root)
             XCTAssertGreaterThanOrEqual(headerFrame.height, live.bounds.height)
-            XCTAssertLessThanOrEqual(headerFrame.height, 90,
+            XCTAssertLessThanOrEqual(headerFrame.height, 125,
                 "The compact live header must leave enough room for the complete comparison sheet")
             XCTAssertTrue(root.bounds.contains(headerFrame))
 
@@ -1044,20 +1148,21 @@ final class SettingsVisualTests: XCTestCase {
         try chooseRoute(1, in: root)
         root.layoutSubtreeIfNeeded()
         document.layoutSubtreeIfNeeded()
-        let headings = try ["Configurations", "Layout & Percentage", "Battery Icon", "App"].map { key in
+        let headings = try ["Layout", "Appearance", "Battery Icon"].map { key in
             try XCTUnwrap(descendants(in: document, of: NSTextField.self).first { $0.stringValue == L10n.tr(key) }, key)
         }
         let frames = headings.map { $0.convert($0.bounds, to: document) }
         for (earlier, later) in zip(frames, frames.dropFirst()) {
             XCTAssertLessThan(earlier.maxY, later.minY)
         }
-        let layoutCard = try XCTUnwrap(headings[1].superview), batteryCard = try XCTUnwrap(headings[2].superview)
-        let appCard = try XCTUnwrap(headings[3].superview)
+        let layoutCard = try control(SettingsCardView.self, "general.layoutGroup", in: root)
+        let digitsCard = try control(SettingsCardView.self, "general.digitsGroup", in: root)
+        let batteryCard = try control(SettingsCardView.self, "general.iconGroup", in: root)
         let layout = try control(NSSegmentedControl.self, "general.layout", in: layoutCard)
         XCTAssertEqual(layout.segmentCount, 3)
         let symbol = try control(NSButton.self, "general.showPercent", in: layoutCard)
         let reverse = try control(NSButton.self, "general.reverse", in: batteryCard)
-        let text = try popup(containing: "Compact", in: layoutCard)
+        let text = try popup(containing: "Compact", in: digitsCard)
         let design = try popup(containing: "Classic", in: batteryCard)
         let bolt = try popup(containing: "Full Battery + Bolt", in: batteryCard)
         let color = try popup(containing: "Battery Status", in: batteryCard)
@@ -1065,9 +1170,6 @@ final class SettingsVisualTests: XCTestCase {
         XCTAssertEqual(Set(design.itemTitles), Set(BatteryDesign.allCases.map(\.title)))
         XCTAssertEqual(Set(bolt.itemTitles), Set(ChargingIconStyle.allCases.map(\.title)))
         XCTAssertEqual(Set(color.itemTitles), Set(BatteryColorStyle.allCases.map(\.title)))
-        let appTitles = Set(descendants(in: appCard, of: NSButton.self).map(\.title))
-        XCTAssertTrue(appTitles.contains(L10n.tr("Open at Login")))
-        XCTAssertTrue(appTitles.contains(L10n.tr("Hide Apple’s Battery…")))
 
         let choices: [NSControl] = [layout, symbol, reverse, text, design, bolt, color]
         for choice in choices {
@@ -1081,6 +1183,11 @@ final class SettingsVisualTests: XCTestCase {
             XCTAssertTrue(row.accessibilityLabel()?.contains(row.title) == true)
             XCTAssertTrue(row.acceptsFirstResponder)
         }
+        try chooseRoute(2, in: root)
+        let appTitles = Set(descendants(in: document, of: NSButton.self).map(\.title))
+        XCTAssertTrue(appTitles.contains(L10n.tr("Open at Login")))
+        XCTAssertTrue(appTitles.contains(L10n.tr("Hide Apple’s Battery…")))
+        XCTAssertFalse(layoutCard.isDescendant(of: root))
     }
 
     private func chooseRoute(_ index: Int, in root: NSView) throws {
@@ -1103,7 +1210,7 @@ final class SettingsVisualTests: XCTestCase {
             root.layoutSubtreeIfNeeded()
             let route = try control(ConfigurationRoutePicker.self, "general.configurationRoute", in: root)
             let routeButtons = descendants(in: route, of: NSButton.self)
-            XCTAssertEqual(routeButtons.map(\.title), [L10n.tr("Suggested configurations"), L10n.tr("Configure manually")])
+            XCTAssertEqual(routeButtons.map(\.title), [L10n.tr("Presets"), L10n.tr("Customize"), L10n.tr("App")])
             for button in routeButtons {
                 XCTAssertGreaterThanOrEqual(button.bounds.width, button.intrinsicContentSize.width - 1,
                                             "Route labels should not be clipped in longer languages")
@@ -1146,7 +1253,7 @@ final class SettingsVisualTests: XCTestCase {
         let scroll = try XCTUnwrap(descendants(in: root, of: NSScrollView.self).first)
         let document = try XCTUnwrap(scroll.documentView)
         document.layoutSubtreeIfNeeded()
-        let groups = try ["general.layoutGroup", "general.iconGroup", "general.appGroup"].map {
+        let groups = try ["general.layoutGroup", "general.digitsGroup", "general.iconGroup"].map {
             try control(SettingsCardView.self, $0, in: document)
         }
         let groupFrames = groups.map { $0.convert($0.bounds, to: document) }

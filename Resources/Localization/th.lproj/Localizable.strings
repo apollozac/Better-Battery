@@ -324,3 +324,14 @@
 "Charging time" = "เวลาชาร์จ";
 "Until you unplug or quit Better Battery." = "มีผลจนกว่าคุณจะถอดปลั๊กหรือออกจาก Better Battery";
 "Until you plug in or quit Better Battery." = "มีผลจนกว่าคุณจะเสียบปลั๊กหรือออกจาก Better Battery";
+
+"This choice turns off Adaptive." = "ตัวเลือกนี้จะปิด “ปรับอัตโนมัติ”";
+"Hide Apple’s Battery (optional)" = "ซ่อนแบตเตอรี่ของ Apple (ไม่บังคับ)";
+"Edit rules" = "แก้ไขกฎ";
+"Restore custom rules" = "กู้คืนกฎที่กำหนดเอง";
+"Preview how your indicator changes with battery level and power source." = "ดูตัวอย่างว่าตัวแสดงแบตเตอรี่เปลี่ยนไปอย่างไรตามระดับแบตเตอรี่และแหล่งพลังงาน";
+"Presets" = "แบบสำเร็จ";
+"Customize" = "กำหนดเอง";
+"Saved" = "ที่บันทึกไว้";
+"Save Appearance…" = "บันทึกลักษณะ…";
+"Previewing General. Adaptive controls the menu bar." = "ตัวอย่างการตั้งค่า “ทั่วไป” แถบเมนูใช้โหมด “ปรับอัตโนมัติ”";
