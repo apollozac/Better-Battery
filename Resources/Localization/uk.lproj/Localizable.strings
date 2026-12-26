@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "За потреби перевірте споживану потужність і дізнайтеся, що заважає переходу в режим сну. Оцінки для програм не враховують споживання енергії дисплеєм і графічним процесором.";
 "Export History…" = "Експортувати історію…";
 "%@ W" = "%@ Вт";
+"Large" = "Великий";
+"High Visibility" = "Висока видимість";
+"No reading" = "Немає показника";
+"Drag or use Shift + arrow keys to compare." = "Для порівняння перетягніть вказівник або натисніть Shift і клавіші зі стрілками.";
+"One-Time Alert" = "Одноразове сповіщення";
+"Cancel Alert" = "Скасувати сповіщення";
+"Set Alert" = "Задати сповіщення";
+"Since plugging in" = "Від під’єднання живлення";
+"Battery gained" = "Приріст заряду";
+"Recent average" = "Середнє за останні дні";
+"Charging sessions" = "Сеанси заряджання";
+"Charging time" = "Час заряджання";
+"Until you unplug or quit Better Battery." = "До від’єднання живлення або виходу з Better Battery.";
+"Until you plug in or quit Better Battery." = "До під’єднання живлення або виходу з Better Battery.";

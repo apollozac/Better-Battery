@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Güç tüketimini ve uykuya geçişi engelleyenleri istediğiniz zaman kontrol edin. Uygulama tahminlerine ekranın ve GPU’nun güç tüketimi dahil değildir.";
 "Export History…" = "Geçmişi dışa aktar…";
 "%@ W" = "%@ W";
+"Large" = "Büyük";
+"High Visibility" = "Yüksek Görünürlük";
+"No reading" = "Ölçüm yok";
+"Drag or use Shift + arrow keys to compare." = "Karşılaştırmak için sürükleyin veya Shift ve ok tuşlarını kullanın.";
+"One-Time Alert" = "Tek Seferlik Uyarı";
+"Cancel Alert" = "Uyarıyı İptal Et";
+"Set Alert" = "Uyarı Ayarla";
+"Since plugging in" = "Güç bağlandığından beri";
+"Battery gained" = "Şarj artışı";
+"Recent average" = "Son günlerin ortalaması";
+"Charging sessions" = "Şarj oturumları";
+"Charging time" = "Şarj süresi";
+"Until you unplug or quit Better Battery." = "Güç bağlantısını kesene veya Better Battery’den çıkana kadar.";
+"Until you plug in or quit Better Battery." = "Güce bağlayana veya Better Battery’den çıkana kadar.";

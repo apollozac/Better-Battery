@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Prüfe bei Bedarf die Leistungsaufnahme und was den Ruhezustand verhindert. Die Schätzwerte pro App berücksichtigen weder Display noch GPU.";
 "Export History…" = "Verlauf exportieren …";
 "%@ W" = "%@ W";
+"Large" = "Groß";
+"High Visibility" = "Gut lesbar";
+"No reading" = "Kein Messwert";
+"Drag or use Shift + arrow keys to compare." = "Zum Vergleichen ziehen oder Umschalt- und Pfeiltasten verwenden.";
+"One-Time Alert" = "Einmaliger Hinweis";
+"Cancel Alert" = "Hinweis abbrechen";
+"Set Alert" = "Hinweis festlegen";
+"Since plugging in" = "Seit dem Anschließen";
+"Battery gained" = "Ladezuwachs";
+"Recent average" = "Durchschnitt der letzten Tage";
+"Charging sessions" = "Ladevorgänge";
+"Charging time" = "Ladezeit";
+"Until you unplug or quit Better Battery." = "Bis du das Netzteil trennst oder Better Battery beendest.";
+"Until you plug in or quit Better Battery." = "Bis du das Netzteil anschließt oder Better Battery beendest.";

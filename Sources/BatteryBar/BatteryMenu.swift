@@ -15,7 +15,8 @@ struct BatteryMenuSummary {
     }
 
     init(snapshot: BatterySnapshot?, chargeLevels: Set<Int>, adapterWatts: Int?,
-         unpluggedMinutes: Int?, lowPower: Bool, batteryUsed: Int? = nil, drainLevels: Set<Int> = []) {
+         unpluggedMinutes: Int?, lowPower: Bool, batteryUsed: Int? = nil, drainLevels: Set<Int> = [],
+         currentCharge: BatteryUsageJournal.ChargeSession? = nil, now: Date = Date()) {
         level = snapshot?.percentage
         guard let snapshot else {
             percentage = "—"
@@ -30,6 +31,15 @@ struct BatteryMenuSummary {
         estimate = time == status ? nil : time
         var rows: [(String, String)] = []
         if snapshot.isConnectedToPower {
+            if let session = currentCharge {
+                let minutes = max(0, Int(now.timeIntervalSince(session.start.date) / 60))
+                let since = session.start.date.formatted(Date.FormatStyle(date: .numeric, time: .shortened)
+                    .locale(L10n.formattingLocale))
+                rows.append((session.partial ? L10n.tr("Observed since %@", since) : L10n.tr("Since plugging in"),
+                             minutes == 0 ? "< " + L10n.tr("%d min", 1)
+                             : BatterySnapshot.formattedDuration(minutes: minutes)))
+                rows.append((L10n.tr("Battery gained"), L10n.percentage(session.gained)))
+            }
             if snapshot.isCharging || snapshot.isFinishingCharge,
                let next = chargeLevels.filter({ $0 > snapshot.percentage || $0 == 100 }).min() {
                 rows.append((L10n.tr("Next charge alert"), L10n.percentage(next)))
@@ -52,6 +62,39 @@ struct BatteryMenuSummary {
             rows.append((L10n.tr("Next alert"), L10n.percentage(next)))
         }
         details = rows
+    }
+}
+
+@MainActor
+final class OneTimeLevelPicker: NSView {
+    private let slider = NSSlider()
+    private let label = NSTextField(labelWithString: "")
+    var level: Int { Int(slider.doubleValue.rounded()) }
+
+    init(range: ClosedRange<Int>, preferred: Int) {
+        super.init(frame: NSRect(x: 0, y: 0, width: 264, height: 30))
+        slider.frame = NSRect(x: 0, y: 3, width: 194, height: 24)
+        slider.minValue = Double(range.lowerBound)
+        slider.maxValue = Double(range.upperBound)
+        slider.integerValue = min(range.upperBound, max(range.lowerBound, preferred))
+        slider.altIncrementValue = 1
+        slider.setAccessibilityLabel(L10n.tr("Battery level"))
+        slider.target = self
+        slider.action = #selector(updateLabel)
+        slider.isContinuous = true
+        label.frame = NSRect(x: 198, y: 4, width: 66, height: 22)
+        label.font = .monospacedDigitSystemFont(ofSize: 16, weight: .medium)
+        label.alignment = .right
+        addSubview(slider)
+        addSubview(label)
+        updateLabel()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    @objc private func updateLabel() {
+        label.stringValue = L10n.percentage(level)
+        slider.setAccessibilityValueDescription(label.stringValue)
     }
 }
 

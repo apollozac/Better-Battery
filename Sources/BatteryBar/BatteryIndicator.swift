@@ -69,7 +69,9 @@ struct BatteryIndicator {
         let fullRail = style.chargingStyle == .original && snapshot.isConnectedToPower && snapshot.isCharging
         let label = NSMutableAttributedString(attributedString: title)
         label.addAttribute(.foregroundColor, value: ink, range: NSRange(location: 0, length: label.length))
-        let image = NSImage(size: NSSize(width: width + extra, height: 18), flipped: false) { _ in
+        // Keep the same gap above the rail without cropping the taller digits.
+        let height: CGFloat = style.textStyle == .large ? 20 : 18
+        let image = NSImage(size: NSSize(width: width + extra, height: height), flipped: false) { _ in
             label.draw(at: NSPoint(x: x + floor((width - title.size().width) / 2), y: 3))
             BatteryIconRenderer.drawMinimalBar(in: NSRect(x: x, y: 0.5, width: width, height: 2),
                 percentage: fullRail ? 100 : snapshot.percentage, isReversed: style.reversed, highContrast: highContrast,
@@ -78,7 +80,7 @@ struct BatteryIndicator {
                 let scale = min(12 / symbol.size.width, 13 / symbol.size.height)
                 let w = symbol.size.width * scale, h = symbol.size.height * scale
                 let center = x == 0 ? width + 8 : 6
-                symbol.draw(in: NSRect(x: center - w / 2, y: 9 - h / 2, width: w, height: h))
+                symbol.draw(in: NSRect(x: center - w / 2, y: (height - h) / 2, width: w, height: h))
             }
             return true
         }

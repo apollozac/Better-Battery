@@ -67,13 +67,15 @@ enum PercentagePosition: String, CaseIterable, Codable {
 }
 
 enum PercentageTextStyle: String, CaseIterable, Codable {
-    case readable
     case compact
+    case readable
+    case large
 
     var title: String {
         switch self {
-        case .readable: L10n.tr("Standard")
         case .compact: L10n.tr("Compact")
+        case .readable: L10n.tr("Standard")
+        case .large: L10n.tr("Large")
         }
     }
 }
@@ -221,7 +223,9 @@ struct SavedConfiguration: Codable, Equatable {
 }
 
 enum BatteryAppearancePreset: CaseIterable, Equatable, Codable {
-    static let allCases: [Self] = [.standard, .color, .classic, .tahoe, .compact, .reversed, .reversedNumberLeft, .numberOnly]
+    static let allCases: [Self] = [
+        .standard, .color, .classic, .tahoe, .compact, .reversed, .reversedNumberLeft, .numberOnly, .highVisibility
+    ]
     case saved(SavedConfiguration)
     case standard
     case color
@@ -231,6 +235,7 @@ enum BatteryAppearancePreset: CaseIterable, Equatable, Codable {
     case reversed
     case reversedNumberLeft
     case numberOnly
+    case highVisibility
 
     var title: String {
         switch self {
@@ -243,11 +248,18 @@ enum BatteryAppearancePreset: CaseIterable, Equatable, Codable {
         case .reversed: L10n.tr("Number Right · Reversed")
         case .reversedNumberLeft: L10n.tr("Number Left · Reversed")
         case .numberOnly: L10n.tr("Number Only")
+        case .highVisibility: L10n.tr("High Visibility")
         }
     }
 
     func resolved(for current: BatteryPreviewAppearance) -> BatteryPreviewAppearance {
         if case .saved = self { return appearance }
+        if self == .highVisibility {
+            // This preset explicitly opts into reading aids but keeps the chosen typeface.
+            var result = appearance
+            result.digitStyle = current.digitStyle
+            return result
+        }
         return appearance.withLegibility(from: current)
     }
 
@@ -275,6 +287,11 @@ enum BatteryAppearancePreset: CaseIterable, Equatable, Codable {
             value.reversed = true
         case .numberOnly:
             value.percentageOnly = true
+        case .highVisibility:
+            value.textStyle = .large
+            value.digitWeight = .semibold
+            value.steadyWidth = true
+            value.contrastMode = .on
         }
         return value
     }

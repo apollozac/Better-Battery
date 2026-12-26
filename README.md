@@ -35,11 +35,16 @@ signed with Developer ID and notarized by Apple.
 - Click the indicator for a charge bar, estimates, Low Power Mode, the next
   percentage alert and the adapter rating when reported (not live power draw).
   Elapsed time and battery used appear after an observed switch to battery.
+  **Since plugging in** and **Battery gained** show progress on the adapter.
+  If Better Battery starts mid-charge, it labels the first observation instead
+  of guessing the plug-in time.
   Choose **Appearance** for Adaptive, your saved looks or any built-in preset.
   Picking a fixed look turns off Adaptive without erasing its rules.
-- **Battery History** plots charge over the last 24 hours, with a dashed line
-  for charging and gaps for sleep or missing readings. The graph fills in
-  from the time you install 2.1. It also shows seven days of awake battery
+- **Battery History** plots charge over the last 24 hours. Hover or use the
+  arrow keys for an actual reading. Drag or use Shift and the arrow keys to
+  compare two readings. Dashed lines mark charging, dotted lines mark adapter
+  power without charging, and moon bands mark recorded sleep on battery.
+  Missing readings stay blank. It also shows seven days of awake battery
   use, today’s average drain after 15 minutes awake on battery, and the last
   five completed unplugged sessions. Session time includes sleep; awake
   totals and the rate do not. Screen-off time is a subset of awake time
@@ -47,6 +52,13 @@ signed with Developer ID and notarized by Apple.
   Sleep loss compares the last battery reading before sleep with the first
   one after wake. Overnight means at least three hours asleep, including
   at least one hour between local midnight and 6 a.m.
+  **Recent average** compares hourly drain using total battery used divided
+  by awake hours on battery over the preceding six days. Each contributing
+  day needs at least 15 minutes of awake use on battery.
+- **Charging sessions** shows the current session and three recent completed
+  charges, with start and end levels, net gain, observed charging time and
+  adapter rating when available. Charging time excludes pauses, sleep and
+  gaps between readings. A dash means no charging interval was observed.
 - **Power & Activity** runs only when requested. **Check Power** takes a
   snapshot of system power draw (when reported) and lists what’s keeping
   the Mac or its display awake. **Measure Apps** samples for 2.5 seconds
@@ -54,7 +66,7 @@ signed with Developer ID and notarized by Apple.
   grouping app helpers. This does not measure display or GPU power.
   Switching tabs, closing Settings or putting the Mac to sleep cancels
   the measurement and clears results.
-- **Export History…** saves recorded levels, daily totals, unplugged sessions
+- **Export History…** saves recorded levels, daily totals, completed charging and unplugged sessions
   and sleep intervals as CSV or JSON, with ISO 8601 timestamps. No diagnostic
   results or app names are included.
 - Shows a lightning bolt while charging and an upright plug when connected to
@@ -62,11 +74,13 @@ signed with Developer ID and notarized by Apple.
 - On first launch, preview an indicator, learn how to hide Apple's battery
   and choose alerts. Finish applies the changes; Skip or close to discard
   the draft. Replay it from **Settings → General → Set Up Better Battery…**.
-- Lets you compare eight suggested configurations or fine-tune the indicator
+- Lets you compare nine suggested configurations or fine-tune the indicator
   manually. The reversed battery is available with the number on either side,
   with a live menu bar preview and optional examples at other levels.
   Choose **Tahoe** for a compact percentage to the left of a Classic battery
   with a translucent outline.
+  Choose **High Visibility** for Large semibold digits, space for three digits
+  and a high-contrast battery. Large is also available separately.
   Choose Modern, Classic, Legacy, Minimal, Vertical or Segmented under
   **Configure manually**. Minimal puts a charge bar under the readout.
   Enable **Translucent outline** for a softer border and tip on Classic,
@@ -89,6 +103,11 @@ signed with Developer ID and notarized by Apple.
   Monthly cycles count from the first available reading this month.
 - Offers independent charging and draining alerts at preset or custom battery
   levels.
+- Choose **One-Time Alert** in the menu for a single charging or draining
+  target, including **Custom…**. Full Charge waits for charging to finish.
+  The target clears when reached, when the power source changes, or when the
+  app quits. Choose **Cancel Alert** to clear it sooner. Recurring settings
+  are unchanged, and matching alerts play only one sound.
 - Uses distinct original tones for low battery, 1%, charge targets, and full charge,
   with previews in Notifications settings. Adjust **Alert volume** from 0%
   (silent) to 100% and choose Prominent (default) or Subtle tones. Use
@@ -151,7 +170,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.1.1
+./script/generate_appcast.sh 2.2
 ```
 
 ## Privacy
@@ -162,7 +181,7 @@ downloading an update when one is available. It does not collect, transmit, or
 sell user data, and it contains no analytics or advertising frameworks.
 Health and usage readings stay on this Mac. The health journal uses the existing
 check when you open Battery Health. Usage history stores up to seven daily totals,
-32 unplugged sessions, 32 sleep intervals and a rolling day of charge levels.
+32 unplugged sessions, 32 charging sessions, 32 sleep intervals and a rolling day of charge levels.
 It uses existing battery readings and system and display sleep/wake events.
 Neither journal schedules additional polling. Diagnostics do not run in the
 background or write results to disk.

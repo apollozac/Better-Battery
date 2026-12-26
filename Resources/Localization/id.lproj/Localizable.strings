@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Periksa konsumsi daya dan apa yang mencegah Mac tidur kapan pun Anda mau. Perkiraan per app tidak mencakup konsumsi daya layar dan GPU.";
 "Export History…" = "Ekspor Riwayat…";
 "%@ W" = "%@ W";
+"Large" = "Besar";
+"High Visibility" = "Visibilitas Tinggi";
+"No reading" = "Tidak ada data";
+"Drag or use Shift + arrow keys to compare." = "Seret atau gunakan Shift dan tombol panah untuk membandingkan.";
+"One-Time Alert" = "Peringatan Sekali Saja";
+"Cancel Alert" = "Batalkan Peringatan";
+"Set Alert" = "Atur Peringatan";
+"Since plugging in" = "Sejak daya tersambung";
+"Battery gained" = "Daya yang bertambah";
+"Recent average" = "Rata-rata beberapa hari terakhir";
+"Charging sessions" = "Sesi pengisian daya";
+"Charging time" = "Waktu pengisian daya";
+"Until you unplug or quit Better Battery." = "Hingga daya dicabut atau Anda keluar dari Better Battery.";
+"Until you plug in or quit Better Battery." = "Hingga daya disambungkan atau Anda keluar dari Better Battery.";

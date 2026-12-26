@@ -70,7 +70,10 @@ final class BatteryAppearancePresetTests: XCTestCase {
             (.compact, "Compact", BatteryPreviewAppearance(textStyle: .compact, hidesPercentSymbol: true)),
             (.reversed, "Number Right · Reversed", BatteryPreviewAppearance(reversed: true)),
             (.reversedNumberLeft, "Number Left · Reversed", BatteryPreviewAppearance(position: .leftOfBattery, reversed: true)),
-            (.numberOnly, "Number Only", BatteryPreviewAppearance(percentageOnly: true))
+            (.numberOnly, "Number Only", BatteryPreviewAppearance(percentageOnly: true)),
+            (.highVisibility, "High Visibility", BatteryPreviewAppearance(
+                textStyle: .large, digitWeight: .semibold, steadyWidth: true, contrastMode: .on
+            ))
         ]
         XCTAssertEqual(BatteryAppearancePreset.allCases.count, expected.count)
         for (preset, title, appearance) in expected {
@@ -83,6 +86,25 @@ final class BatteryAppearancePresetTests: XCTestCase {
                 XCTAssertNotEqual(preset.appearance, other.appearance)
             }
         }
+    }
+
+    func testHighVisibilityOptsIntoAidsWithoutReplacingTypefaceOrMutatingGeneralAppearance() throws {
+        let original = BatteryPreviewAppearance(textStyle: .compact, digitWeight: .medium,
+                                                contrastMode: .followSystem, typeface: .rounded)
+        let preset = BatteryAppearancePreset.highVisibility
+        let expected = BatteryPreviewAppearance(textStyle: .large, digitWeight: .semibold,
+                                               steadyWidth: true, contrastMode: .on, typeface: .rounded)
+        XCTAssertEqual(preset.resolved(for: original), expected)
+        XCTAssertEqual(preset.resolved(for: expected), expected)
+        let saved = SavedConfiguration(name: "Readable", appearance: expected)
+        XCTAssertEqual(try JSONDecoder().decode(SavedConfiguration.self, from: JSONEncoder().encode(saved)), saved)
+        var rules = AdaptiveConfiguration(enabled: true)
+        rules[.charging] = .init(look: .preset(preset))
+        let decoded = try JSONDecoder().decode(AdaptiveConfiguration.self, from: JSONEncoder().encode(rules))
+        let base = IndicatorConfiguration(appearance: original, format: .percentage)
+        let snapshot = BatterySnapshot(percentage: 54, isCharging: true, isConnectedToPower: true, minutesRemaining: nil)
+        XCTAssertEqual(decoded.resolve(base, snapshot: snapshot, lowPower: false).appearance, expected)
+        XCTAssertEqual(base.appearance, original)
     }
 
     func testBatchNotifiesOnceWithCompleteAppearanceAndIsIdempotent() {

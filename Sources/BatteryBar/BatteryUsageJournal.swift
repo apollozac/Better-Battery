@@ -27,6 +27,23 @@ struct BatteryUsageJournal {
         }
     }
 
+    /// Plugged-in time includes holds. Only observed, awake charging intervals
+    /// count toward chargingSeconds. A partial session has no known plug time.
+    struct ChargeSession: Codable, Equatable {
+        let start: Reading
+        var end: Reading
+        var chargingSeconds: TimeInterval = 0
+        let adapterWatts: Int?
+        let partial: Bool
+
+        var seconds: TimeInterval { end.date.timeIntervalSince(start.date) }
+        var gained: Int { max(0, end.level - start.level) }
+        var valid: Bool {
+            Period(start: start, end: end).valid && (0...seconds).contains(chargingSeconds)
+                && (adapterWatts ?? 1) > 0 && (chargingSeconds > 0 || gained > 0)
+        }
+    }
+
     struct Day: Codable, Equatable {
         let date: Date
         var seconds: TimeInterval = 0
@@ -61,6 +78,7 @@ struct BatteryUsageJournal {
     private struct Records: Codable, Equatable {
         var days: [Day] = []
         var sessions: [Period] = []
+        var charges: [ChargeSession] = []
         var sleeps: [Period] = []
         var timeline: [TimelinePoint] = []
 
@@ -70,6 +88,7 @@ struct BatteryUsageJournal {
             let c = try decoder.container(keyedBy: CodingKeys.self)
             days = try c.decode([Day].self, forKey: .days)
             sessions = try c.decode([Period].self, forKey: .sessions)
+            charges = (try? c.decode([ChargeSession].self, forKey: .charges)) ?? []
             sleeps = try c.decode([Period].self, forKey: .sleeps)
             // A missing or malformed new chart must not erase legacy history.
             timeline = (try? c.decode([TimelinePoint].self, forKey: .timeline)) ?? []
@@ -83,6 +102,8 @@ struct BatteryUsageJournal {
     private var records = Records()
     private var last: Reading?
     private var onAdapter: Bool?
+    private(set) var currentCharge: ChargeSession?
+    private var wasCharging = false
     private var unplugged: Reading?
     private var sleeping = false
     private var sleepStart: Reading?
@@ -101,6 +122,7 @@ struct BatteryUsageJournal {
         guard let data = defaults?.data(forKey: Self.key), data.count < 128_000,
               let saved = try? JSONDecoder().decode(Records.self, from: data) else { return }
         records.sessions = Array(saved.sessions.filter(\.valid).suffix(32))
+        records.charges = Array(saved.charges.filter(\.valid).suffix(32))
         records.sleeps = Array(saved.sleeps.filter(\.valid).suffix(32))
         records.days = Array(saved.days.filter {
             $0.date.timeIntervalSinceReferenceDate.isFinite && (0...90_000).contains($0.seconds)
@@ -126,6 +148,8 @@ struct BatteryUsageJournal {
     }
 
     var recent: [Period] { records.sessions.reversed() }
+    var recentCharges: [ChargeSession] { records.charges.reversed() }
+    var sleeps: [Period] { records.sleeps }
     var lastSleep: Period? { records.sleeps.last }
     var overnight: Period? { records.sleeps.last { $0.overnight(calendar: calendar) } }
 
@@ -182,7 +206,8 @@ struct BatteryUsageJournal {
         if sleepStart == nil { unplugged = nil }
     }
 
-    mutating func observe(_ snapshot: BatterySnapshot?, now: Date = Date()) {
+    mutating func observe(_ snapshot: BatterySnapshot?, now: Date = Date(),
+                          adapterWatts: @autoclosure () -> Int? = nil) {
         guard !sleeping, let snapshot else { startNewSegment = true; return }
         let reading = Reading(date: now, level: snapshot.percentage)
         guard reading.valid else { startNewSegment = true; return }
@@ -226,7 +251,9 @@ struct BatteryUsageJournal {
             unplugged = reading
         }
         if connected { unplugged = nil }
-        recordTimelinePoint(reading, connected: connected, charging: snapshot.isCharging)
+        let charging = connected && (snapshot.isCharging || snapshot.isFinishingCharge)
+        observeCharge(reading, connected: connected, charging: charging, adapterWatts: adapterWatts)
+        recordTimelinePoint(reading, connected: connected, charging: charging)
         let sourceChanged = onAdapter != connected
         screenOffIntervals.removeAll(keepingCapacity: true)
         wakeDate = nil
@@ -239,6 +266,50 @@ struct BatteryUsageJournal {
         }
     }
 
+    private mutating func observeCharge(_ reading: Reading, connected: Bool, charging: Bool,
+                                        adapterWatts: () -> Int?) {
+        defer { wasCharging = charging }
+        // Rollback can also happen across sleep when last is already nil.
+        if let currentCharge, reading.date < currentCharge.end.date {
+            self.currentCharge = nil
+        }
+        if var session = currentCharge {
+            let elapsed = reading.date.timeIntervalSince(session.end.date)
+            // A state change ends the preceding interval. Never carry that
+            // state across sleep, missing readings or a stale sample.
+            let continuous = !startNewSegment && elapsed <= (wasCharging ? 600 : 1200)
+            if continuous && wasCharging {
+                session.chargingSeconds += elapsed
+            }
+            if connected {
+                session.end = reading
+                currentCharge = session
+            } else {
+                // A wake on battery doesn't tell us when power disconnected.
+                // Only include an observed transition. A level drop immediately
+                // after disconnect belongs to battery use, not the charge.
+                if continuous {
+                    session.end = Reading(date: reading.date, level: max(session.end.level, reading.level))
+                }
+                if session.valid {
+                    records.charges.append(session)
+                    if records.charges.count > 32 { records.charges.removeFirst() }
+                    dirty = true
+                }
+                currentCharge = nil
+            }
+            return
+        }
+        guard connected else { return }
+        let observedPlug = onAdapter == false && !startNewSegment
+            && last.map { reading.date.timeIntervalSince($0.date) <= 600 } == true
+        guard observedPlug || charging else { return }
+        // An adapter lookup is made at most once per session, never for
+        // every charge-level callback or on the safety refresh.
+        let watts = adapterWatts().flatMap { $0 > 0 ? $0 : nil }
+        currentCharge = ChargeSession(start: reading, end: reading, adapterWatts: watts, partial: !observedPlug)
+    }
+
     private mutating func recordTimelinePoint(_ reading: Reading, connected: Bool, charging: Bool) {
         let cutoff = reading.date - Self.timelineSpan
         // Rollbacks must not leave future samples in front of new measurements.
@@ -249,7 +320,7 @@ struct BatteryUsageJournal {
         let expired = records.timeline.prefix { $0.date < cutoff }.count
         if expired > 0 { records.timeline.removeFirst(expired) }
         var point = TimelinePoint(date: reading.date, level: reading.level, connected: connected,
-                                  charging: connected && charging, startsSegment: startNewSegment)
+                                  charging: charging, startsSegment: startNewSegment)
         if let latest = records.timeline.last {
             // Allow for the existing 5 min safety refresh (15 min on a full adapter).
             let maxGap: TimeInterval = latest.connected ? 1200 : 600
@@ -327,17 +398,21 @@ struct BatteryUsageJournal {
 
     func exportCSV(now: Date = Date()) -> String {
         let iso = ISO8601DateFormatter()
-        var rows = ["kind,start,end,start_level,end_level,used_percent,duration_seconds,screen_off_seconds,screen_off_percent,connected,charging,starts_segment"]
+        var rows = ["kind,start,end,start_level,end_level,used_percent,duration_seconds,screen_off_seconds,screen_off_percent,connected,charging,starts_segment,gained_percent,charging_seconds,adapter_watts,partial"]
         for day in records.days {
-            rows.append("day,\(iso.string(from: day.date)),,,,\(day.used),\(Int(day.seconds)),\(Int(day.screenOffSeconds)),\(day.screenOffUsed),,,")
+            rows.append("day,\(iso.string(from: day.date)),,,,\(day.used),\(Int(day.seconds)),\(Int(day.screenOffSeconds)),\(day.screenOffUsed),,,,,,,")
         }
         for (kind, periods) in [("session", records.sessions), ("sleep", records.sleeps)] {
             for period in periods {
-                rows.append("\(kind),\(iso.string(from: period.start.date)),\(iso.string(from: period.end.date)),\(period.start.level),\(period.end.level),\(period.used),\(Int(period.seconds)),,,,,")
+                rows.append("\(kind),\(iso.string(from: period.start.date)),\(iso.string(from: period.end.date)),\(period.start.level),\(period.end.level),\(period.used),\(Int(period.seconds)),,,,,,,,,")
             }
         }
+        for charge in records.charges {
+            let rating = charge.adapterWatts.map(String.init) ?? ""
+            rows.append("charge,\(iso.string(from: charge.start.date)),\(iso.string(from: charge.end.date)),\(charge.start.level),\(charge.end.level),,\(Int(charge.seconds)),,,,,,\(charge.gained),\(Int(charge.chargingSeconds)),\(rating),\(charge.partial)")
+        }
         for point in timeline(ending: now) {
-            rows.append("reading,\(iso.string(from: point.date)),,\(point.level),,,,,,\(point.connected),\(point.charging),\(point.startsSegment)")
+            rows.append("reading,\(iso.string(from: point.date)),,\(point.level),,,,,,\(point.connected),\(point.charging),\(point.startsSegment),,,,")
         }
         return rows.joined(separator: "\n") + "\n"
     }

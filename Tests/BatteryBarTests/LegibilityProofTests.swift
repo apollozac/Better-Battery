@@ -8,6 +8,37 @@ final class LegibilityProofTests: XCTestCase {
         ((view as? T).map { [$0] } ?? []) + view.subviews.flatMap { descendants(type, in: $0) }
     }
 
+    func testHighVisibilityFitsTheCompactWindowAtActualSize() {
+        _ = NSApplication.shared
+        let proof = LegibilityProofView()
+        let width = SettingsWindowController.contentSize.width - 2 * SettingsVisuals.Space.margin
+        let shell = NSView(frame: NSRect(x: 0, y: 0, width: width, height: 180))
+        shell.addSubview(proof)
+        proof.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            proof.leadingAnchor.constraint(equalTo: shell.leadingAnchor),
+            proof.trailingAnchor.constraint(equalTo: shell.trailingAnchor),
+            proof.topAnchor.constraint(equalTo: shell.topAnchor)
+        ])
+        var recipe = BatteryAppearancePreset.highVisibility.appearance
+        for typeface in DigitStyle.allCases {
+            recipe.digitStyle = typeface
+            proof.refresh(current: recipe)
+            shell.layoutSubtreeIfNeeded()
+            let samples = descendants(NSButton.self, in: proof)
+            XCTAssertEqual(samples.count, 6)
+            for sample in samples {
+                XCTAssertGreaterThanOrEqual(sample.bounds.width + 1, sample.intrinsicContentSize.width, "\(typeface)")
+                XCTAssertEqual(sample.font?.pointSize, BatteryStatusController.percentageFont.pointSize + 2)
+                XCTAssertTrue(proof.bounds.insetBy(dx: -1, dy: -1).contains(sample.convert(sample.bounds, to: proof)))
+            }
+        }
+        let stackedHeight = proof.bounds.height
+        proof.refresh(current: .init())
+        shell.layoutSubtreeIfNeeded()
+        XCTAssertLessThan(proof.bounds.height, stackedHeight, "Switching back restores the compact strips")
+    }
+
     func testActualSizeStripsShowChargingAtNativeScaleInBothAppearances() throws {
         _ = NSApplication.shared
         let proof = LegibilityProofView()

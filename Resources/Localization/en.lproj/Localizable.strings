@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power.";
 "Export History…" = "Export History…";
 "%@ W" = "%@ W";
+"Large" = "Large";
+"High Visibility" = "High Visibility";
+"No reading" = "No reading";
+"Drag or use Shift + arrow keys to compare." = "Drag or use Shift + arrow keys to compare.";
+"One-Time Alert" = "One-Time Alert";
+"Cancel Alert" = "Cancel Alert";
+"Set Alert" = "Set Alert";
+"Since plugging in" = "Since plugging in";
+"Battery gained" = "Battery gained";
+"Recent average" = "Recent average";
+"Charging sessions" = "Charging sessions";
+"Charging time" = "Charging time";
+"Until you unplug or quit Better Battery." = "Until you unplug or quit Better Battery.";
+"Until you plug in or quit Better Battery." = "Until you plug in or quit Better Battery.";

@@ -819,7 +819,7 @@ final class SettingsWindowController:
         table.alignment = .leading
         table.spacing = 0
         table.arrangedSubviews.forEach { $0.widthAnchor.constraint(equalTo: table.widthAnchor).isActive = true }
-        tableContent = SettingsVisuals.card([table], spacing: 0, verticalInset: 6)
+        tableContent = SettingsVisuals.card([table], spacing: 0, verticalInset: 4)
         tableContent?.identifier = .init("general.comparisonPanel")
         showConfigurationRoute()
     }
@@ -1349,6 +1349,7 @@ final class SettingsWindowController:
         switch status {
         case .authorized, .provisional, .ephemeral:
             message = AppPreferences.hasAnyNotificationThreshold || BatteryAlertOptions.load().enabled
+                || notificationManager?.oneTimeAlert != nil
                 ? L10n.tr("Notifications are enabled.")
                 : L10n.tr("Notifications are off until you choose a battery level.")
         case .denied:

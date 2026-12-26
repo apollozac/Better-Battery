@@ -14,6 +14,134 @@ final class BatteryUsageJournalTests: XCTestCase {
         BatterySnapshot(percentage: level, isCharging: ac, isConnectedToPower: ac, minutesRemaining: nil)
     }
 
+    private func held(_ level: Int) -> BatterySnapshot {
+        BatterySnapshot(percentage: level, isCharging: false, isConnectedToPower: true, minutesRemaining: nil)
+    }
+
+    func testChargingSessionSeparatesHoldsFromActiveTimeAndReadsRatingOnce() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        var lookups = 0
+        func rating() -> Int { lookups += 1; return 70 }
+        journal.observe(reading(25), now: noon - 60, adapterWatts: rating())
+        journal.observe(held(24), now: noon, adapterWatts: rating())
+        XCTAssertEqual(journal.currentCharge?.partial, false)
+        XCTAssertEqual(journal.currentCharge?.gained, 0)
+        journal.observe(reading(24, ac: true), now: noon + 60, adapterWatts: rating())
+        journal.observe(reading(30, ac: true), now: noon + 360, adapterWatts: rating())
+        journal.observe(held(32), now: noon + 480, adapterWatts: rating())
+        journal.observe(held(31), now: noon + 780, adapterWatts: rating())
+        let live = try XCTUnwrap(journal.currentCharge)
+        XCTAssertEqual(live.seconds, 780)
+        XCTAssertEqual(live.chargingSeconds, 420)
+        XCTAssertEqual(live.gained, 7, "Net increase, not the sum of all rises")
+        XCTAssertTrue(journal.recentCharges.isEmpty)
+        journal.observe(reading(31, ac: true), now: noon + 800, adapterWatts: rating())
+        journal.observe(reading(35), now: noon + 1000, adapterWatts: rating())
+        XCTAssertEqual(lookups, 1)
+        XCTAssertNil(journal.currentCharge)
+        XCTAssertEqual(journal.current?.start.level, 35)
+        let charge = try XCTUnwrap(journal.recentCharges.first)
+        XCTAssertEqual(charge.start.level, 24)
+        XCTAssertEqual(charge.end.level, 35)
+        XCTAssertEqual(charge.gained, 11)
+        XCTAssertEqual(charge.seconds, 1000)
+        XCTAssertEqual(charge.chargingSeconds, 620)
+        XCTAssertEqual(charge.adapterWatts, 70)
+        XCTAssertFalse(charge.partial)
+    }
+
+    func testAlreadyConnectedLaunchIsPartialAndIdleTimeIsNotACharge() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        journal.observe(held(80), now: noon)
+        XCTAssertNil(journal.currentCharge)
+        journal.observe(reading(80, ac: true), now: noon + 100, adapterWatts: -1)
+        XCTAssertEqual(journal.currentCharge?.start.date, noon + 100)
+        XCTAssertEqual(journal.currentCharge?.partial, true)
+        journal.observe(held(100), now: noon + 400)
+        journal.observe(held(100), now: noon + 1300)
+        journal.observe(reading(99), now: noon + 1450)
+        let charge = try XCTUnwrap(journal.recentCharges.first)
+        XCTAssertNil(charge.adapterWatts)
+        XCTAssertEqual(charge.chargingSeconds, 300)
+        XCTAssertEqual(charge.gained, 20)
+        XCTAssertEqual(charge.end.level, 100)
+        journal.observe(held(99), now: noon + 1500)
+        journal.observe(reading(99), now: noon + 1550)
+        XCTAssertEqual(journal.recentCharges, [charge])
+    }
+
+    func testChargingDoesNotCountSleepStaleOrInvalidIntervals() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        journal.observe(reading(35), now: noon - 1)
+        journal.observe(reading(35, ac: true), now: noon)
+        journal.observe(reading(40, ac: true), now: noon + 300)
+        journal.willSleep(at: noon + 300)
+        journal.didWake(at: noon + 900)
+        journal.observe(reading(47, ac: true), now: noon + 900)
+        journal.observe(nil, now: noon + 1000)
+        journal.observe(reading(48, ac: true), now: noon + 1100)
+        journal.observe(reading(52, ac: true), now: noon + 5000)
+        journal.observe(reading(101, ac: true), now: noon + 5001)
+        journal.observe(reading(53, ac: true), now: noon + 5050)
+        journal.observe(reading(54, ac: true), now: noon + 5100)
+        journal.willSleep(at: noon + 5100)
+        journal.didWake(at: noon + 5400)
+        journal.observe(reading(51), now: noon + 5400)
+        let charge = try XCTUnwrap(journal.recentCharges.first)
+        XCTAssertEqual(charge.chargingSeconds, 350)
+        XCTAssertEqual(charge.end, .init(date: noon + 5100, level: 54))
+        XCTAssertEqual(charge.gained, 19)
+        XCTAssertNil(journal.currentCharge)
+        XCTAssertNil(journal.current, "Unplug while asleep is not an observed unplug")
+        XCTAssertTrue(journal.sleeps.isEmpty, "No battery-only sleep observed")
+    }
+
+    func testClockRollbackRestartsPartialCharge() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        journal.observe(reading(51), now: noon - 30)
+        journal.observe(reading(51, ac: true), now: noon)
+        journal.observe(reading(53, ac: true), now: noon + 300)
+        journal.observe(reading(54, ac: true), now: noon + 100)
+        let charge = try XCTUnwrap(journal.currentCharge)
+        XCTAssertTrue(charge.partial)
+        XCTAssertEqual(charge.start.date, noon + 100)
+        XCTAssertEqual(charge.chargingSeconds, 0)
+        XCTAssertTrue(journal.recentCharges.isEmpty)
+    }
+
+    func testFinishingCountsAsChargingButFullyChargedDoesNot() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        journal.observe(reading(99), now: noon - 60)
+        let finishing = BatterySnapshot(percentage: 100, isCharging: false, isConnectedToPower: true,
+                                        isFinishingCharge: true, minutesRemaining: nil)
+        journal.observe(finishing, now: noon)
+        journal.observe(held(100), now: noon + 300)
+        journal.observe(held(100), now: noon + 600)
+        XCTAssertEqual(journal.timeline(ending: noon + 600).map(\.charging), [false, true, false, false])
+        XCTAssertEqual(journal.currentCharge?.chargingSeconds, 300)
+    }
+
+    func testChargeHistoryIsBoundedAndDoesNotResumeOnLaunch() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var journal = BatteryUsageJournal(defaults: defaults, calendar: utc)
+        journal.observe(reading(20), now: noon - 60)
+        for index in 0..<35 {
+            let start = noon + Double(index * 600)
+            journal.observe(reading(20, ac: true), now: start, adapterWatts: 67)
+            journal.observe(reading(25), now: start + 300)
+        }
+        journal.observe(reading(25, ac: true), now: noon + 35 * 600)
+        journal.flush()
+        let restored = BatteryUsageJournal(defaults: defaults, calendar: utc)
+        XCTAssertEqual(restored.recentCharges, journal.recentCharges)
+        XCTAssertEqual(restored.recentCharges.count, 32)
+        XCTAssertEqual(restored.recentCharges.first?.start.date, noon + 34 * 600)
+        XCTAssertEqual(restored.recentCharges.last?.start.date, noon + 3 * 600)
+        XCTAssertNil(restored.currentCharge)
+    }
+
     func testPartialLaunchTracksAwakeDrainWithoutInventingAnUnplug() throws {
         var journal = BatteryUsageJournal(calendar: utc)
         journal.observe(reading(70), now: noon)
@@ -303,6 +431,7 @@ final class BatteryUsageJournalTests: XCTestCase {
         XCTAssertEqual(day.used, 8)
         XCTAssertEqual(day.screenOffUsed, 0)
         XCTAssertEqual(day.screenOffSeconds, 0)
+        XCTAssertTrue(journal.recentCharges.isEmpty)
         XCTAssertTrue(journal.timeline(ending: noon).isEmpty)
         let full = BatterySnapshot(percentage: 100, isCharging: false, isConnectedToPower: true, minutesRemaining: nil)
         journal.observe(full, now: noon)
@@ -324,20 +453,30 @@ final class BatteryUsageJournalTests: XCTestCase {
         journal.willSleep(at: noon + 300)
         journal.didWake(at: noon + 900)
         journal.observe(reading(81), now: noon + 900)
-        journal.observe(reading(81, ac: true), now: noon + 1200)
-        let end = noon + 1200
+        journal.observe(reading(81, ac: true), now: noon + 1200, adapterWatts: 70)
+        let end = noon + 1500
+        journal.observe(reading(86), now: end)
         let json = try JSONSerialization.jsonObject(with: journal.exportJSON(now: end))
         let payload = try XCTUnwrap(json as? [String: [[String: Any]]])
-        XCTAssertEqual(Set(payload.keys), ["days", "sessions", "sleeps", "timeline"])
+        XCTAssertEqual(Set(payload.keys), ["days", "sessions", "sleeps", "timeline", "charges"])
+        // This fixture starts mid-charge, then observes an entire second charge.
+        XCTAssertEqual(payload["charges"]?.count, 2)
+        XCTAssertEqual(payload["charges"]?.first?["partial"] as? Bool, true)
+        let charge = try XCTUnwrap(payload["charges"]?.last)
+        XCTAssertEqual(charge["adapterWatts"] as? Int, 70)
+        XCTAssertEqual(charge["chargingSeconds"] as? Int, 300)
+        XCTAssertEqual(charge["partial"] as? Bool, false)
         XCTAssertEqual(payload["days"]?.first?["screenOffUsed"] as? Int, 2)
         XCTAssertEqual(payload["timeline"]?.count, journal.timeline(ending: end).count)
         let rows = journal.exportCSV(now: end).split(separator: "\n").map {
             $0.split(separator: ",", omittingEmptySubsequences: false)
         }
-        XCTAssertTrue(rows.allSatisfy { $0.count == 12 })
-        XCTAssertEqual(Set(rows.map { String($0[0]) }), ["kind", "day", "session", "sleep", "reading"])
-        XCTAssertEqual(rows.last?[1], "2024-01-01T12:20:00Z")
-        XCTAssertEqual(rows.last?[9], "true")
+        XCTAssertTrue(rows.allSatisfy { $0.count == 16 })
+        XCTAssertEqual(Set(rows.map { String($0[0]) }), ["kind", "day", "session", "sleep", "charge", "reading"])
+        let chargeRow = try XCTUnwrap(rows.last { $0[0] == "charge" })
+        XCTAssertEqual(Array(chargeRow.suffix(4)), ["5", "300", "70", "false"])
+        XCTAssertEqual(rows.last?[1], "2024-01-01T12:25:00Z")
+        XCTAssertEqual(rows.last?[9], "false")
         XCTAssertEqual(rows[1][7], "300")
         XCTAssertEqual(rows[1][8], "2")
     }

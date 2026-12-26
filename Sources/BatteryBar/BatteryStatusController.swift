@@ -51,7 +51,12 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         case .medium: .medium
         case .semibold: .semibold
         }
-        let size = (percentageFont.pointSize - (style == .compact ? 1 : 0)) * scale
+        let adjustment: CGFloat = switch style {
+        case .compact: -1
+        case .readable: 0
+        case .large: 2
+        }
+        let size = (percentageFont.pointSize + adjustment) * scale
         let standard = NSFont.monospacedDigitSystemFont(ofSize: size, weight: nativeWeight)
         switch digitStyle {
         case .system: return standard
@@ -85,6 +90,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     private var settingsWindowController: SettingsWindowController?
     private var setupController: BatterySetupController?
     private var latestSnapshot: BatterySnapshot?
+    private var alertRequest = UUID()
     private var readingDate = Date()
     private var adaptive = AdaptiveConfiguration.load()
     private var lastStatusPresentation: StatusPresentation?
@@ -174,8 +180,13 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         menu.addItem(summaryItem)
         menu.addItem(.separator())
         let appearanceItem = NSMenuItem(title: L10n.tr("Appearance"), action: nil, keyEquivalent: "")
+        appearanceItem.identifier = .init("battery.appearance")
         appearanceItem.submenu = NSMenu(title: appearanceItem.title)
         menu.addItem(appearanceItem)
+        let alert = NSMenuItem(title: L10n.tr("One-Time Alert"), action: nil, keyEquivalent: "")
+        alert.identifier = .init("battery.oneTime")
+        alert.submenu = NSMenu(title: alert.title)
+        menu.addItem(alert)
         let historyItem = NSMenuItem(title: L10n.tr("Battery History…"), action: #selector(openHistory), keyEquivalent: "")
         historyItem.target = target
         menu.addItem(historyItem)
@@ -227,6 +238,87 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
                 item.state = .on
                 selected = true
             }
+        }
+    }
+
+    static func populateAlertMenu(_ item: NSMenuItem, snapshot: BatterySnapshot?,
+                                  active: OneTimeBatteryAlert?, target: AnyObject) {
+        guard let menu = item.submenu else { return }
+        menu.removeAllItems()
+        menu.autoenablesItems = false
+        item.title = L10n.tr("One-Time Alert") + (active.map { " · " + L10n.percentage($0.threshold) } ?? "")
+        let range = snapshot.flatMap(OneTimeBatteryAlert.availableLevels(for:))
+        item.isEnabled = range != nil || active != nil
+        if let range, let snapshot {
+            let charging = snapshot.isConnectedToPower
+            menu.addItem(.sectionHeader(title: L10n.tr(charging
+                ? "Notify when the level rises to:" : "Notify when the level falls to:")))
+            var levels = (charging ? [80, 90, 100] : [20, 10, 5]).filter(range.contains)
+            if let active, !levels.contains(active.threshold), range.contains(active.threshold) {
+                levels.append(active.threshold)
+                levels.sort(by: charging ? (<) : (>))
+            }
+            for level in levels {
+                let title = level == 100 ? L10n.tr("Full Charge") : L10n.percentage(level)
+                let option = menu.addItem(withTitle: title, action: #selector(setOneTime(_:)), keyEquivalent: "")
+                option.representedObject = OneTimeBatteryAlert(threshold: level, snapshot: snapshot)
+                option.target = target
+                option.state = level == active?.threshold ? .on : .off
+            }
+            if levels.count < range.count {
+                let custom = menu.addItem(withTitle: L10n.tr("Custom") + "…", action: #selector(setOneTime(_:)), keyEquivalent: "")
+                custom.representedObject = snapshot
+                custom.target = target
+            }
+        }
+        if active != nil {
+            if !menu.items.isEmpty { menu.addItem(.separator()) }
+            menu.addItem(withTitle: L10n.tr("Cancel Alert"), action: #selector(cancelOneTime),
+                         keyEquivalent: "").target = target
+        }
+        if item.isEnabled, let charging = active.map({ $0.direction == .charging }) ?? snapshot?.isConnectedToPower {
+            menu.addItem(.separator())
+            menu.addItem(.sectionHeader(title: L10n.tr(charging ? "Until you unplug or quit Better Battery."
+                : "Until you plug in or quit Better Battery.")))
+        }
+    }
+
+    @objc private func cancelOneTime() {
+        alertRequest = UUID()
+        notificationManager.oneTimeAlert = nil
+        settingsWindowController?.refreshNotificationControls()
+    }
+
+    @objc private func setOneTime(_ sender: NSMenuItem) {
+        let request = UUID()
+        alertRequest = request
+        var target = sender.representedObject as? OneTimeBatteryAlert
+        if let snapshot = sender.representedObject as? BatterySnapshot,
+           let range = OneTimeBatteryAlert.availableLevels(for: snapshot) {
+            let picker = OneTimeLevelPicker(range: range,
+                preferred: notificationManager.oneTimeAlert?.threshold ?? (snapshot.isConnectedToPower ? 80 : 20))
+            let panel = NSAlert()
+            panel.messageText = L10n.tr("One-Time Alert")
+            panel.informativeText = L10n.tr(snapshot.isConnectedToPower
+                ? "Notify when the level rises to:" : "Notify when the level falls to:")
+            panel.accessoryView = picker
+            panel.addButton(withTitle: L10n.tr("Set Alert"))
+            panel.addButton(withTitle: L10n.tr("Cancel"))
+            NSApp.activate()
+            guard panel.runModal() == .alertFirstButtonReturn else { return }
+            target = OneTimeBatteryAlert(threshold: picker.level, snapshot: snapshot)
+        }
+        guard let target, request == alertRequest else { return }
+        notificationManager.requestAuthorization { [weak self] granted in
+            guard let self, request == self.alertRequest else { return }
+            guard granted else {
+                self.openPane(.notifications)
+                return
+            }
+            guard let current = self.latestSnapshot, target.isApplicable(to: current),
+                  !target.reached(current) else { return }
+            self.notificationManager.oneTimeAlert = target
+            self.settingsWindowController?.refreshNotificationControls()
         }
     }
 
@@ -303,16 +395,22 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
 
     @objc private func refresh() {
         let currentSnapshot = reader.currentSnapshot()
+        if let currentSnapshot, let latestSnapshot,
+           currentSnapshot.isConnectedToPower != latestSnapshot.isConnectedToPower {
+            alertRequest = UUID()
+        }
         latestSnapshot = currentSnapshot
         readingDate = Date()
-        usage.observe(currentSnapshot, now: readingDate)
+        usage.observe(currentSnapshot, now: readingDate, adapterWatts: BatteryMenuSummary.adapterRating())
         setupController?.update(currentSnapshot, at: readingDate)
         settingsWindowController?.updateHistory()
         settingsWindowController?.updateBatterySnapshot(currentSnapshot, at: readingDate)
         updateSafetyRefreshTimer(for: currentSnapshot)
         if let snapshot = currentSnapshot {
             lastSuccessfulRefreshUptime = ProcessInfo.processInfo.systemUptime
+            let active = notificationManager.oneTimeAlert
             notificationManager.process(snapshot: snapshot)
+            if active != notificationManager.oneTimeAlert { settingsWindowController?.refreshNotificationControls() }
         }
         renderStatus(currentSnapshot)
     }
@@ -352,12 +450,17 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
 
     private func refreshMenu() {
         let connected = latestSnapshot?.isConnectedToPower == true
+        var levels = notificationManager.canDeliver
+            ? AppPreferences.notificationLevels(connected ? .charging : .discharging) : []
+        if notificationManager.canDeliver, let alert = notificationManager.oneTimeAlert {
+            levels.insert(alert.threshold)
+        }
         let summary = BatteryMenuSummary(snapshot: latestSnapshot,
-            chargeLevels: connected && notificationManager.canDeliver ? AppPreferences.notificationLevels(.charging) : [],
+            chargeLevels: connected ? levels : [],
             adapterWatts: connected ? BatteryMenuSummary.adapterRating() : nil,
             unpluggedMinutes: usage.minutes(), lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
             batteryUsed: usage.current?.used,
-            drainLevels: !connected && notificationManager.canDeliver ? AppPreferences.notificationLevels(.discharging) : [])
+            drainLevels: connected ? [] : levels, currentCharge: usage.currentCharge)
         let view = BatteryMenuView(summary)
         summaryItem.title = view.accessibilityLabel() ?? summary.status
         summaryItem.view = view
@@ -393,9 +496,12 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             refresh()
         }
         refreshMenu()
-        if let choices = menu.items.first(where: { $0.submenu != nil })?.submenu {
+        if let choices = menu.items.first(where: { $0.identifier?.rawValue == "battery.appearance" })?.submenu {
             Self.populateAppearanceMenu(choices, saved: SavedConfiguration.load(), adaptive: adaptive.enabled,
                                         current: .current, target: self)
+        }
+        if let item = menu.items.first(where: { $0.identifier?.rawValue == "battery.oneTime" }) {
+            Self.populateAlertMenu(item, snapshot: latestSnapshot, active: notificationManager.oneTimeAlert, target: self)
         }
         // Never block menu tracking on Notification Center. Refresh the
         // cached permission if it changed outside Better Battery.

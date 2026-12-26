@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "ตรวจสอบกำลังไฟที่ใช้และสิ่งที่ขัดขวางการพักเครื่องได้ตามต้องการ ค่าประมาณของแต่ละแอปไม่รวมกำลังไฟที่จอภาพและ GPU ใช้";
 "Export History…" = "ส่งออกประวัติ…";
 "%@ W" = "%@ วัตต์";
+"Large" = "ใหญ่";
+"High Visibility" = "เห็นชัด";
+"No reading" = "ไม่มีข้อมูล";
+"Drag or use Shift + arrow keys to compare." = "ลากหรือกด Shift พร้อมปุ่มลูกศรเพื่อเปรียบเทียบ";
+"One-Time Alert" = "เตือนครั้งเดียว";
+"Cancel Alert" = "ยกเลิกการเตือน";
+"Set Alert" = "ตั้งการเตือน";
+"Since plugging in" = "เวลาตั้งแต่เสียบปลั๊ก";
+"Battery gained" = "แบตเตอรี่ที่เพิ่มขึ้น";
+"Recent average" = "ค่าเฉลี่ยล่าสุด";
+"Charging sessions" = "ประวัติการชาร์จ";
+"Charging time" = "เวลาชาร์จ";
+"Until you unplug or quit Better Battery." = "มีผลจนกว่าคุณจะถอดปลั๊กหรือออกจาก Better Battery";
+"Until you plug in or quit Better Battery." = "มีผลจนกว่าคุณจะเสียบปลั๊กหรือออกจาก Better Battery";

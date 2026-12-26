@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Vérifiez à la demande la puissance consommée et ce qui empêche la mise en veille. Les estimations par app excluent la consommation de l’écran et du GPU.";
 "Export History…" = "Exporter l’historique…";
 "%@ W" = "%@ W";
+"Large" = "Grand";
+"High Visibility" = "Haute visibilité";
+"No reading" = "Aucun relevé";
+"Drag or use Shift + arrow keys to compare." = "Faites glisser ou utilisez Maj + les flèches pour comparer.";
+"One-Time Alert" = "Alerte ponctuelle";
+"Cancel Alert" = "Annuler l’alerte";
+"Set Alert" = "Créer une alerte";
+"Since plugging in" = "Depuis le branchement";
+"Battery gained" = "Charge gagnée";
+"Recent average" = "Moyenne récente";
+"Charging sessions" = "Sessions de charge";
+"Charging time" = "Temps de charge";
+"Until you unplug or quit Better Battery." = "Jusqu’à ce que vous débranchiez le Mac ou quittiez Better Battery.";
+"Until you plug in or quit Better Battery." = "Jusqu’à ce que vous branchiez le Mac ou quittiez Better Battery.";

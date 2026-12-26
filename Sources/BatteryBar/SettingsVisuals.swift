@@ -105,6 +105,8 @@ private extension BatteryPreviewAppearance {
 @MainActor
 final class LegibilityProofView: NSView {
     private let samples: [LegibilityProofSample]
+    private let stripPair = NSStackView()
+    private var fullWidthStrips: [NSLayoutConstraint] = []
     private let widthNote = NSTextField(wrappingLabelWithString: "")
     private var lastAppearance: BatteryPreviewAppearance?
     private var lastContrast: Bool?
@@ -117,7 +119,9 @@ final class LegibilityProofView: NSView {
         super.init(frame: .zero)
         let lightStrip = LegibilityProofStrip(title: L10n.tr("Light"), name: .aqua, samples: light)
         let darkStrip = LegibilityProofStrip(title: L10n.tr("Dark"), name: .darkAqua, samples: dark)
-        let stripPair = NSStackView(views: [lightStrip, darkStrip])
+        stripPair.addArrangedSubview(lightStrip)
+        stripPair.addArrangedSubview(darkStrip)
+        fullWidthStrips = stripPair.arrangedSubviews.map { $0.widthAnchor.constraint(equalTo: stripPair.widthAnchor) }
         stripPair.orientation = .horizontal
         stripPair.distribution = .fillEqually
         stripPair.alignment = .top
@@ -147,6 +151,15 @@ final class LegibilityProofView: NSView {
         lastAppearance = current
         lastContrast = contrast
         samples.forEach { $0.refresh(current, highContrast: contrast) }
+        // Never shrink an actual-size sample. Large digits, especially with a
+        // localized space before %, can run out of room in a half-width strip.
+        let stacked = current.textStyle == .large
+        if stacked != (stripPair.orientation == .vertical) {
+            if !stacked { NSLayoutConstraint.deactivate(fullWidthStrips) }
+            stripPair.orientation = stacked ? .vertical : .horizontal
+            stripPair.alignment = stacked ? .leading : .top
+            if stacked { NSLayoutConstraint.activate(fullWidthStrips) }
+        }
         let shortTitle = BatteryStatusController.percentageTitle(percentage: 1, hidesPercentSymbol: current.hidesPercentSymbol)
         var natural = current
         natural.steadyWidth = false
@@ -259,8 +272,7 @@ private final class LegibilityProofSample: NSView {
     }
 }
 
-/// A comparison-sheet row. The suggested recipe supplies the basic layout;
-/// the user's legibility choices are shared across all recipes.
+/// A comparison-sheet row. Show the same resolved recipe that selecting the row will apply.
 @MainActor
 final class SettingsPresetButton: NSButton {
     var onSelect: (() -> Void)?
@@ -292,6 +304,9 @@ final class SettingsPresetButton: NSButton {
             recipe.percentageOnly ? nil : L10n.tr(recipe.reversed ? "Tip on Left" : "Tip on Right"),
             recipe.percentageOnly ? nil : recipe.chargingStyle.title,
             recipe.textStyle.title,
+            recipe.digitWeight == .regular ? nil : recipe.digitWeight.title,
+            recipe.steadyWidth ? L10n.tr("Reserve space for three digits") : nil,
+            recipe.contrastMode == .on ? L10n.tr("High-contrast fill") : nil,
             recipe.hidesPercentSymbol ? L10n.tr("Hide Percent Symbol") : nil,
             recipe.colorStyle == .off ? nil : recipe.colorStyle.title
         ].compactMap { $0 }.joined(separator: " · ")
@@ -304,13 +319,14 @@ final class SettingsPresetButton: NSButton {
         samples = [false, true].map { charging in
             let snapshot = BatterySnapshot(percentage: charging ? 80 : 20, isCharging: charging,
                 isConnectedToPower: charging, minutesRemaining: nil)
-            let preview = BatterySettingsPreview(snapshot: snapshot, scale: 0.98)
+            let preview = BatterySettingsPreview(snapshot: snapshot, scale: 0.98, rowHeight: 30)
             preview.appearanceOverride = recipe
             preview.refresh()
             return preview
         }
         caption.font = .systemFont(ofSize: 13)
         caption.lineBreakMode = .byWordWrapping
+        caption.setContentCompressionResistancePriority(.required, for: .vertical)
         if case .saved = preset {
             caption.maximumNumberOfLines = 2
             caption.lineBreakMode = .byTruncatingTail
@@ -327,8 +343,8 @@ final class SettingsPresetButton: NSButton {
             content.trailingAnchor.constraint(equalTo: trailingAnchor),
             content.topAnchor.constraint(equalTo: topAnchor),
             content.bottomAnchor.constraint(equalTo: bottomAnchor),
-            // Leave room for two lines of translated text and the full-size samples.
-            heightAnchor.constraint(equalToConstant: 40)
+            // Fit all nine presets at 560×520; let wrapped translations expand a row if needed.
+            heightAnchor.constraint(greaterThanOrEqualToConstant: 35)
         ])
         refresh(current: .current)
     }

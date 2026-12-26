@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "可按需检查功耗并查看哪些进程阻止了睡眠。各应用的估算值不包括显示器和 GPU 的功耗。";
 "Export History…" = "导出历史记录…";
 "%@ W" = "%@ 瓦";
+"Large" = "大号";
+"High Visibility" = "醒目显示";
+"No reading" = "无记录";
+"Drag or use Shift + arrow keys to compare." = "拖移或按 Shift 键加方向键进行比较。";
+"One-Time Alert" = "一次性提醒";
+"Cancel Alert" = "取消提醒";
+"Set Alert" = "设置提醒";
+"Since plugging in" = "接通电源后";
+"Battery gained" = "充入电量";
+"Recent average" = "近期平均值";
+"Charging sessions" = "充电记录";
+"Charging time" = "充电时长";
+"Until you unplug or quit Better Battery." = "断开电源或退出 Better Battery 后失效。";
+"Until you plug in or quit Better Battery." = "接通电源或退出 Better Battery 后失效。";

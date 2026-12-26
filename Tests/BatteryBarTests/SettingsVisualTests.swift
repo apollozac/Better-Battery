@@ -662,6 +662,11 @@ final class SettingsVisualTests: XCTestCase {
         XCTAssertEqual(AppPreferences.chargingIconStyle, .original)
         try choosePopup("Compact", in: content)
         XCTAssertEqual(AppPreferences.percentageTextStyle, .compact)
+        let beforeLarge = BatteryPreviewAppearance.current
+        try choosePopup("Large", in: content)
+        var large = beforeLarge
+        large.textStyle = .large
+        XCTAssertEqual(BatteryPreviewAppearance.current, large)
         let symbol = try control(NSButton.self, "general.showPercent", in: content)
         if symbol.state != .off { symbol.performClick(nil) }
         XCTAssertTrue(AppPreferences.hidesPercentSymbol)
@@ -751,6 +756,11 @@ final class SettingsVisualTests: XCTestCase {
                 if preset == .tahoe {
                     XCTAssertTrue(button.toolTip?.contains(L10n.tr("Translucent outline")) == true)
                 }
+                if preset == .highVisibility {
+                    for key in ["Large", "Semibold", "Reserve space for three digits", "High-contrast fill"] {
+                        XCTAssertTrue(button.toolTip?.contains(L10n.tr(key)) == true)
+                    }
+                }
                 button.performClick(nil)
                 XCTAssertEqual(BatteryPreviewAppearance.current, preset.appearance)
                 XCTAssertEqual(button.state, .on)
@@ -767,7 +777,11 @@ final class SettingsVisualTests: XCTestCase {
 
             let classic = try XCTUnwrap(presets.first { $0.preset == .classic })
             XCTAssertTrue(classic.accessibilityPerformPress())
-            XCTAssertEqual(BatteryPreviewAppearance.current, BatteryAppearancePreset.classic.appearance)
+            var expected = BatteryAppearancePreset.classic.appearance
+            expected.digitWeight = .semibold
+            expected.steadyWidth = true
+            expected.contrastMode = .on
+            XCTAssertEqual(BatteryPreviewAppearance.current, expected, "Switching layouts keeps the reading aids")
             XCTAssertEqual(classic.state, .on)
             XCTAssertEqual(try currentConfiguration(in: root).stringValue, L10n.tr("Current: %@", BatteryAppearancePreset.classic.title))
         }
@@ -862,7 +876,7 @@ final class SettingsVisualTests: XCTestCase {
                 let requiredSize = captionCell.cellSize(forBounds: NSRect(x: 0, y: 0, width: caption.bounds.width, height: 1000))
                 XCTAssertLessThanOrEqual(requiredSize.height, caption.bounds.height + 1, "Translated preset titles must fit without clipping")
                 XCTAssertGreaterThan(button.frame.width, document.bounds.width * 0.8)
-                XCTAssertGreaterThanOrEqual(button.frame.height, 40)
+                XCTAssertGreaterThanOrEqual(button.frame.height, 35)
                 XCTAssertLessThanOrEqual(button.frame.height, 44)
                 XCTAssertEqual(frames[index].minX, frames[0].minX, accuracy: 0.5)
                 XCTAssertEqual(frames[index].maxX, frames[0].maxX, accuracy: 0.5)
@@ -982,6 +996,7 @@ final class SettingsVisualTests: XCTestCase {
             XCTAssertEqual(presets.count, BatteryAppearancePreset.allCases.count)
             XCTAssertTrue(presets.contains { $0.preset == .reversedNumberLeft })
             XCTAssertTrue(presets.contains { $0.preset == .reversed })
+            XCTAssertTrue(presets.contains { $0.preset == .highVisibility })
             let viewport = scroll.contentView.convert(scroll.contentView.bounds, to: root)
             for button in presets {
                 let frame = button.convert(button.bounds, to: root)

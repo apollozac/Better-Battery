@@ -4,6 +4,22 @@ import XCTest
 
 @MainActor
 final class BatteryDigitLegibilityTests: XCTestCase {
+    func testLargeDigitsUseTheSameScaleInTheIndicatorAndPreview() {
+        let standard = BatteryStatusController.percentageFont.pointSize
+        for style in DigitStyle.allCases {
+            for weight in PercentageDigitWeight.allCases {
+                for scale: CGFloat in [1, 2] {
+                    let title = BatteryStatusController.attributedPercentageTitle("100%", style: .large,
+                        weight: weight, digitStyle: style, scale: scale)
+                    let font = title.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
+                    XCTAssertEqual(font?.pointSize, (standard + 2) * scale)
+                    let offset = title.attribute(.baselineOffset, at: 0, effectiveRange: nil) as? CGFloat
+                    XCTAssertEqual(offset, BatteryStatusController.percentageBatteryAlignmentOffset * scale)
+                }
+            }
+        }
+    }
+
     func testTabularWeightsChangeInkWithoutChangingPointSize() {
         for style in PercentageTextStyle.allCases {
             let regular = BatteryStatusController.percentageFont(for: style)

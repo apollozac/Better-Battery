@@ -21,6 +21,38 @@ struct BatteryNotificationEvent: Equatable, Sendable {
     let direction: BatteryNotificationDirection
 }
 
+/// A single in-memory target for the current power source, never a saved preference.
+struct OneTimeBatteryAlert: Equatable, Sendable {
+    let threshold: Int
+    let direction: BatteryNotificationDirection
+
+    static func availableLevels(for snapshot: BatterySnapshot) -> ClosedRange<Int>? {
+        if snapshot.isConnectedToPower {
+            guard !snapshot.isFullyCharged else { return nil }
+            // A displayed 100% can still be finishing its charge.
+            return min(100, max(2, snapshot.percentage + 1))...100
+        }
+        guard snapshot.percentage > 1 else { return nil }
+        return 1...(snapshot.percentage - 1)
+    }
+
+    init?(threshold: Int, snapshot: BatterySnapshot) {
+        guard Self.availableLevels(for: snapshot)?.contains(threshold) == true else { return nil }
+        self.threshold = threshold
+        direction = snapshot.isConnectedToPower ? .charging : .discharging
+    }
+
+    func isApplicable(to snapshot: BatterySnapshot) -> Bool {
+        snapshot.isConnectedToPower == (direction == .charging)
+    }
+
+    func reached(_ snapshot: BatterySnapshot) -> Bool {
+        guard isApplicable(to: snapshot) else { return false }
+        if direction == .discharging { return snapshot.percentage <= threshold }
+        return snapshot.percentage >= threshold && (threshold != 100 || snapshot.isFullyCharged)
+    }
+}
+
 enum BatteryNotificationPolicy {
     static func event(
         previousPercentage: Int,
@@ -103,6 +135,10 @@ final class BatteryNotificationManager: NSObject,
 {
     private let center: UNUserNotificationCenter
     private var coordinator = BatteryNotificationCoordinator()
+    var oneTimeAlert: OneTimeBatteryAlert? {
+        get { coordinator.oneTimeAlert }
+        set { coordinator.oneTimeAlert = newValue }
+    }
     private var pendingDelivery: Task<Void, Never>?
     private(set) var canDeliver = false
     private var soundsReady = false
@@ -165,10 +201,11 @@ final class BatteryNotificationManager: NSObject,
     }
 
     func requestAuthorization(completion: @escaping (Bool) -> Void) {
-        center.requestAuthorization(options: [.alert, .sound]) {
+        center.requestAuthorization(options: [.alert, .sound]) { [weak self]
             granted,
             _ in
             DispatchQueue.main.async {
+                self?.canDeliver = granted
                 completion(granted)
             }
         }
@@ -314,6 +351,7 @@ enum BatteryNotificationCommand: Equatable, Sendable {
 /// One live warning at 5% and below, using existing power-source callbacks.
 /// Selected alerts sound; intermediate updates are silent.
 struct BatteryNotificationCoordinator {
+    var oneTimeAlert: OneTimeBatteryAlert?
     private var tracker = BatteryNotificationTracker()
     private var lowBatteryPercentage: Int?
     private var rules = BatteryAlertRules()
@@ -331,8 +369,21 @@ struct BatteryNotificationCoordinator {
         now: TimeInterval = ProcessInfo.processInfo.systemUptime
     ) -> [BatteryNotificationCommand] {
         let extra = rules.observe(snapshot, options: options, now: now)
-        let event = tracker.process(snapshot: snapshot, chargingThresholds: chargingThresholds,
+        var event = tracker.process(snapshot: snapshot, chargingThresholds: chargingThresholds,
                                     dischargingThresholds: dischargingThresholds)
+        // A skipped level or simultaneous recurring alert consumes the target
+        // too. A one-time 5% alert must not enable ongoing low-battery updates.
+        if let alert = oneTimeAlert {
+            if !alert.isApplicable(to: snapshot) {
+                oneTimeAlert = nil
+            } else if alert.reached(snapshot) {
+                oneTimeAlert = nil
+                if event == nil || alert.threshold == 100 || alert.threshold == 1 {
+                    event = BatteryNotificationEvent(threshold: alert.threshold,
+                        percentage: snapshot.percentage, direction: alert.direction)
+                }
+            }
+        }
         let critical = !snapshot.isConnectedToPower && snapshot.percentage <= 5
         if !critical || !options.repeatLow { hasRepeat = false }
         if extra == .repeatLow { hasRepeat = true }

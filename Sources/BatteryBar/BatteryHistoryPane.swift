@@ -14,11 +14,16 @@ final class BatteryHistoryPane {
     private let timeline = ChargeTimelineView()
     private let used = BatteryHistoryPane.value()
     private let rate = BatteryHistoryPane.value()
+    private let recentRate = BatteryHistoryPane.value()
+    private let averageRow: NSView
     private let chart = UsageWeekView()
     private let rateNote = SettingsVisuals.label("Average drain appears after 15 minutes awake on battery.",
                                                size: 11, secondary: true)
     private let sleep = NSStackView()
     private let sessions = NSStackView()
+    private let charges = NSStackView()
+    private var lastCharges: [BatteryUsageJournal.ChargeSession]?
+    private var showingCurrentCharge = false
     private var lastSessions: [BatteryUsageJournal.Period]?
     private var lastSleeps: [BatteryUsageJournal.Period]?
 
@@ -51,29 +56,34 @@ final class BatteryHistoryPane {
         screenOff.identifier = .init("history.screenOff")
         let chartRow = NSStackView(views: [chart])
         chart.widthAnchor.constraint(equalTo: chartRow.widthAnchor).isActive = true
+        averageRow = SettingsVisuals.row("Recent average", control: recentRate)
+        recentRate.identifier = .init("history.recentRate")
+        recentRate.textColor = .secondaryLabelColor
         let summary = SettingsVisuals.card([
             heading, SettingsVisuals.row("Awake on battery", control: awake),
             SettingsVisuals.row("Screen off on battery", control: screenOff),
             SettingsVisuals.row("Battery used", control: used),
-            SettingsVisuals.row("Average drain", control: rate), rateNote,
+            SettingsVisuals.row("Average drain", control: rate), averageRow, rateNote,
             SettingsVisuals.label("Last 24 hours", size: 11, weight: .medium, secondary: true), timelineRow,
             SettingsVisuals.label("Last 7 days", size: 11, weight: .medium, secondary: true), chartRow
         ], spacing: 7, afterHeading: 10)
         summary.identifier = .init("history.today")
-        for stack in [sleep, sessions] {
+        for stack in [sleep, sessions, charges] {
             stack.orientation = .vertical
             stack.alignment = .leading
             stack.spacing = 8
         }
         let sleepCard = SettingsVisuals.card([SettingsVisuals.heading("Sleep", symbol: "moon.stars"), sleep])
         let sessionCard = SettingsVisuals.card([SettingsVisuals.heading("Recent sessions", symbol: "battery.50percent"), sessions])
+        let chargeCard = SettingsVisuals.card([SettingsVisuals.heading("Charging sessions", symbol: "bolt.fill"), charges])
+        chargeCard.identifier = .init("history.charges")
         sleepCard.identifier = .init("history.sleep")
         sessionCard.identifier = .init("history.sessions")
         let note = SettingsVisuals.label("Recorded locally from power changes. No extra polling.", size: 11, secondary: true)
         let footer = NSStackView(views: [note, NSView(), health])
         footer.alignment = .centerY
         footer.heightAnchor.constraint(greaterThanOrEqualTo: note.heightAnchor).isActive = true
-        view = SettingsVisuals.page([summary, diagnostics.view, sleepCard, sessionCard, footer], grouped: true)
+        view = SettingsVisuals.page([summary, diagnostics.view, chargeCard, sleepCard, sessionCard, footer], grouped: true)
         view.identifier = .init("history.page")
     }
 
@@ -88,14 +98,22 @@ final class BatteryHistoryPane {
         } else {
             screenOff.stringValue = "—"
         }
-        timeline.update(journal.timeline(ending: now), ending: now)
+        timeline.update(journal.timeline(ending: now), ending: now, sleeps: journal.sleeps)
         used.stringValue = today.map { L10n.percentage($0.used) } ?? "—"
-        rate.stringValue = today?.rate.map {
-            let value = ($0 / 100).formatted(.percent.precision(.fractionLength(0...1)).locale(L10n.formattingLocale))
-            return L10n.tr("%@ per hour", value)
-        } ?? "—"
+        rate.stringValue = today?.rate.map(Self.rateText) ?? "—"
+        let average = Self.recentAverage(week)
+        recentRate.stringValue = average.map(Self.rateText) ?? "—"
+        averageRow.isHidden = average == nil
         rateNote.isHidden = today?.rate != nil
         chart.update(week, now: now)
+        let live = journal.currentCharge != nil
+        let charging = [journal.currentCharge].compactMap { $0 } + journal.recentCharges.prefix(3)
+        if lastCharges != charging || showingCurrentCharge != live {
+            lastCharges = charging
+            showingCurrentCharge = live
+            let rows = charging.enumerated().map { chargeRow($0.element, live: live && $0.offset == 0) }
+            setContent(charges, rows: rows, placeholder: "No readings yet")
+        }
         let nights = [journal.overnight, journal.lastSleep].compactMap { $0 }
         if lastSleeps != nights {
             lastSleeps = nights
@@ -118,8 +136,66 @@ final class BatteryHistoryPane {
         }
     }
 
+    // Compare like with like: the rate over observed awake hours on battery,
+    // excluding today, missing days, and days too short to show their own rate.
+    nonisolated static func recentAverage(_ week: [BatteryUsageJournal.Day?]) -> Double? {
+        let days = week.dropLast().compactMap { $0 }.filter { $0.rate != nil }
+        let seconds = days.reduce(0) { $0 + $1.seconds }
+        guard seconds > 0 else { return nil }
+        return days.reduce(0.0) { $0 + Double($1.used) } * 3600 / seconds
+    }
+
+    nonisolated private static func rateText(_ rate: Double) -> String {
+        let value = (rate / 100).formatted(.percent.precision(.fractionLength(0...1)).locale(L10n.formattingLocale))
+        return L10n.tr("%@ per hour", value)
+    }
+
     private static func duration(_ seconds: TimeInterval) -> String {
         seconds < 60 ? "< " + L10n.tr("%d min", 1) : BatterySnapshot.formattedDuration(minutes: Int(seconds / 60))
+    }
+
+    private func chargeRow(_ session: BatteryUsageJournal.ChargeSession, live: Bool) -> NSView {
+        let dateStyle = Date.FormatStyle(date: .abbreviated, time: .shortened).locale(L10n.formattingLocale)
+        let start = session.start.date.formatted(dateStyle)
+        var timestamp = session.partial ? L10n.tr("Observed since %@", start) : start
+        if live {
+            timestamp = L10n.tr("Live • %@", timestamp)
+        } else {
+            let sameDay = Calendar.current.isDate(session.start.date, inSameDayAs: session.end.date)
+            let time = Date.FormatStyle(date: .omitted, time: .shortened).locale(L10n.formattingLocale)
+            timestamp += " – " + session.end.date.formatted(sameDay ? time : dateStyle)
+        }
+        let title = NSTextField(wrappingLabelWithString: timestamp)
+        title.font = .systemFont(ofSize: 12, weight: .medium)
+        let levels = NSTextField(labelWithString:
+            L10n.percentage(session.start.level) + " → " + L10n.percentage(session.end.level))
+        levels.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
+        levels.textColor = .secondaryLabelColor
+        levels.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let gain = Self.value()
+        gain.stringValue = (session.gained > 0 ? "+" : "") + L10n.percentage(session.gained)
+        gain.setAccessibilityLabel(L10n.tr("Battery gained"))
+        gain.alignment = .right
+        gain.widthAnchor.constraint(greaterThanOrEqualToConstant: 49).isActive = true
+        gain.setContentCompressionResistancePriority(.required, for: .horizontal)
+        let line = NSStackView(views: [title, NSView(), levels, gain])
+        line.alignment = .centerY
+        line.heightAnchor.constraint(greaterThanOrEqualTo: title.heightAnchor).isActive = true
+        let duration = session.chargingSeconds > 0 ? Self.duration(session.chargingSeconds) : "—"
+        var detail = L10n.tr("Charging time") + ": " + duration
+        if let watts = session.adapterWatts {
+            detail += "  ·  " + L10n.tr("Adapter rating") + ": " + L10n.tr("%d W", watts)
+        }
+        let caption = NSTextField(wrappingLabelWithString: detail)
+        caption.font = .systemFont(ofSize: 11)
+        caption.textColor = .secondaryLabelColor
+        let row = NSStackView(views: [line, caption])
+        row.orientation = .vertical
+        row.alignment = .leading
+        row.spacing = 2
+        line.widthAnchor.constraint(equalTo: row.widthAnchor).isActive = true
+        caption.widthAnchor.constraint(equalTo: row.widthAnchor).isActive = true
+        return row
     }
 
     private func periodRow(_ period: BatteryUsageJournal.Period, key: String?) -> NSView {

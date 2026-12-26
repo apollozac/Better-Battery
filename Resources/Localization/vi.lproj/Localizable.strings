@@ -310,3 +310,17 @@
 "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Kiểm tra công suất tiêu thụ và xem điều gì ngăn máy Mac ngủ khi cần. Mức ước tính cho từng ứng dụng không bao gồm điện năng màn hình và GPU tiêu thụ.";
 "Export History…" = "Xuất lịch sử…";
 "%@ W" = "%@ W";
+"Large" = "Lớn";
+"High Visibility" = "Dễ nhìn";
+"No reading" = "Không có số liệu";
+"Drag or use Shift + arrow keys to compare." = "Kéo hoặc nhấn Shift + phím mũi tên để so sánh.";
+"One-Time Alert" = "Cảnh báo một lần";
+"Cancel Alert" = "Hủy cảnh báo";
+"Set Alert" = "Đặt cảnh báo";
+"Since plugging in" = "Từ khi cắm sạc";
+"Battery gained" = "Pin đã sạc thêm";
+"Recent average" = "Trung bình gần đây";
+"Charging sessions" = "Các phiên sạc";
+"Charging time" = "Thời gian sạc";
+"Until you unplug or quit Better Battery." = "Có hiệu lực đến khi bạn rút sạc hoặc thoát Better Battery.";
+"Until you plug in or quit Better Battery." = "Có hiệu lực đến khi bạn cắm sạc hoặc thoát Better Battery.";
