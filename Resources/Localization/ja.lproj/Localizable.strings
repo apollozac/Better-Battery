@@ -324,6 +324,8 @@
 "Charging time" = "充電時間";
 "Until you unplug or quit Better Battery." = "電源を外すか、Better Batteryを終了するまで有効です。";
 "Until you plug in or quit Better Battery." = "電源につなぐか、Better Batteryを終了するまで有効です。";
+"Fully charged. Unplug to set a low battery alert." = "充電が完了しました。バッテリー残量低下の通知を設定するには、電源を外してください。";
+"Plug in to set a charging alert." = "充電時の通知を設定するには、電源につないでください。";
 
 "This choice turns off Adaptive." = "この選択で「自動切替」がオフになります。";
 "Hide Apple’s Battery (optional)" = "Appleのバッテリー表示を隠す（任意）";
@@ -335,3 +337,98 @@
 "Saved" = "保存済み";
 "Save Appearance…" = "外観を保存…";
 "Previewing General. Adaptive controls the menu bar." = "「一般」のプレビューです。メニューバーには「自動切替」が適用されます。";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "バッテリーの相棒を表示";
+"Hide Battery Buddy" = "バッテリーの相棒を隠す";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "B.B.を左にスワイプして開き、右にスワイプして折りたたみます。吹き出しをスワイプするとタブを切り替えられます。クリックで開閉、ドラッグで移動できます。";
+"Show Battery Buddy in Dock" = "Battery BuddyをDockに表示";
+"Quit Battery Buddy" = "Battery Buddyを終了";
+"Return to Dock" = "Dockに戻す";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "B.B.を右にスワイプするとDockに戻ります。吹き出しをスワイプするとタブを切り替えられます。B.B.をクリックしてDockに戻すか、ドラッグして移動できます。";
+"Tips" = "ヒント";
+"Another tip" = "次のヒント";
+"Check Power & Apps" = "電力とアプリを確認";
+"Running low. Let’s save your work and plug in." = "残りわずか。作業を保存して電源につなごう。";
+"All charged up. Ready when you are!" = "充電完了！いつでも出かけられるよ。";
+"Plugged in, but charging is on pause." = "電源にはつながってるけど、充電はひと休み。";
+"About %@ until full." = "フル充電まであと約%@。";
+"Charging! I’ll show the time when I have it." = "充電中！残り時間がわかったら表示するね。";
+"About %@ left at this pace." = "このペースならあと約%@。";
+"I’m waiting for your Mac’s time estimate." = "Macが残り時間を計算するのを待ってるよ。";
+"Since you unplugged: %@ to %@ in %@." = "電源を外してから、残量は%@から%@に。経過時間は%@だよ。";
+"I’ll know today’s pace after 15 minutes awake on battery." = "スリープを除いてバッテリーで15分使うと、今日の減り方がわかるよ。";
+"%@ awake on battery · %@ used" = "バッテリー駆動%@（スリープを除く）・%@消費";
+"Today: %@ per hour · Recent: %@ per hour" = "今日：1時間に%@・最近：1時間に%@";
+"I need a few more days on battery to spot a pattern." = "あと数日バッテリーで使うと、傾向が見えてくるよ。";
+"Screen off, Mac awake: %@ used in %@." = "画面オフ・スリープなし：%@消費（%@）";
+"Last sleep: %@ → %@" = "前回のスリープ：%@ → %@";
+"Which apps are busy right now?" = "今、どのアプリが忙しいかな？";
+"%@ used the most CPU power in this sample, about %@." = "今回の測定では、%@のCPU消費電力が最も高く、約%@だったよ。";
+"I couldn’t measure app activity this time." = "今回はアプリの動作を測れなかったよ。";
+"%@ asked to keep your Mac awake." = "%@がMacをスリープさせないように要求したよ。";
+"%@ asked to keep your screen on." = "%@が画面を消さないように要求したよ。";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "画面を一段暗くしてみて。手軽にバッテリーを長持ちさせられるよ。";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "もう低電力モードで節電中！ 画面を少し暗くするのもいいよ。";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "近くにコンセントがない？ 「バッテリー」設定で低電力モードを試してみて。";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "席を外すならMacをスリープさせてね。画面が暗くてもMacは起きていることがあるよ。";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "ビデオ通話が終わったら、通話を切って画面共有も止めよう。カメラとGPUもひと休み。";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "大きな書き出しやゲームは、電源につないでからにするとバッテリーが長持ちするよ。";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "気になるアプリがある？ 処理を一時停止してもう一度測り、前後の結果を比べてみて。";
+"We’re using battery faster than usual today." = "今日はいつもよりバッテリーの減りが早いよ。";
+"We’re stretching this charge further than usual today." = "今日はいつもよりバッテリーが長持ちしているよ。";
+"Today’s drain is close to your usual pace." = "今日のバッテリーの減り方はいつもとほぼ同じだよ。";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "消費電力とCPUの動き、スリープを妨げる要求を一度だけ確認するよ。アプリ名は保存しないよ。";
+"App estimates exclude the display and graphics." = "アプリの推定値に画面とGPUの電力は含まれないよ。";
+"Check again" = "もう一度確認";
+"Almost there. Your Mac is finishing the charge." = "あと少し！もうすぐMacの充電が終わるよ。";
+"Save your work and plug in now." = "作業を保存して、今すぐ電源につないでね。";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "上にスワイプすると次のヒント、下にスワイプすると前のヒントに戻れるよ。";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "充電完了！ あとでバッテリーを長持ちさせたいなら、大きなファイルの書き出しは今のうちに。";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Macは電源につながっているけど、充電はしていないよ。充電したいときはケーブルと電源アダプタを確認してね。";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "まだ充電中？ 急いでいるなら、電源を外すまで重い処理を一時停止してみてね。";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "今日はいつもより電池の減りが早いよ。「使用状況」で測定して、重い処理を一時停止してから、もう一度測ってみよう。";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "今日は画面がオフの間に%2$@で%1$@消費したよ。「使用状況」でMacのスリープを妨げるアプリがないか確認してみてね。";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "前回のスリープでは%2$@で%1$@消費したよ。これが続くなら、ふたを閉じる前に実行中のアプリを確認してね。";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "直近の%2$@で%1$@減ったよ。最近の平均より早いね。「使用状況」で今の様子を確認してみよう。";
+"At this pace, you could reach %@ in about %@." = "このペースだと、あと約%2$@で%1$@になりそう。";
+"Based on the last %@ on battery, not a macOS estimate." = "直近のバッテリー使用時間（%@）をもとにした目安で、macOSの予測ではないよ。";
+"System draw: %@ → %@ since your last check." = "システムの消費電力（前回 → 今回）：%@ → %@";
+"%@ led both CPU samples: %@ → %@." = "2回ともCPU消費電力が一番高かったのは%@（%@ → %@）。";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "前回の確認時に、Macをスリープさせないようにしているアプリがあったよ。作業が済んだら一時停止してみてね。";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "前回の測定で負荷の高いアプリがあったよ。できればその処理を一時停止して、「使用状況」で前後の結果を比べてみよう。";
+"Last %@ on battery: %@ used." = "直近のバッテリー駆動%@で%@消費。";
+"Power is low. Save your work and plug in when you can." = "バッテリーが残り少ないよ。作業を保存して、できるだけ早く電源につないでね。";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "15分で%@から%@まで充電できそう。%@のアダプタで同じように充電したときの目安だよ。";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "%@のアダプタにしては、いつもより充電が遅いよ。負荷の高い作業をしていると、充電に時間がかかることがあるよ。";
+"Overnight, you used %@ in %@." = "昨夜は%2$@で%1$@消費したよ。";
+"You usually use about %@ on nights this long." = "同じくらいスリープした夜は、いつも約%@消費しているよ。";
+"That’s more than your usual %@. Let’s see if it happens again." = "いつもの%@より多いね。次もそうなるか様子を見てみよう。";
+"Will I make it?" = "バッテリーはもつ？";
+"Until dinner" = "夕食まで";
+"Choose a time" = "時刻を選択";
+"By %@, you could have about %@ left." = "%@には、バッテリーが約%@残っていそうだよ。";
+"You may run out before %@." = "%@までにバッテリーが切れるかも。";
+"That’s close. Try Low Power Mode." = "ぎりぎりだね。低電力モードを試してみて。";
+"If you unplug now" = "今、電源を外した場合";
+"Based on your usual %@ per hour around this time." = "この時間帯の普段の消費量（1時間に%@）をもとにした目安だよ。";
+"Based on your recent average of %@ per hour." = "最近の平均消費量（1時間に%@）をもとにした目安だよ。";
+"I need more readings. To make it to %@, stay below %@ per hour." = "まだデータが足りないよ。%@までもたせるには、1時間の消費量を%@未満に抑えてね。";
+"Your battery is draining faster than usual for this time of day." = "いつものこの時間帯より、バッテリーの減りが早いよ。";
+"Your battery is lasting longer than usual for this time of day." = "いつものこの時間帯より、バッテリーが長もちしているよ。";
+"Your pace: %@ per hour · Usually: %@ per hour" = "1時間の消費量：今は%@・普段は%@";
+"Pick a time in the next 12 hours." = "今から12時間以内の時刻を選んでね。";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "実験的な機能";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B. がバッテリーの履歴をもとに、何に電力を使っているかを説明し、次の充電のタイミングを決めるお手伝いをします。";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Dock のアイコンをクリックすると、B.B. を呼び出したり、Dock に戻したりできます。";
+"Send Feedback…" = "フィードバックを送信…";
+"Battery Buddy is still in development and may change." = "Battery Buddy は開発中のため、今後変更される場合があります。";
+"Battery Buddy feedback" = "Battery Buddy へのフィードバック";
+"Couldn’t Open Mail" = "“メール”を開けませんでした";
+"Email your feedback to %@." = "フィードバックは %@ 宛てにメールでお送りください。";

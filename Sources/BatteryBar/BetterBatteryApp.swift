@@ -45,6 +45,13 @@ private final class AppDelegate: NSObject, NSApplicationDelegate {
         controller.start()
         statusController = controller
         if welcome { controller.showSetup() }
+#if DEBUG && !APP_STORE
+        if !login && !welcome && CommandLine.arguments.contains("--orbit-dock") {
+            controller.toggleOrbitDock()
+        } else if !login && !welcome && CommandLine.arguments.contains("--show-buddy") {
+            controller.showBuddy(folded: CommandLine.arguments.contains("--folded"))
+        }
+#endif
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {

@@ -444,10 +444,13 @@ final class BatterySnapshotTests: XCTestCase {
 
     @MainActor
     func testSettingsPanesHaveStableTitlesAndSymbols() {
-        XCTAssertEqual(
-            BetterBatterySettingsPane.allCases,
-            [.general, .adaptive, .notifications, .history, .batteryHealth]
-        )
+        var panes: [BetterBatterySettingsPane] = [.general, .adaptive, .notifications, .history, .batteryHealth]
+#if !APP_STORE
+        panes.append(.experimental)
+        XCTAssertEqual(BetterBatterySettingsPane.experimental.title, L10n.tr("Experimental"))
+        XCTAssertEqual(BetterBatterySettingsPane.experimental.symbolName, "flask")
+#endif
+        XCTAssertEqual(BetterBatterySettingsPane.allCases, panes)
         XCTAssertEqual(BetterBatterySettingsPane.adaptive.title, L10n.tr("Adaptive"))
         XCTAssertEqual(BetterBatterySettingsPane.history.title, L10n.tr("History"))
         XCTAssertEqual(BetterBatterySettingsPane.history.symbolName, "clock.arrow.circlepath")

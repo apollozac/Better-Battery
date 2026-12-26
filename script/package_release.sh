@@ -48,8 +48,11 @@ cp "$ROOT_DIR/Resources/Info.plist" "$APP_CONTENTS/Info.plist"
 "$ROOT_DIR/script/compile_app_icon.sh" "$APP_RESOURCES" "$BUNDLE_ID"
 bash "$ROOT_DIR/script/stage_notification_sounds.sh" "$APP_RESOURCES"
 bash "$ROOT_DIR/script/stage_localizations.sh" "$APP_RESOURCES"
+bash "$ROOT_DIR/script/stage_buddy.sh" "$APP_CONTENTS"
 chmod +x "$APP_MACOS/$APP_NAME"
 xattr -cr "$APP_BUNDLE"
+codesign --force --sign "$SIGN_IDENTITY" --options runtime --timestamp \
+    "$APP_CONTENTS/Helpers/Battery Buddy.app" >/dev/null
 codesign \
     --force \
     --deep \

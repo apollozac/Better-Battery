@@ -9,6 +9,81 @@ private final class VisualTestUpdater: NSObject {
 
 @MainActor
 final class SettingsVisualTests: XCTestCase {
+#if !APP_STORE
+    func testBuddyFeedbackOffersOnlyAnEmailDraft() throws {
+        _ = NSApplication.shared
+        var drafts: [URL] = []
+        let pane = BuddySettingsPane(toggleBuddy: { XCTFail("Unexpected launch") },
+                                     toggleDock: { XCTFail("Unexpected Dock change") },
+                                     openURL: { drafts.append($0); return true })
+        let notice = try control(NSTextField.self, "experimental.notice", in: pane.view)
+        XCTAssertEqual(notice.stringValue, L10n.tr("Battery Buddy is still in development and may change."))
+        let button = try control(NSButton.self, "experimental.feedback", in: pane.view)
+        XCTAssertEqual(button.title, L10n.tr("Send Feedback…"))
+        XCTAssertTrue(drafts.isEmpty)
+        button.performClick(nil)
+        XCTAssertEqual(drafts.count, 1)
+        let draft = try XCTUnwrap(URLComponents(url: XCTUnwrap(drafts.first), resolvingAgainstBaseURL: false))
+        XCTAssertEqual(draft.scheme, "mailto")
+        XCTAssertEqual(draft.path, "support@apollozac.com")
+        XCTAssertEqual(draft.queryItems, [URLQueryItem(name: "subject", value: L10n.tr("Battery Buddy feedback"))])
+    }
+
+    func testBuddyFeedbackShowsAddressIfMailCannotOpen() throws {
+        _ = NSApplication.shared
+        let pane = BuddySettingsPane(toggleBuddy: {}, toggleDock: {}, openURL: { _ in false })
+        let window = NSWindow(contentRect: NSRect(origin: .zero, size: SettingsWindowController.contentSize),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = pane.view
+        defer { window.close() }
+        let button = try control(NSButton.self, "experimental.feedback", in: pane.view)
+        button.performClick(nil)
+        let sheet = try XCTUnwrap(window.attachedSheet)
+        defer { window.endSheet(sheet) }
+        let content = try XCTUnwrap(sheet.contentView)
+        XCTAssertTrue(descendants(in: content, of: NSTextField.self).contains {
+            $0.stringValue.contains("support@apollozac.com")
+        })
+    }
+
+    func testExperimentalBuddyControlsFollowHostAndDockWithoutStartingEither() throws {
+        _ = NSApplication.shared
+        let controller = makeGeometryController()
+        defer { controller.close() }
+        var toggles = 0, dockToggles = 0
+        controller.onToggleBuddy = { toggles += 1 }
+        controller.onToggleBuddyDock = { dockToggles += 1 }
+        controller.updateBuddySettings(visible: false, inDock: true)
+        let window = try XCTUnwrap(controller.window)
+        let toolbar = try XCTUnwrap(window.toolbar)
+        let item = try XCTUnwrap(toolbar.items.first { $0.itemIdentifier == BetterBatterySettingsPane.experimental.toolbarIdentifier })
+        XCTAssertNotNil(item.image)
+        XCTAssertTrue(NSApp.sendAction(try XCTUnwrap(item.action), to: item.target, from: item))
+        XCTAssertEqual(window.title, L10n.tr("Experimental"))
+        let root = try XCTUnwrap(window.contentView)
+        root.layoutSubtreeIfNeeded()
+        let panel = try control(NSButton.self, "experimental.buddy", in: root)
+        let dock = try control(NSButton.self, "experimental.dock", in: root)
+        XCTAssertEqual(panel.title, L10n.tr("Show Battery Buddy"))
+        XCTAssertEqual(dock.state, .on)
+        XCTAssertEqual(toggles + dockToggles, 0)
+        panel.performClick(nil)
+        controller.updateBuddySettings(visible: true, inDock: true)
+        XCTAssertEqual(panel.title, L10n.tr("Return to Dock"))
+        dock.performClick(nil)
+        controller.updateBuddySettings(visible: true, inDock: false)
+        XCTAssertEqual(panel.title, L10n.tr("Hide Battery Buddy"))
+        XCTAssertEqual(dock.state, .off)
+        controller.selectPane(.general)
+        controller.updateBuddySettings(visible: false, inDock: false)
+        controller.selectPane(.experimental)
+        XCTAssertEqual(panel.title, L10n.tr("Show Battery Buddy"))
+        XCTAssertEqual(toggles, 1)
+        XCTAssertEqual(dockToggles, 1)
+    }
+#endif
+
     func testHistoryDiagnosticsOnlyRunOnRequestAndResetWhenLeaving() async throws {
         _ = NSApplication.shared
         var powerReads = 0

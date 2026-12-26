@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.1
+
+- Meet B.B. in Settings → Experimental. Battery Buddy is an optional companion that compares recent battery use, helps you plan your next charge, and checks power and apps on request. Give B.B. a Dock icon if you like.
+- Battery Buddy is still in development and may change. Send Feedback opens an email draft without attaching any readings or diagnostics.
+- The menu bar menu is simpler. Find looks in Settings → General, battery history in Settings → History, and One-Time Alert in Settings → Notifications → More alerts.
+
 ## 2.3
 
 - Compare four indicator styles during setup. Hiding Apple’s battery is optional. Replay setup from Settings → General → App.

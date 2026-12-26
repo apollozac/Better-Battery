@@ -223,6 +223,9 @@ enum BetterBatterySettingsPane: String, CaseIterable {
     case notifications
     case history
     case batteryHealth
+#if !APP_STORE
+    case experimental
+#endif
 
     var title: String {
         switch self {
@@ -236,6 +239,10 @@ enum BetterBatterySettingsPane: String, CaseIterable {
             L10n.tr("History")
         case .batteryHealth:
             L10n.tr("Battery Health")
+#if !APP_STORE
+        case .experimental:
+            L10n.tr("Experimental")
+#endif
         }
     }
 
@@ -251,6 +258,10 @@ enum BetterBatterySettingsPane: String, CaseIterable {
             "clock.arrow.circlepath"
         case .batteryHealth:
             "battery.100percent"
+#if !APP_STORE
+        case .experimental:
+            "flask"
+#endif
         }
     }
 
@@ -283,7 +294,29 @@ final class SettingsWindowController:
 
     var onClose: (() -> Void)?
     var onShowSetup: (() -> Void)?
+    var onSetOneTime: ((OneTimeBatteryAlert) -> Void)?
     var onCancelOneTime: (() -> Void)?
+#if !APP_STORE
+    var onToggleBuddy: (() -> Void)?
+    var onToggleBuddyDock: (() -> Void)?
+    private var buddyVisible = false
+    private var buddyInDock = false
+    private lazy var experimentalPane = BuddySettingsPane(
+        toggleBuddy: { [weak self] in self?.onToggleBuddy?() },
+        toggleDock: { [weak self] in self?.onToggleBuddyDock?() })
+
+    func updateBuddySettings(visible: Bool, inDock: Bool) {
+        buddyVisible = visible
+        buddyInDock = inDock
+        if window?.toolbar?.selectedItemIdentifier == BetterBatterySettingsPane.experimental.toolbarIdentifier {
+            experimentalPane.update(visible: visible, inDock: inDock)
+        }
+    }
+
+    @objc private func selectExperimentalPane() {
+        selectPane(.experimental)
+    }
+#endif
 
     private let batteryHealthCache: BatteryHealthCache
     private let applicationInfo: [String: Any]
@@ -343,6 +376,10 @@ final class SettingsWindowController:
     private lazy var notificationSettings = NSButton(title: L10n.tr("Open Notification Settings"),
                                                      target: self, action: #selector(openNotificationSettings))
     private let oneTimeSlot = SettingsContentSlot()
+    private let oneTimeChoices = SettingsContentSlot()
+    private let oneTimeButton = NSPopUpButton(frame: .zero, pullsDown: true)
+    private lazy var oneTimePickerRow = SettingsVisuals.row("One-Time Alert", control: oneTimeButton)
+    private let oneTimeHint = NSTextField(wrappingLabelWithString: "")
     private let oneTimeLabel = NSTextField(wrappingLabelWithString: "")
     private lazy var oneTimeRow: NSStackView = {
         let cancel = NSButton(title: L10n.tr("Cancel Alert"), target: self, action: #selector(cancelOneTime))
@@ -515,6 +552,7 @@ final class SettingsWindowController:
     func updateBatterySnapshot(_ snapshot: BatterySnapshot?, at date: Date = Date()) {
         readingDate = date
         batterySnapshot = snapshot
+        if !alertOptionsSlot.subviews.isEmpty { updateOneTimeChoices() }
         refreshPowerMode()
     }
 
@@ -554,7 +592,7 @@ final class SettingsWindowController:
         }
     }
 
-    func syncMenuSelection(_ configuration: AdaptiveConfiguration) {
+    func syncAdaptiveConfiguration(_ configuration: AdaptiveConfiguration) {
         adaptive = configuration
         adaptivePane?.sync(configuration)
         refreshAppearancePreviews()
@@ -653,6 +691,10 @@ final class SettingsWindowController:
             window?.contentView = historyPane.view
         case .batteryHealth:
             window?.contentView = healthPane.view
+#if !APP_STORE
+        case .experimental:
+            window?.contentView = experimentalPane.view
+#endif
         }
         window?.setContentSize(Self.contentSize)
 
@@ -667,6 +709,10 @@ final class SettingsWindowController:
             updateHistory()
         case .batteryHealth:
             refreshBatteryHealthIfNeeded()
+#if !APP_STORE
+        case .experimental:
+            experimentalPane.update(visible: buddyVisible, inDock: buddyInDock)
+#endif
         }
     }
 
@@ -1187,11 +1233,82 @@ final class SettingsWindowController:
 
     @objc private func cancelOneTime() { onCancelOneTime?() }
 
+    private func updateOneTimeChoices() {
+        guard let snapshot = batterySnapshot, let range = OneTimeBatteryAlert.availableLevels(for: snapshot) else {
+            let reason: String
+            if let batterySnapshot {
+                reason = batterySnapshot.isConnectedToPower
+                    ? L10n.tr("Fully charged. Unplug to set a low battery alert.")
+                    : L10n.tr("Plug in to set a charging alert.")
+            } else {
+                reason = L10n.tr("Battery information unavailable")
+            }
+            oneTimeHint.stringValue = L10n.tr("One-Time Alert") + " · " + reason
+            oneTimeChoices.show(oneTimeHint)
+            return
+        }
+
+        let charging = snapshot.isConnectedToPower
+        let active = notificationManager?.oneTimeAlert
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.addItem(withTitle: L10n.tr("Set Alert"), action: nil, keyEquivalent: "")
+        menu.addItem(.sectionHeader(title: L10n.tr(charging
+            ? "Notify when the level rises to:" : "Notify when the level falls to:")))
+        var levels = (charging ? [80, 90, 100] : [20, 10, 5]).filter(range.contains)
+        if let active, active.isApplicable(to: snapshot), range.contains(active.threshold), !levels.contains(active.threshold) {
+            levels.append(active.threshold)
+            levels.sort(by: charging ? (<) : (>))
+        }
+        for level in levels {
+            let title = level == 100 ? L10n.tr("Full Charge") : L10n.percentage(level)
+            let item = menu.addItem(withTitle: title, action: #selector(chooseOneTime(_:)), keyEquivalent: "")
+            item.representedObject = OneTimeBatteryAlert(threshold: level, snapshot: snapshot)
+            item.target = self
+            item.state = level == active?.threshold ? .on : .off
+        }
+        if levels.count < range.count {
+            menu.addItem(withTitle: L10n.tr("Custom") + "…", action: #selector(customOneTime),
+                         keyEquivalent: "").target = self
+        }
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: L10n.tr(charging ? "Until you unplug or quit Better Battery."
+            : "Until you plug in or quit Better Battery.")))
+        oneTimeButton.menu = menu
+        oneTimeChoices.show(oneTimePickerRow)
+    }
+
+    @objc private func chooseOneTime(_ sender: NSMenuItem) {
+        guard let target = sender.representedObject as? OneTimeBatteryAlert,
+              let current = batterySnapshot, target.isApplicable(to: current), !target.reached(current) else { return }
+        onSetOneTime?(target)
+    }
+
+    @objc private func customOneTime() {
+        guard let window, let snapshot = batterySnapshot, let range = OneTimeBatteryAlert.availableLevels(for: snapshot) else { return }
+        let picker = OneTimeLevelPicker(range: range,
+            preferred: notificationManager?.oneTimeAlert?.threshold ?? (snapshot.isConnectedToPower ? 80 : 20))
+        let panel = NSAlert()
+        panel.messageText = L10n.tr("One-Time Alert")
+        panel.informativeText = L10n.tr(snapshot.isConnectedToPower
+            ? "Notify when the level rises to:" : "Notify when the level falls to:")
+        panel.accessoryView = picker
+        panel.addButton(withTitle: L10n.tr("Set Alert"))
+        panel.addButton(withTitle: L10n.tr("Cancel"))
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn, let self, let current = batterySnapshot,
+                  current.isConnectedToPower == snapshot.isConnectedToPower,
+                  let target = OneTimeBatteryAlert(threshold: picker.level, snapshot: current) else { return }
+            onSetOneTime?(target)
+        }
+    }
+
     @objc private func toggleAlertOptions(_ sender: NSButton) {
         let expanded = alertOptionsSlot.subviews.isEmpty
         sender.image = NSImage(systemSymbolName: expanded ? "chevron.down" : "chevron.forward", accessibilityDescription: nil)
         sender.setAccessibilityExpanded(expanded)
         alertOptionsSlot.show(expanded ? alertControls : nil)
+        if expanded { updateOneTimeChoices() }
         window?.contentView?.layoutSubtreeIfNeeded()
         if expanded, let footer = alertOptionsSlot.superview {
             footer.scrollToVisible(footer.bounds)
@@ -1260,11 +1377,17 @@ final class SettingsWindowController:
         }
         let slowNote = SettingsVisuals.label("While charging below 80%: less than 5% gained in 30 minutes.", size: 11, secondary: true)
         let repeatNote = SettingsVisuals.label("At 5% or less, remind me about every 5 minutes until I plug in.", size: 11, secondary: true)
+        oneTimeButton.identifier = .init("alerts.oneTimePicker")
+        oneTimeButton.setAccessibilityLabel(L10n.tr("One-Time Alert"))
+        oneTimeHint.identifier = .init("alerts.oneTimeHint")
+        oneTimeHint.font = .systemFont(ofSize: 12)
+        oneTimeHint.textColor = .secondaryLabelColor
         let stack = sheetSection([
-            Self.separator(), SettingsVisuals.row("Time left", control: timeWarning),
+            Self.separator(), oneTimeChoices, SettingsVisuals.row("Time left", control: timeWarning),
             disconnectWarning, slowWarning, slowNote, repeatWarning, repeatNote
         ], spacing: 9)
         stack.edgeInsets = .init(top: 12, left: 0, bottom: 2, right: 0)
+        oneTimeChoices.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         for note in [slowNote, repeatNote] {
             note.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
@@ -1408,6 +1531,7 @@ final class SettingsWindowController:
     }
 
     func presentOneTimeAlert(_ alert: OneTimeBatteryAlert?) {
+        if !alertOptionsSlot.subviews.isEmpty { updateOneTimeChoices() }
         guard let alert else {
             oneTimeSlot.show(nil)
             return
@@ -1601,6 +1725,10 @@ final class SettingsWindowController:
             item.action = #selector(selectHistoryPane)
         case .batteryHealth:
             item.action = #selector(selectBatteryHealthPane)
+#if !APP_STORE
+        case .experimental:
+            item.action = #selector(selectExperimentalPane)
+#endif
         }
         return item
     }

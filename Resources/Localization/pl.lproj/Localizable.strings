@@ -324,6 +324,8 @@
 "Charging time" = "Czas ładowania";
 "Until you unplug or quit Better Battery." = "Do odłączenia zasilania lub zamknięcia Better Battery.";
 "Until you plug in or quit Better Battery." = "Do podłączenia zasilania lub zamknięcia Better Battery.";
+"Fully charged. Unplug to set a low battery alert." = "Bateria naładowana. Odłącz zasilanie, aby ustawić powiadomienie o niskim poziomie baterii.";
+"Plug in to set a charging alert." = "Podłącz zasilanie, aby ustawić powiadomienie o ładowaniu.";
 
 "This choice turns off Adaptive." = "Ten wybór wyłączy tryb „Adaptacyjne”.";
 "Hide Apple’s Battery (optional)" = "Ukryj ikonę baterii Apple (opcjonalnie)";
@@ -335,3 +337,98 @@
 "Saved" = "Zachowane";
 "Save Appearance…" = "Zachowaj wygląd…";
 "Previewing General. Adaptive controls the menu bar." = "Podgląd: „Ogólne”. Na pasku menu działa tryb „Adaptacyjne”.";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Pokaż Battery Buddy";
+"Hide Battery Buddy" = "Ukryj Battery Buddy";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "Przesuń palcami po ikonie B.B. w lewo, aby rozwinąć dymek, lub w prawo, aby go zwinąć. Przesuń palcami po dymku, aby zmienić kartę. Kliknij ikonę, aby rozwinąć lub zwinąć dymek, albo przeciągnij ją, aby zmienić jej położenie.";
+"Show Battery Buddy in Dock" = "Pokazuj Battery Buddy w Docku";
+"Quit Battery Buddy" = "Zakończ Battery Buddy";
+"Return to Dock" = "Wróć do Docka";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "Przesuń palcami w prawo po ikonie B.B., aby wróciła do Docka. Przesuń palcami po dymku, aby zmienić kartę. Kliknij ikonę B.B., aby umieścić ją w Docku, lub przeciągnij ją, aby zmienić jej położenie.";
+"Tips" = "Porady";
+"Another tip" = "Kolejna porada";
+"Check Power & Apps" = "Sprawdź pobór mocy i aplikacje";
+"Running low. Let’s save your work and plug in." = "Mało energii. Zachowaj zmiany i podłącz zasilanie.";
+"All charged up. Ready when you are!" = "Bateria pełna. Możemy ruszać!";
+"Plugged in, but charging is on pause." = "Zasilanie podłączone, ładowanie wstrzymane.";
+"About %@ until full." = "Do pełnego naładowania jeszcze około %@.";
+"Charging! I’ll show the time when I have it." = "Ładujemy się! Pokażę pozostały czas, gdy Mac go oszacuje.";
+"About %@ left at this pace." = "W tym tempie bateria wystarczy jeszcze na około %@.";
+"I’m waiting for your Mac’s time estimate." = "Czekam, aż Mac oszacuje pozostały czas.";
+"Since you unplugged: %@ to %@ in %@." = "Od odłączenia zasilania: z %@ do %@ w ciągu %@.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "Po 15 minutach pracy na baterii bez uśpienia podam dzisiejsze tempo zużycia.";
+"%@ awake on battery · %@ used" = "%@ na baterii bez uśpienia · Zużycie: %@";
+"Today: %@ per hour · Recent: %@ per hour" = "Dziś: %@ na godzinę · Ostatnio: %@ na godzinę";
+"I need a few more days on battery to spot a pattern." = "Potrzebuję jeszcze kilku dni pracy na baterii, by poznać Twój typowy rytm.";
+"Screen off, Mac awake: %@ used in %@." = "Ekran wyłączony, Mac bez uśpienia: zużycie %@ w ciągu %@.";
+"Last sleep: %@ → %@" = "Ostatnie uśpienie: %@ → %@";
+"Which apps are busy right now?" = "Które aplikacje mają teraz najwięcej pracy?";
+"%@ used the most CPU power in this sample, about %@." = "%@ ma w tym pomiarze największy pobór mocy CPU: około %@.";
+"I couldn’t measure app activity this time." = "Tym razem nie udało mi się zmierzyć aktywności aplikacji.";
+"%@ asked to keep your Mac awake." = "%@ prosi o niewprowadzanie Maca w stan uśpienia.";
+"%@ asked to keep your screen on." = "%@ prosi o pozostawienie włączonego ekranu.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "Zmniejsz nieco jasność ekranu. To prosty sposób, by bateria starczyła na dłużej.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "Już oszczędzamy! Tryb niskiego zużycia energii jest włączony. Możesz też nieco przyciemnić ekran.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "Daleko do gniazdka? Wypróbuj tryb niskiego zużycia energii w ustawieniach baterii.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "Robisz przerwę? Uśpij Maca. Ciemny ekran nie zawsze oznacza, że Mac śpi.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "Koniec wideorozmowy? Rozłącz się i zatrzymaj udostępnianie ekranu, by dać odpocząć kamerze i grafice.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "Duży eksport lub gra? Jeśli chcesz oszczędzić baterię, poczekaj z tym do podłączenia zasilania.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "Ciekawi Cię zużycie energii przez aplikację? Wstrzymaj jej zadanie, powtórz pomiar i porównaj wyniki.";
+"We’re using battery faster than usual today." = "Dziś bateria rozładowuje się szybciej niż zwykle.";
+"We’re stretching this charge further than usual today." = "Dziś bateria wystarcza na dłużej niż zwykle.";
+"Today’s drain is close to your usual pace." = "Dziś bateria rozładowuje się w podobnym tempie jak zwykle.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "Sprawdzę raz pobór mocy, obciążenie CPU i blokady uśpienia. Nie zapisuję nazw aplikacji.";
+"App estimates exclude the display and graphics." = "Szacunki dla aplikacji nie obejmują ekranu ani układu graficznego.";
+"Check again" = "Sprawdź ponownie";
+"Almost there. Your Mac is finishing the charge." = "Już prawie! Mac kończy ładowanie.";
+"Save your work and plug in now." = "Zachowaj zmiany i od razu podłącz zasilanie.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "Przesuń palcami w górę, aby zobaczyć następną poradę, lub w dół, aby wrócić do poprzedniej.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "Bateria jest pełna. To dobry moment na duży eksport, jeśli chcesz zachować energię na później.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Mac jest podłączony do zasilania, ale bateria się nie ładuje. Jeśli powinna się ładować, sprawdź przewód i zasilacz.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "Ładowanie nadal trwa? Jeśli się spieszysz, wstrzymaj wymagające zadania do czasu odłączenia zasilania.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "Dziś bateria rozładowuje się szybciej niż zwykle. Na karcie „Użycie” wykonaj pomiar, wstrzymaj wymagające zadanie i powtórz pomiar.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "Dziś przy wyłączonym ekranie zużyto %@ w ciągu %@. Na karcie „Użycie” sprawdź, które aplikacje blokują uśpienie Maca.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "Podczas ostatniego uśpienia zużyto %@ w ciągu %@. Jeśli to się powtarza, przed zamknięciem pokrywy sprawdź, co działa w tle.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "W ciągu ostatnich %2$@ ubyło %1$@. To szybciej niż średnio w ostatnich dniach. Wykonaj pomiar na karcie „Użycie”.";
+"At this pace, you could reach %@ in about %@." = "W tym tempie poziom baterii może osiągnąć %@ za około %@.";
+"Based on the last %@ on battery, not a macOS estimate." = "To wyliczenie na podstawie ostatnich %@ pracy na baterii, a nie szacunek macOS.";
+"System draw: %@ → %@ since your last check." = "Pobór mocy systemu od ostatniego pomiaru: %@ → %@.";
+"%@ led both CPU samples: %@ → %@." = "W obu pomiarach najwięcej mocy CPU zużywała aplikacja %@: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "Podczas ostatniego pomiaru aplikacja blokowała uśpienie Maca. Jeśli nie potrzebujesz już jej zadania, spróbuj je wstrzymać.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "Ostatni pomiar wykazał dużą aktywność aplikacji. Jeśli możesz, wstrzymaj jej zadanie i porównaj dwa pomiary na karcie „Użycie”.";
+"Last %@ on battery: %@ used." = "Ostatnie %@ pracy na baterii: zużyto %@.";
+"Power is low. Save your work and plug in when you can." = "Niski poziom baterii. Zachowaj zmiany i podłącz zasilanie, gdy tylko będzie to możliwe.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "W 15 min poziom baterii może wzrosnąć z %@ do %@. To szacunek na podstawie podobnych ładowań zasilaczem o mocy %@.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "Ładowanie trwa dłużej niż zwykle przy zasilaczu o mocy %@. Wymagające zadania mogą je spowalniać.";
+"Overnight, you used %@ in %@." = "W nocy zużyto %@ baterii w ciągu %@.";
+"You usually use about %@ on nights this long." = "Podczas równie długiego snu Mac zwykle zużywa około %@ baterii.";
+"That’s more than your usual %@. Let’s see if it happens again." = "To więcej niż zwykle (%@). Zobaczmy, czy to się powtórzy.";
+"Will I make it?" = "Czy wystarczy baterii?";
+"Until dinner" = "Do kolacji";
+"Choose a time" = "Wybierz godzinę";
+"By %@, you could have about %@ left." = "O %@ może pozostać około %@ baterii.";
+"You may run out before %@." = "Bateria może się rozładować przed %@.";
+"That’s close. Try Low Power Mode." = "Będzie na styk. Wypróbuj tryb niskiego zużycia energii.";
+"If you unplug now" = "Jeśli teraz odłączysz zasilanie";
+"Based on your usual %@ per hour around this time." = "Zwykle o tej porze zużywasz około %@ baterii na godzinę.";
+"Based on your recent average of %@ per hour." = "Szacunek na podstawie ostatniego średniego zużycia: %@ na godzinę.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "Potrzebuję więcej odczytów. Aby bateria wystarczyła do %@, zużywaj mniej niż %@ na godzinę.";
+"Your battery is draining faster than usual for this time of day." = "Bateria rozładowuje się szybciej niż zwykle o tej porze.";
+"Your battery is lasting longer than usual for this time of day." = "Bateria wystarcza na dłużej niż zwykle o tej porze.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "Teraz: %@ na godzinę · Zwykle: %@ na godzinę";
+"Pick a time in the next 12 hours." = "Wybierz godzinę w ciągu najbliższych 12 godzin.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "Eksperymenty";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "Na podstawie historii baterii B.B. wyjaśnia, co zużywa energię, i pomaga zaplanować kolejne ładowanie.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Kliknij ikonę w Docku, aby wyświetlić B.B. lub odesłać go do Docka.";
+"Send Feedback…" = "Wyślij opinię…";
+"Battery Buddy is still in development and may change." = "Prace nad funkcją Battery Buddy nadal trwają. Jej działanie może się zmienić.";
+"Battery Buddy feedback" = "Opinia o Battery Buddy";
+"Couldn’t Open Mail" = "Nie udało się otworzyć aplikacji Mail";
+"Email your feedback to %@." = "Wyślij opinię e‑mailem na adres %@.";

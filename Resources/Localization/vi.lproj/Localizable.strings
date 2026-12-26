@@ -324,6 +324,8 @@
 "Charging time" = "Thời gian sạc";
 "Until you unplug or quit Better Battery." = "Có hiệu lực đến khi bạn rút sạc hoặc thoát Better Battery.";
 "Until you plug in or quit Better Battery." = "Có hiệu lực đến khi bạn cắm sạc hoặc thoát Better Battery.";
+"Fully charged. Unplug to set a low battery alert." = "Pin đã đầy. Rút sạc để đặt cảnh báo pin yếu.";
+"Plug in to set a charging alert." = "Cắm sạc để đặt cảnh báo sạc pin.";
 
 "This choice turns off Adaptive." = "Lựa chọn này sẽ tắt chế độ Thích ứng.";
 "Hide Apple’s Battery (optional)" = "Ẩn pin của Apple (tùy chọn)";
@@ -335,3 +337,98 @@
 "Saved" = "Đã lưu";
 "Save Appearance…" = "Lưu giao diện…";
 "Previewing General. Adaptive controls the menu bar." = "Bản xem trước của Cài đặt chung. Thanh menu dùng chế độ Thích ứng.";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Hiện bạn đồng hành của pin";
+"Hide Battery Buddy" = "Ẩn bạn đồng hành của pin";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "Vuốt sang trái trên B.B. để mở, sang phải để thu gọn. Vuốt trên bong bóng để chuyển tab. Bấm để mở hoặc thu gọn, kéo để di chuyển.";
+"Show Battery Buddy in Dock" = "Hiện Battery Buddy trong Dock";
+"Quit Battery Buddy" = "Thoát Battery Buddy";
+"Return to Dock" = "Trở lại Dock";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "Vuốt sang phải trên B.B. để đưa B.B. trở lại Dock. Vuốt trên bong bóng để chuyển tab. Bấm vào B.B. để đưa về Dock hoặc kéo để di chuyển.";
+"Tips" = "Mẹo";
+"Another tip" = "Mẹo khác";
+"Check Power & Apps" = "Kiểm tra điện và ứng dụng";
+"Running low. Let’s save your work and plug in." = "Pin sắp hết rồi. Lưu công việc và cắm sạc nhé.";
+"All charged up. Ready when you are!" = "Pin đầy rồi! Sẵn sàng lên đường thôi!";
+"Plugged in, but charging is on pause." = "Đã cắm điện nhưng máy đang tạm dừng sạc.";
+"About %@ until full." = "Còn khoảng %@ nữa là đầy pin.";
+"Charging! I’ll show the time when I have it." = "Đang sạc! Mình sẽ báo thời gian còn lại khi có ước tính.";
+"About %@ left at this pace." = "Cứ dùng thế này, pin còn khoảng %@ nữa.";
+"I’m waiting for your Mac’s time estimate." = "Mình đang chờ máy Mac ước tính thời gian còn lại.";
+"Since you unplugged: %@ to %@ in %@." = "Sau khi rút sạc, mức pin thay đổi từ %@ sang %@ trong %@.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "Sau 15 phút dùng pin, không tính lúc máy ngủ, mình sẽ biết tốc độ hao pin hôm nay.";
+"%@ awake on battery · %@ used" = "Dùng pin %@ (trừ lúc ngủ) · Đã dùng %@";
+"Today: %@ per hour · Recent: %@ per hour" = "Hôm nay: %@ mỗi giờ · Gần đây: %@ mỗi giờ";
+"I need a few more days on battery to spot a pattern." = "Mình cần thêm vài ngày dùng pin để nhận ra thói quen của bạn.";
+"Screen off, Mac awake: %@ used in %@." = "Màn hình tắt, máy Mac vẫn thức: dùng %@ pin trong %@.";
+"Last sleep: %@ → %@" = "Lần ngủ gần nhất: %@ → %@";
+"Which apps are busy right now?" = "Ứng dụng nào đang bận nhất?";
+"%@ used the most CPU power in this sample, about %@." = "Trong lần đo này, %@ dùng nhiều điện cho CPU nhất, khoảng %@.";
+"I couldn’t measure app activity this time." = "Lần này mình không đo được hoạt động của ứng dụng.";
+"%@ asked to keep your Mac awake." = "%@ đã yêu cầu máy Mac không ngủ.";
+"%@ asked to keep your screen on." = "%@ đã yêu cầu giữ màn hình luôn bật.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "Thử giảm độ sáng màn hình một nấc nhé. Đây là cách nhanh để dùng pin được lâu hơn.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "Đã bật Chế độ nguồn điện thấp rồi! Giảm độ sáng màn hình một chút cũng giúp tiết kiệm pin.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "Không có ổ cắm gần đây? Thử bật Chế độ nguồn điện thấp trong cài đặt Pin nhé.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "Sắp rời máy một lát? Cho máy Mac ngủ nhé. Màn hình tối chưa chắc là máy đã ngủ.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "Gọi video xong rồi? Kết thúc cuộc gọi và dừng chia sẻ màn hình để camera và bộ xử lý đồ họa được nghỉ nhé.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "Định xuất tệp lớn hoặc chơi game? Nếu cần dùng pin lâu, hãy đợi đến khi cắm điện nhé.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "Muốn biết một ứng dụng dùng bao nhiêu điện? Tạm dừng tác vụ của ứng dụng đó, đo lại rồi so sánh hai kết quả nhé.";
+"We’re using battery faster than usual today." = "Hôm nay pin hao nhanh hơn thường lệ.";
+"We’re stretching this charge further than usual today." = "Hôm nay pin dùng được lâu hơn thường lệ đấy.";
+"Today’s drain is close to your usual pace." = "Hôm nay tốc độ hao pin gần như mọi ngày.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "Mình sẽ kiểm tra công suất, hoạt động CPU và yêu cầu ngăn máy ngủ một lần. Mình không lưu tên ứng dụng.";
+"App estimates exclude the display and graphics." = "Số liệu ước tính cho ứng dụng không bao gồm màn hình và GPU.";
+"Check again" = "Kiểm tra lại";
+"Almost there. Your Mac is finishing the charge." = "Sắp đầy rồi. Máy Mac đang sạc nốt phần còn lại.";
+"Save your work and plug in now." = "Lưu công việc và cắm sạc ngay nhé.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "Vuốt lên để xem mẹo tiếp theo hoặc vuốt xuống để xem mẹo trước.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "Pin đầy rồi! Nếu muốn để dành pin cho lát nữa, hãy tranh thủ xuất tệp lớn ngay bây giờ nhé.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Máy Mac đang dùng nguồn điện ngoài nhưng không sạc. Nếu bạn muốn sạc pin, hãy kiểm tra cáp và bộ tiếp hợp nguồn.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "Vẫn đang sạc à? Nếu đang vội, hãy tạm dừng các tác vụ nặng đến khi rút sạc nhé.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "Hôm nay pin hao nhanh hơn thường lệ. Thử đo trong mục “Sử dụng”, tạm dừng một tác vụ nặng rồi đo lại nhé.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "Hôm nay máy dùng %@ pin trong %@ khi màn hình tắt. Mở mục “Sử dụng” xem ứng dụng nào yêu cầu máy Mac không ngủ nhé.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "Lần ngủ gần nhất, máy dùng %@ pin trong %@. Nếu việc này lặp lại, hãy xem ứng dụng nào đang chạy trước khi gập máy.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "Pin đã giảm %@ trong %@ qua, nhanh hơn mức trung bình gần đây. Mở mục “Sử dụng” để xem tình hình hiện tại nhé.";
+"At this pace, you could reach %@ in about %@." = "Cứ dùng thế này, pin có thể còn %@ sau khoảng %@ nữa.";
+"Based on the last %@ on battery, not a macOS estimate." = "Dựa trên %@ dùng pin gần nhất, không phải ước tính của macOS.";
+"System draw: %@ → %@ since your last check." = "Công suất hệ thống từ lần kiểm tra trước đến nay: %@ → %@.";
+"%@ led both CPU samples: %@ → %@." = "%@ dùng nhiều điện cho CPU nhất trong cả hai lần đo: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "Lần kiểm tra trước có ứng dụng yêu cầu máy Mac không ngủ. Nếu đã xong việc, hãy thử tạm dừng ứng dụng đó.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "Lần kiểm tra trước có ứng dụng đang chạy tác vụ nặng. Nếu được, hãy tạm dừng tác vụ đó rồi so sánh hai lần đo trong mục “Sử dụng”.";
+"Last %@ on battery: %@ used." = "Trong %@ dùng pin gần nhất, máy đã dùng %@ pin.";
+"Power is low. Save your work and plug in when you can." = "Pin yếu rồi. Hãy lưu công việc và cắm sạc ngay khi có thể nhé.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "Trong 15 phút, pin có thể tăng từ %@ lên %@. Ước tính dựa trên các lần sạc tương tự với bộ sạc %@.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "Máy sạc chậm hơn thường lệ khi dùng bộ sạc %@. Tác vụ nặng có thể khiến máy sạc chậm hơn.";
+"Overnight, you used %@ in %@." = "Đêm qua, máy dùng %@ pin trong %@.";
+"You usually use about %@ on nights this long." = "Với những đêm ngủ lâu như vậy, máy thường dùng khoảng %@ pin.";
+"That’s more than your usual %@. Let’s see if it happens again." = "Nhiều hơn mức %@ thường ngày rồi. Để xem lần sau có thế nữa không nhé.";
+"Will I make it?" = "Pin có đủ dùng không?";
+"Until dinner" = "Đến bữa tối";
+"Choose a time" = "Chọn giờ";
+"By %@, you could have about %@ left." = "Đến %@, pin có thể còn khoảng %@.";
+"You may run out before %@." = "Máy có thể hết pin trước %@.";
+"That’s close. Try Low Power Mode." = "Hơi sát đấy. Thử bật Chế độ nguồn điện thấp nhé.";
+"If you unplug now" = "Nếu rút sạc bây giờ";
+"Based on your usual %@ per hour around this time." = "Dựa trên mức tiêu hao pin thường thấy vào giờ này là %@ mỗi giờ.";
+"Based on your recent average of %@ per hour." = "Dựa trên mức tiêu hao pin trung bình gần đây là %@ mỗi giờ.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "Mình cần thêm dữ liệu. Để dùng được đến %@, hãy giữ mức tiêu hao pin dưới %@ mỗi giờ nhé.";
+"Your battery is draining faster than usual for this time of day." = "Pin đang hao nhanh hơn thường lệ vào giờ này.";
+"Your battery is lasting longer than usual for this time of day." = "Pin dùng được lâu hơn thường lệ vào giờ này.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "Mức hao pin mỗi giờ: Hiện tại %@ · Thường lệ %@";
+"Pick a time in the next 12 hours." = "Chọn thời điểm trong vòng 12 giờ tới nhé.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "Thử nghiệm";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B. dựa vào lịch sử pin để giải thích những gì đang tiêu thụ điện năng và giúp bạn lên kế hoạch cho lần sạc tiếp theo.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Bấm vào biểu tượng trên Dock để gọi B.B. ra hoặc đưa B.B. trở lại Dock.";
+"Send Feedback…" = "Gửi phản hồi…";
+"Battery Buddy is still in development and may change." = "Battery Buddy vẫn đang được phát triển và có thể thay đổi.";
+"Battery Buddy feedback" = "Phản hồi về Battery Buddy";
+"Couldn’t Open Mail" = "Không thể mở Mail";
+"Email your feedback to %@." = "Gửi phản hồi của bạn qua email đến %@.";

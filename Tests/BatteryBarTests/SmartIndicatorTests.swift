@@ -4,27 +4,17 @@ import XCTest
 
 @MainActor
 final class SmartIndicatorTests: XCTestCase {
-    func testMenuProvidesSavedLooksAndDirectHistoryAccess() throws {
+    func testMenuKeepsOnlySummarySettingsAndQuit() {
         _ = NSApplication.shared
         let target = NSObject()
-        let menu = BatteryStatusController.makeMenu(summaryItem: NSMenuItem(), target: target)
-        let choices = try XCTUnwrap(menu.items.compactMap(\.submenu).first)
-        let entry = try XCTUnwrap(menu.items.first { $0.action == NSSelectorFromString("openHistory") })
-        XCTAssertTrue(entry.target === target)
-        XCTAssertTrue(menu.items.firstIndex(of: entry)! < menu.items.firstIndex { $0.action == NSSelectorFromString("openSettings") }!)
-        let saved = SavedConfiguration(name: "Travel", appearance: .init(reversed: true))
-        for adaptive in [true, false] {
-            BatteryStatusController.populateAppearanceMenu(choices, saved: [saved], adaptive: adaptive,
-                                                            current: saved.appearance, target: target)
-            let presets = choices.items.compactMap { $0.representedObject as? BatteryAppearancePreset }
-            XCTAssertEqual(presets, [.saved(saved)] + BatteryAppearancePreset.allCases)
-            XCTAssertEqual(choices.items.filter { $0.state == .on }.count, 1)
-            XCTAssertEqual(choices.items.first?.state, adaptive ? .on : .off)
-            let item = try XCTUnwrap(choices.item(withTitle: saved.name))
-            XCTAssertEqual(item.state, adaptive ? .off : .on)
-            XCTAssertTrue(item.target === target)
-            XCTAssertEqual(item.action, NSSelectorFromString("selectAppearance:"))
-        }
+        let summary = NSMenuItem()
+        let menu = BatteryStatusController.makeMenu(summaryItem: summary, target: target)
+        XCTAssertTrue(menu.items.first === summary)
+        XCTAssertFalse(summary.isEnabled)
+        XCTAssertEqual(menu.items.filter(\.isSeparatorItem).count, 2)
+        let commands = menu.items.dropFirst().filter { !$0.isSeparatorItem }
+        XCTAssertEqual(commands.map(\.action), ["openSettings", "openSystemBatterySettings", "quit"].map(NSSelectorFromString))
+        XCTAssertTrue(commands.allSatisfy { $0.submenu == nil && $0.target === target })
     }
 
     private func reading(_ percent: Int, ac: Bool = false, charging: Bool = false) -> BatterySnapshot {

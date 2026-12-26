@@ -324,6 +324,8 @@
 "Charging time" = "Waktu pengisian daya";
 "Until you unplug or quit Better Battery." = "Hingga daya dicabut atau Anda keluar dari Better Battery.";
 "Until you plug in or quit Better Battery." = "Hingga daya disambungkan atau Anda keluar dari Better Battery.";
+"Fully charged. Unplug to set a low battery alert." = "Baterai penuh. Cabut pengisi daya untuk mengatur peringatan baterai lemah.";
+"Plug in to set a charging alert." = "Sambungkan pengisi daya untuk mengatur peringatan pengisian daya.";
 
 "This choice turns off Adaptive." = "Pilihan ini menonaktifkan mode Adaptif.";
 "Hide Apple’s Battery (optional)" = "Sembunyikan Baterai Apple (opsional)";
@@ -335,3 +337,98 @@
 "Saved" = "Tersimpan";
 "Save Appearance…" = "Simpan tampilan…";
 "Previewing General. Adaptive controls the menu bar." = "Pratinjau “Umum”. Bar menu menggunakan mode Adaptif.";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Tampilkan Battery Buddy";
+"Hide Battery Buddy" = "Sembunyikan Battery Buddy";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "Usap B.B. ke kiri untuk membuka atau ke kanan untuk menciutkan. Usap gelembung pesan untuk beralih tab. Klik untuk membuka atau menciutkan, seret untuk memindahkan.";
+"Show Battery Buddy in Dock" = "Tampilkan Battery Buddy di Dock";
+"Quit Battery Buddy" = "Keluar dari Battery Buddy";
+"Return to Dock" = "Kembali ke Dock";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "Usap B.B. ke kanan untuk mengembalikannya ke Dock. Usap gelembung pesan untuk beralih tab. Klik B.B. untuk menaruhnya di Dock atau seret untuk memindahkannya.";
+"Tips" = "Kiat";
+"Another tip" = "Kiat lain";
+"Check Power & Apps" = "Periksa daya dan app";
+"Running low. Let’s save your work and plug in." = "Baterai hampir habis. Simpan pekerjaan Anda dan sambungkan pengisi daya.";
+"All charged up. Ready when you are!" = "Baterai penuh. Siap kapan saja!";
+"Plugged in, but charging is on pause." = "Pengisi daya terhubung, tapi pengisian dijeda.";
+"About %@ until full." = "Sekitar %@ lagi sampai penuh.";
+"Charging! I’ll show the time when I have it." = "Sedang mengisi! Saya akan menampilkan perkiraan waktu begitu tersedia.";
+"About %@ left at this pace." = "Dengan pemakaian ini, baterai masih bisa bertahan sekitar %@.";
+"I’m waiting for your Mac’s time estimate." = "Saya menunggu perkiraan sisa waktu dari Mac Anda.";
+"Since you unplugged: %@ to %@ in %@." = "Sejak daya dicabut: dari %@ ke %@ dalam %@.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "Saya bisa menghitung laju pemakaian hari ini setelah Mac aktif dengan baterai selama 15 menit.";
+"%@ awake on battery · %@ used" = "Aktif dengan baterai: %@ · Terpakai: %@";
+"Today: %@ per hour · Recent: %@ per hour" = "Hari ini: %@ per jam · Belakangan ini: %@ per jam";
+"I need a few more days on battery to spot a pattern." = "Saya perlu beberapa hari lagi saat Mac memakai baterai untuk mengenali polanya.";
+"Screen off, Mac awake: %@ used in %@." = "Layar mati, Mac aktif: terpakai %@ dalam %@.";
+"Last sleep: %@ → %@" = "Tidur terakhir: %@ → %@";
+"Which apps are busy right now?" = "App mana yang sedang sibuk?";
+"%@ used the most CPU power in this sample, about %@." = "%@ memakai daya CPU paling besar dalam pengukuran ini, sekitar %@.";
+"I couldn’t measure app activity this time." = "Kali ini saya tidak bisa mengukur aktivitas app.";
+"%@ asked to keep your Mac awake." = "%@ meminta agar Mac tetap aktif.";
+"%@ asked to keep your screen on." = "%@ meminta agar layar tetap menyala.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "Coba redupkan layar sedikit. Cara sederhana ini bisa membuat baterai lebih awet.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "Sudah hemat daya! Mode Daya Rendah aktif. Sedikit meredupkan layar juga bisa membantu.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "Jauh dari stopkontak? Coba Mode Daya Rendah di pengaturan Baterai.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "Mau pergi sebentar? Tidurkan Mac. Layar gelap belum tentu berarti Mac sudah tidur.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "Panggilan video selesai? Tinggalkan panggilan dan hentikan berbagi layar agar kamera dan prosesor grafis bisa beristirahat.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "Mau mengekspor file besar atau bermain game? Agar baterai awet, tunggu sampai Mac tersambung ke daya.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "Penasaran dengan app yang sibuk? Jeda tugasnya, ukur lagi, lalu bandingkan kedua hasilnya.";
+"We’re using battery faster than usual today." = "Hari ini baterai kita lebih cepat habis dari biasanya.";
+"We’re stretching this charge further than usual today." = "Hari ini baterai kita lebih awet dari biasanya.";
+"Today’s drain is close to your usual pace." = "Hari ini laju pemakaian baterai hampir sama seperti biasanya.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "Saya akan memeriksa daya, aktivitas CPU, dan permintaan yang mencegah tidur satu kali. Nama app tidak saya simpan.";
+"App estimates exclude the display and graphics." = "Perkiraan daya app tidak mencakup layar dan grafis.";
+"Check again" = "Periksa lagi";
+"Almost there. Your Mac is finishing the charge." = "Hampir selesai! Baterai Mac Anda sebentar lagi penuh.";
+"Save your work and plug in now." = "Simpan pekerjaan Anda dan segera sambungkan pengisi daya.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "Usap ke atas untuk kiat berikutnya atau ke bawah untuk kiat sebelumnya.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "Baterai sudah penuh. Sekarang saat yang tepat untuk mengekspor file besar jika Anda ingin menghemat baterai untuk nanti.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Mac tersambung ke daya, tetapi baterai tidak terisi. Jika baterai seharusnya terisi, periksa kabel dan adaptor daya.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "Masih mengisi daya? Jika terburu-buru, jeda tugas berat sampai Anda mencabut pengisi daya.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "Hari ini baterai lebih cepat habis dari biasanya. Periksa di tab Penggunaan, jeda tugas berat, lalu periksa lagi.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "Hari ini baterai terpakai %@ dalam %@ saat layar mati. Lihat tab Penggunaan untuk mencari app yang meminta agar Mac tetap aktif.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "Saat terakhir tidur, Mac memakai %@ daya baterai dalam %@. Jika ini sering terjadi, periksa app yang berjalan sebelum menutup layar.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "Baterai berkurang %@ dalam %@ terakhir. Ini lebih cepat dari rata-rata beberapa hari terakhir. Periksa kondisi terkini di tab Penggunaan.";
+"At this pace, you could reach %@ in about %@." = "Dengan laju ini, daya baterai bisa mencapai %@ dalam waktu sekitar %@.";
+"Based on the last %@ on battery, not a macOS estimate." = "Berdasarkan %@ terakhir saat menggunakan baterai, bukan perkiraan macOS.";
+"System draw: %@ → %@ since your last check." = "Konsumsi daya sistem sejak pemeriksaan terakhir: %@ → %@.";
+"%@ led both CPU samples: %@ → %@." = "Di kedua pengukuran, %@ memakai daya CPU paling banyak: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "Saat pemeriksaan terakhir, ada app yang meminta agar Mac tetap aktif. Jika tugasnya sudah tidak diperlukan, coba jeda tugas itu.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "Pemeriksaan terakhir menemukan app yang sibuk. Jika bisa, jeda tugasnya, lalu bandingkan kedua pengukuran di tab Penggunaan.";
+"Last %@ on battery: %@ used." = "Selama %@ terakhir dengan daya baterai, %@ baterai terpakai.";
+"Power is low. Save your work and plug in when you can." = "Baterai lemah. Simpan pekerjaan Anda dan sambungkan pengisi daya jika memungkinkan.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "Dalam 15 menit, daya baterai bisa naik dari %@ ke %@. Perkiraan ini berdasarkan pengisian serupa dengan adaptor %@.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "Pengisian lebih lambat dari biasanya dengan adaptor %@. Tugas berat bisa memperlambat pengisian.";
+"Overnight, you used %@ in %@." = "Semalam, %@ daya baterai terpakai dalam %@.";
+"You usually use about %@ on nights this long." = "Biasanya, sekitar %@ daya baterai terpakai saat Mac tidur selama itu di malam hari.";
+"That’s more than your usual %@. Let’s see if it happens again." = "Itu lebih banyak dari biasanya (%@). Kita lihat apakah ini terjadi lagi.";
+"Will I make it?" = "Baterai cukup?";
+"Until dinner" = "Sampai makan malam";
+"Choose a time" = "Pilih waktu";
+"By %@, you could have about %@ left." = "Pada pukul %@, daya baterai mungkin tersisa sekitar %@.";
+"You may run out before %@." = "Daya baterai mungkin habis sebelum pukul %@.";
+"That’s close. Try Low Power Mode." = "Hampir tidak cukup. Coba Mode Daya Rendah.";
+"If you unplug now" = "Jika Anda mencabut pengisi daya sekarang";
+"Based on your usual %@ per hour around this time." = "Berdasarkan pemakaian biasanya pada jam seperti ini, yaitu %@ per jam.";
+"Based on your recent average of %@ per hour." = "Berdasarkan rata-rata pemakaian akhir-akhir ini, yaitu %@ per jam.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "Saya perlu lebih banyak data. Agar baterai bertahan hingga pukul %@, usahakan pemakaian di bawah %@ per jam.";
+"Your battery is draining faster than usual for this time of day." = "Daya baterai berkurang lebih cepat dari biasanya pada jam seperti ini.";
+"Your battery is lasting longer than usual for this time of day." = "Baterai bertahan lebih lama dari biasanya pada jam seperti ini.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "Sekarang: %@ per jam · Biasanya: %@ per jam";
+"Pick a time in the next 12 hours." = "Pilih waktu dalam 12 jam ke depan.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "Eksperimental";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B. menggunakan riwayat baterai untuk menjelaskan apa yang menghabiskan daya dan membantu Anda merencanakan pengisian daya berikutnya.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Klik ikon Dock untuk menampilkan B.B. atau mengembalikannya ke Dock.";
+"Send Feedback…" = "Kirim Masukan…";
+"Battery Buddy is still in development and may change." = "Battery Buddy masih dalam tahap pengembangan dan dapat berubah.";
+"Battery Buddy feedback" = "Masukan untuk Battery Buddy";
+"Couldn’t Open Mail" = "Tidak Dapat Membuka Mail";
+"Email your feedback to %@." = "Kirim masukan Anda melalui email ke %@.";

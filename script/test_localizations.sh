@@ -25,6 +25,8 @@ else
 fi
 
 checks=(
+    SettingsVisualTests/testBuddyFeedbackOffersOnlyAnEmailDraft
+    SettingsVisualTests/testExperimentalBuddyControlsFollowHostAndDockWithoutStartingEither
     BatteryAppearancePresetTests/testPresetDefinitionsAreCompleteAndIndependent
     SettingsVisualTests/testComparisonRowsApplyCompleteAppearanceAndKeepIndividualChoices
     BatteryContrastTests/testTranslucentOutlineOnlySoftensTheCase
@@ -37,7 +39,7 @@ checks=(
     SettingsVisualTests/testOneTimeAlertIsSeparateFromRecurringLevels
     AdaptivePaneTests/testPreviewAndDisclosureDoNotApplyRulesOrWritePreferences
     AdaptivePaneTests/testRestoreAfterComparingTemplatesKeepsNewEnablementAndSavedAppearance
-    AdaptivePaneTests/testMenuSyncDoesNotEchoEditsOrRestoreStaleRules
+    AdaptivePaneTests/testAdaptiveSyncDoesNotEchoEditsOrRestoreStaleRules
     SettingsVisualTests/testWelcomePagesFitAndSaveOnlyOnFinish
     SettingsVisualTests/testSetupCanBeReopenedAndSkippedWithoutApplyingDraft
     LocalizationTests/testActiveConfigurationStringsMatchRequestedCatalog
@@ -60,7 +62,7 @@ checks=(
     BatteryAlertRulesTests/testSlowChargeNeedsThirtyMinutesBelowFivePointsAndOnlyFiresOncePerConnection
     BatteryAlertRulesTests/testTimeWarningRequiresDownwardCrossingAndIgnoresEstimateJitter
     BatteryLowBatteryNotificationTests/testTimeWarningAndLivePercentageShareOneSoundAndResetReminder
-    OneTimeBatteryAlertTests/testMenuShowsApplicableLevelsCustomAndCancel
+    OneTimeBatteryAlertTests/testSettingsOfferApplicableLevelsAndExplainUnavailableTargets
     OneTimeBatteryAlertTests/testOneTimeLevelsOnlyOfferFutureTargetsIncludingTrueFull
     OneTimeBatteryAlertTests/testRecurringAndOneTimeShareOneSoundAfterSkippingATarget
     OneTimeBatteryAlertTests/testOneTimeDoesNotBecomePersistentAndCancelsOnSourceChange
@@ -72,7 +74,7 @@ checks=(
     IndicatorFormatTests/testClockUsesLocalizedEndTimeOnlyInMatchingState
     IndicatorFormatTests/testDurationAndCompactTimeUseTheCurrentPowerSource
     SmartIndicatorTests/testMenuLayout
-    SmartIndicatorTests/testMenuProvidesSavedLooksAndDirectHistoryAccess
+    SmartIndicatorTests/testMenuKeepsOnlySummarySettingsAndQuit
     SmartIndicatorTests/testMenuUsesOnlyTheNextAlertInTheCurrentDirection
     BatteryUsageJournalTests/testPartialLaunchTracksAwakeDrainWithoutInventingAnUnplug
     BatteryUsageJournalTests/testOvernightSleepIsExcludedFromAwakeDrain

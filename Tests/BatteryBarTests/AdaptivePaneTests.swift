@@ -78,7 +78,7 @@ final class AdaptivePaneTests: XCTestCase {
                        IndicatorFormat.percentageAndTime.title)
     }
 
-    func testMenuSyncDoesNotEchoEditsOrRestoreStaleRules() throws {
+    func testAdaptiveSyncDoesNotEchoEditsOrRestoreStaleRules() throws {
         _ = NSApplication.shared
         var custom = AdaptiveConfiguration()
         custom[.below10] = .init(look: .iconOnly)
@@ -96,7 +96,7 @@ final class AdaptivePaneTests: XCTestCase {
         pane.sync(external)
         pane.refresh(snapshot: AdaptiveState.charging.example)
         XCTAssertEqual(toggle.state, .on)
-        XCTAssertFalse(restore.isHidden, "A menu-bar toggle alone does not replace the custom rules")
+        XCTAssertFalse(restore.isHidden, "Changing enablement alone does not replace the custom rules")
         _ = try control(NSPopUpButton.self, "adaptive.charging.Appearance", in: root)
 
         external.enabled = false

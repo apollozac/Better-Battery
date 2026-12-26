@@ -41,9 +41,9 @@ signed with Developer ID and notarized by Apple.
   **Since plugging in** and **Battery gained** show progress on the adapter.
   If Better Battery starts mid-charge, it labels the first observation instead
   of guessing the plug-in time.
-  Choose **Appearance** for Adaptive, your saved looks or any built-in preset.
-  Picking a fixed look turns off Adaptive without erasing its rules.
-- **Battery History** plots charge over the last 24 hours. Hover or use the
+  Choose **Settings → General → Presets** for saved looks and built-in presets,
+  or **Customize** to edit the indicator yourself.
+- **Settings → History** plots charge over the last 24 hours. Hover or use the
   arrow keys for an actual reading. Drag or use Shift and the arrow keys to
   compare two readings. Dashed lines mark charging, dotted lines mark adapter
   power without charging, and moon bands mark recorded sleep on battery.
@@ -108,10 +108,10 @@ signed with Developer ID and notarized by Apple.
   Monthly cycles count from the first available reading this month.
 - Offers independent charging and draining alerts at preset or custom battery
   levels.
-- Choose **One-Time Alert** in the menu for a single charging or draining
+- Choose **Settings → Notifications → More alerts → One-Time Alert** for a single charging or draining
   target, including **Custom…**. Full Charge waits for charging to finish.
   The target clears when reached, when the power source changes, or when the
-  app quits. Choose **Cancel Alert** in the menu or in **Settings → Notifications**
+  app quits. Choose **Cancel Alert** in **Settings → Notifications**
   to clear it sooner. Recurring settings are unchanged, and matching alerts
   play only one sound.
 - Uses distinct original tones for low battery, 1%, charge targets, and full charge,
@@ -131,6 +131,18 @@ signed with Developer ID and notarized by Apple.
 
 Better Battery reports battery status. It doesn't change charging limits or
 control your Mac's power settings.
+
+## Try Battery Buddy
+
+In **Settings → Experimental**, choose **Show Battery Buddy** to meet B.B.
+Check how fast the battery is draining compared with recent days or use
+**Will I make it?** to see whether a charge might last until a time you pick.
+**Usage → Check Power & Apps** runs only when you ask. You can also give
+B.B. a Dock icon and click it to show or tuck away the companion.
+
+Battery Buddy is off by default, still in development, and may change.
+**Send Feedback…** in Experimental opens a draft in your email app.
+No battery history, app names, or diagnostics are attached.
 
 ## Energy use
 
@@ -176,7 +188,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.3
+./script/generate_appcast.sh 2.3.1
 ```
 
 ## Privacy

@@ -324,6 +324,8 @@
 "Charging time" = "Час заряджання";
 "Until you unplug or quit Better Battery." = "До від’єднання живлення або виходу з Better Battery.";
 "Until you plug in or quit Better Battery." = "До під’єднання живлення або виходу з Better Battery.";
+"Fully charged. Unplug to set a low battery alert." = "Акумулятор повністю заряджено. Від’єднайте живлення, щоб налаштувати сповіщення про низький заряд.";
+"Plug in to set a charging alert." = "Під’єднайте живлення, щоб налаштувати сповіщення про заряджання.";
 
 "This choice turns off Adaptive." = "Цей вибір вимкне режим «Адаптація».";
 "Hide Apple’s Battery (optional)" = "Приховати значок акумулятора Apple (необов’язково)";
@@ -335,3 +337,98 @@
 "Saved" = "Збережені";
 "Save Appearance…" = "Зберегти вигляд…";
 "Previewing General. Adaptive controls the menu bar." = "Перегляд: «Загальні». У смузі меню діє «Адаптація».";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Показати Battery Buddy";
+"Hide Battery Buddy" = "Сховати Battery Buddy";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "Змахніть по значку B.B. ліворуч, щоб відкрити підказку, або праворуч, щоб згорнути її. Змахніть по підказці, щоб змінити вкладку. Клацніть значок, щоб відкрити чи згорнути підказку, або перетягніть його, щоб перемістити.";
+"Show Battery Buddy in Dock" = "Показувати Battery Buddy у Dock";
+"Quit Battery Buddy" = "Завершити Battery Buddy";
+"Return to Dock" = "Повернути в Dock";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "Змахніть по значку B.B. праворуч, щоб повернути його в Dock. Змахніть по підказці, щоб змінити вкладку. Клацніть значок B.B., щоб повернути його в Dock, або перетягніть, щоб перемістити.";
+"Tips" = "Поради";
+"Another tip" = "Ще порада";
+"Check Power & Apps" = "Перевірити споживання й програми";
+"Running low. Let’s save your work and plug in." = "Заряду мало. Збережіть роботу й під’єднайте живлення.";
+"All charged up. Ready when you are!" = "Повний заряд. Можна вирушати!";
+"Plugged in, but charging is on pause." = "Живлення під’єднано, заряджання призупинено.";
+"About %@ until full." = "До повного заряду ще близько %@.";
+"Charging! I’ll show the time when I have it." = "Заряджаємось! Покажу час, щойно Mac його обчислить.";
+"About %@ left at this pace." = "У такому темпі заряду вистачить ще приблизно на %@.";
+"I’m waiting for your Mac’s time estimate." = "Чекаю, поки Mac обчислить, скільки часу залишилося.";
+"Since you unplugged: %@ to %@ in %@." = "Після від’єднання живлення: із %@ до %@ за %@.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "Оціню сьогоднішній темп витрати заряду після 15 хвилин роботи від акумулятора без сну.";
+"%@ awake on battery · %@ used" = "%@ від акумулятора без сну · Витрачено %@";
+"Today: %@ per hour · Recent: %@ per hour" = "Сьогодні: %@ за годину · Останніми днями: %@ за годину";
+"I need a few more days on battery to spot a pattern." = "Мені потрібно ще кілька днів роботи від акумулятора, щоб помітити закономірність.";
+"Screen off, Mac awake: %@ used in %@." = "Екран вимкнено, Mac не спить: витрачено %@ за %@.";
+"Last sleep: %@ → %@" = "Останній сон: %@ → %@";
+"Which apps are busy right now?" = "Які програми зараз найактивніші?";
+"%@ used the most CPU power in this sample, about %@." = "%@ у цьому вимірі споживає найбільше енергії ЦП: близько %@.";
+"I couldn’t measure app activity this time." = "Цього разу не вдалося виміряти активність програм.";
+"%@ asked to keep your Mac awake." = "%@ просить не переводити Mac у режим сну.";
+"%@ asked to keep your screen on." = "%@ просить не вимикати екран.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "Трохи зменште яскравість дисплея. Так заряду вистачить надовше.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "Уже економимо! Режим низького заряду ввімкнено. Можна ще трохи зменшити яскравість екрана.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "Далеко до розетки? Спробуйте режим низького заряду в параметрах акумулятора.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "Відходите? Переведіть Mac у режим сну. Якщо екран згас, це ще не означає, що Mac спить.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "Відеозустріч завершилася? Вийдіть із виклику й припиніть показ екрана, щоб камера й графічний процесор відпочили.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "Великий експорт чи гра? Щоб зберегти заряд, відкладіть їх до під’єднання живлення.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "Цікавить споживання програми? Призупиніть її завдання, повторіть вимір і порівняйте результати.";
+"We’re using battery faster than usual today." = "Сьогодні заряд витрачається швидше, ніж зазвичай.";
+"We’re stretching this charge further than usual today." = "Сьогодні заряд витрачається повільніше, ніж зазвичай.";
+"Today’s drain is close to your usual pace." = "Сьогодні заряд витрачається приблизно як завжди.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "Разово перевірю споживання, активність ЦП і запити, що заважають сну. Назви програм не зберігаю.";
+"App estimates exclude the display and graphics." = "Оцінки для програм не враховують дисплей і графічний процесор.";
+"Check again" = "Перевірити ще раз";
+"Almost there. Your Mac is finishing the charge." = "Майже готово! Mac завершує заряджання.";
+"Save your work and plug in now." = "Збережіть роботу й негайно під’єднайте живлення.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "Змахніть угору, щоб побачити наступну пораду, або вниз, щоб повернутися до попередньої.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "Акумулятор заряджено. Якщо хочете зберегти заряд на потім, зараз вдалий час для великого експорту.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Mac під’єднано до живлення, але він не заряджається. Якщо він мав би заряджатися, перевірте кабель і адаптер живлення.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "Заряджання ще триває? Якщо поспішаєте, призупиніть ресурсомісткі завдання до від’єднання живлення.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "Сьогодні заряд витрачається швидше, ніж зазвичай. На вкладці «Використання» зробіть вимір, призупиніть ресурсомістке завдання й повторіть вимір.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "Сьогодні з вимкненим екраном витрачено %@ заряду за %@. На вкладці «Використання» перевірте, які програми заважають Mac заснути.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "Під час останнього сну витрачено %@ заряду за %@. Якщо це повторюється, перед закриттям кришки перевірте, які програми працюють.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "За останні %2$@ витрачено %1$@ заряду. Це швидше, ніж у середньому за останні дні. Зробіть вимір на вкладці «Використання».";
+"At this pace, you could reach %@ in about %@." = "За такого темпу заряд може досягти %@ приблизно за %@.";
+"Based on the last %@ on battery, not a macOS estimate." = "Це розрахунок за останні %@ роботи від акумулятора, а не оцінка macOS.";
+"System draw: %@ → %@ since your last check." = "Споживана потужність системи з часу останнього виміру: %@ → %@.";
+"%@ led both CPU samples: %@ → %@." = "В обох вимірах найбільше енергії ЦП споживала програма %@: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "Під час останньої перевірки програма надіслала запит, щоб Mac не засинав. Якщо завдання вже не потрібне, спробуйте його призупинити.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "Остання перевірка виявила активну програму. За змоги призупиніть її завдання й порівняйте два виміри на вкладці «Використання».";
+"Last %@ on battery: %@ used." = "За останні %@ роботи від акумулятора витрачено %@ заряду.";
+"Power is low. Save your work and plug in when you can." = "Заряд низький. Збережіть роботу й за першої нагоди під’єднайте живлення.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "За 15 хв заряд може зрости з %@ до %@. Розрахунок за схожими сеансами заряджання з адаптером потужністю %@.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "Заряджання триває довше, ніж зазвичай з адаптером потужністю %@. Ресурсомісткі завдання можуть його сповільнювати.";
+"Overnight, you used %@ in %@." = "Уночі за %2$@ витрачено %1$@ заряду.";
+"You usually use about %@ on nights this long." = "Зазвичай за такий час у режимі сну витрачається близько %@ заряду.";
+"That’s more than your usual %@. Let’s see if it happens again." = "Це більше, ніж зазвичай (%@). Погляньмо, чи це повториться.";
+"Will I make it?" = "Чи вистачить заряду?";
+"Until dinner" = "До вечері";
+"Choose a time" = "Виберіть час";
+"By %@, you could have about %@ left." = "На %@ може залишитися близько %@ заряду.";
+"You may run out before %@." = "Заряд може вичерпатися до %@.";
+"That’s close. Try Low Power Mode." = "Заряду обмаль. Спробуйте режим низького заряду.";
+"If you unplug now" = "Якщо зараз від’єднати живлення";
+"Based on your usual %@ per hour around this time." = "Розрахунок за звичними для цієї пори доби витратами: %@ за годину.";
+"Based on your recent average of %@ per hour." = "Розрахунок за середніми витратами за останній час: %@ за годину.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "Потрібно більше вимірів. Щоб заряду вистачило до %@, витрачайте менше ніж %@ за годину.";
+"Your battery is draining faster than usual for this time of day." = "Акумулятор розряджається швидше, ніж зазвичай у цей час доби.";
+"Your battery is lasting longer than usual for this time of day." = "Заряду вистачає надовше, ніж зазвичай у цей час доби.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "Зараз: %@ за годину · Зазвичай: %@ за годину";
+"Pick a time in the next 12 hours." = "Виберіть час у межах найближчих 12 годин.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "Експерименти";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "На основі історії використання акумулятора B.B. пояснює, на що витрачається заряд, і допомагає спланувати наступне заряджання.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Натисніть іконку в Dock, щоб викликати B.B. або повернути його в Dock.";
+"Send Feedback…" = "Надіслати відгук…";
+"Battery Buddy is still in development and may change." = "Розробка Battery Buddy ще триває, тому ця функція може змінитися.";
+"Battery Buddy feedback" = "Відгук про Battery Buddy";
+"Couldn’t Open Mail" = "Не вдалося відкрити «Пошту»";
+"Email your feedback to %@." = "Надішліть відгук електронною поштою на адресу %@.";

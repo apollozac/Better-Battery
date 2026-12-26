@@ -324,6 +324,8 @@
 "Charging time" = "Oplaadtijd";
 "Until you unplug or quit Better Battery." = "Tot je de voeding loskoppelt of Better Battery stopt.";
 "Until you plug in or quit Better Battery." = "Tot je de voeding aansluit of Better Battery stopt.";
+"Fully charged. Unplug to set a low battery alert." = "Volledig opgeladen. Koppel de oplader los om een melding bij een laag batterijniveau in te stellen.";
+"Plug in to set a charging alert." = "Sluit de oplader aan om een laadmelding in te stellen.";
 
 "This choice turns off Adaptive." = "Deze keuze schakelt ‘Adaptief’ uit.";
 "Hide Apple’s Battery (optional)" = "Verberg Apples batterij (optioneel)";
@@ -335,3 +337,98 @@
 "Saved" = "Bewaard";
 "Save Appearance…" = "Bewaar weergave…";
 "Previewing General. Adaptive controls the menu bar." = "Voorvertoning van ‘Algemeen’. De menubalk gebruikt ‘Adaptief’.";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Toon Battery Buddy";
+"Hide Battery Buddy" = "Verberg Battery Buddy";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "Veeg op B.B. naar links om de tekstballon te openen of naar rechts om hem in te klappen. Veeg op de tekstballon om van tabblad te wisselen. Klik op B.B. om de tekstballon in of uit te klappen of sleep B.B. om hem te verplaatsen.";
+"Show Battery Buddy in Dock" = "Toon Battery Buddy in het Dock";
+"Quit Battery Buddy" = "Stop Battery Buddy";
+"Return to Dock" = "Terug naar het Dock";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "Veeg op B.B. naar rechts om hem terug te zetten in het Dock. Veeg op de tekstballon om van tabblad te wisselen. Klik op B.B. om hem in het Dock te zetten of sleep hem om hem te verplaatsen.";
+"Tips" = "Tips";
+"Another tip" = "Nog een tip";
+"Check Power & Apps" = "Bekijk verbruik en apps";
+"Running low. Let’s save your work and plug in." = "De batterij is bijna leeg. Bewaar je werk en sluit de voeding aan.";
+"All charged up. Ready when you are!" = "Helemaal opgeladen. Zullen we gaan?";
+"Plugged in, but charging is on pause." = "Je Mac is aangesloten, maar het opladen is gepauzeerd.";
+"About %@ until full." = "Nog ongeveer %@ tot de batterij vol is.";
+"Charging! I’ll show the time when I have it." = "De batterij laadt op! Ik laat je de resterende tijd zien zodra ik die weet.";
+"About %@ left at this pace." = "In dit tempo heb je nog zo’n %@ over.";
+"I’m waiting for your Mac’s time estimate." = "Ik wacht op de tijdschatting van je Mac.";
+"Since you unplugged: %@ to %@ in %@." = "Sinds je de voeding loskoppelde: van %@ naar %@ in %@.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "Na 15 minuten actief gebruik op de batterij weet ik hoeveel je vandaag per uur verbruikt.";
+"%@ awake on battery · %@ used" = "%@ actief op de batterij · %@ verbruikt";
+"Today: %@ per hour · Recent: %@ per hour" = "Vandaag: %@ per uur · Laatste dagen: %@ per uur";
+"I need a few more days on battery to spot a pattern." = "Ik heb nog een paar dagen op de batterij nodig om een patroon te herkennen.";
+"Screen off, Mac awake: %@ used in %@." = "Scherm uit, Mac actief: %@ verbruikt in %@.";
+"Last sleep: %@ → %@" = "Laatste sluimerstand: %@ → %@";
+"Which apps are busy right now?" = "Welke apps zijn nu druk bezig?";
+"%@ used the most CPU power in this sample, about %@." = "%@ had bij deze meting het hoogste CPU-verbruik: zo’n %@.";
+"I couldn’t measure app activity this time." = "Ik kon de activiteit van apps deze keer niet meten.";
+"%@ asked to keep your Mac awake." = "%@ heeft gevraagd om je Mac wakker te houden.";
+"%@ asked to keep your screen on." = "%@ heeft gevraagd om je scherm aan te laten.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "Zet de helderheid eens een stapje lager. Zo gaat je batterij wat langer mee.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "Je bespaart al energie! De energiebesparingsmodus staat aan. Een iets lagere helderheid kan ook helpen.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "Geen stopcontact in de buurt? Probeer de energiebesparingsmodus in de batterij-instellingen.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "Even weg? Zet je Mac in de sluimerstand. Een donker scherm betekent niet altijd dat je Mac slaapt.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "Klaar met videobellen? Hang op en stop met schermdelen om de camera en de grafische processor rust te geven.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "Een zware export of een game? Wacht tot je de voeding kunt aansluiten als de batterij lang mee moet gaan.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "Benieuwd naar een drukke app? Pauzeer de taak, meet opnieuw en vergelijk de twee metingen.";
+"We’re using battery faster than usual today." = "Vandaag loopt de batterij sneller leeg dan anders.";
+"We’re stretching this charge further than usual today." = "Vandaag doen we langer met één lading dan anders.";
+"Today’s drain is close to your usual pace." = "Vandaag loopt de batterij ongeveer even snel leeg als anders.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "Ik controleer eenmalig het verbruik, de CPU-activiteit en wat je Mac wakker houdt. Ik bewaar geen appnamen.";
+"App estimates exclude the display and graphics." = "Het scherm en de GPU tellen niet mee in de schattingen per app.";
+"Check again" = "Opnieuw controleren";
+"Almost there. Your Mac is finishing the charge." = "Bijna klaar! Je Mac rondt het opladen af.";
+"Save your work and plug in now." = "Bewaar je werk en sluit nu de voeding aan.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "Veeg omhoog voor de volgende tip of omlaag voor de vorige.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "De batterij is vol. Wil je de lading bewaren voor later? Dan is dit een goed moment voor een zware export.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Je Mac is aangesloten op de voeding, maar de batterij laadt niet op. Had je dat wel verwacht? Controleer dan de kabel en de lichtnetadapter.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "Laadt de batterij nog op? Als je haast hebt, pauzeer dan zware taken tot je de voeding loskoppelt.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "Vandaag loopt de batterij sneller leeg dan anders. Meet het verbruik in ‘Gebruik’, pauzeer een zware taak en meet opnieuw.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "Vandaag heeft je Mac met het scherm uit %@ verbruikt in %@. Kijk in ‘Gebruik’ welke apps vragen om je Mac actief te houden.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "In de laatste sluimerstand heeft je Mac %@ verbruikt in %@. Gebeurt dit vaker? Kijk dan wat er nog actief is voordat je je Mac dichtklapt.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "De batterijlading is in de afgelopen %2$@ met %1$@ gedaald. Dat is sneller dan de laatste tijd gebruikelijk is. Kijk in ‘Gebruik’ wat er nu actief is.";
+"At this pace, you could reach %@ in about %@." = "In dit tempo kan de batterij over ongeveer %2$@ op %1$@ staan.";
+"Based on the last %@ on battery, not a macOS estimate." = "Gebaseerd op de afgelopen %@ op de batterij. Dit is geen schatting van macOS.";
+"System draw: %@ → %@ since your last check." = "Vermogen van het systeem sinds de vorige meting: %@ → %@.";
+"%@ led both CPU samples: %@ → %@." = "%@ had bij beide metingen het hoogste CPU-verbruik: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "Bij de vorige meting vroeg een app om je Mac actief te houden. Ben je klaar met de taak? Probeer die dan te pauzeren.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "Bij de vorige meting was een app erg actief. Pauzeer de taak als dat kan en vergelijk twee metingen in ‘Gebruik’.";
+"Last %@ on battery: %@ used." = "Afgelopen %@ op de batterij: %@ verbruikt.";
+"Power is low. Save your work and plug in when you can." = "De batterij is bijna leeg. Bewaar je werk en sluit de voeding aan zodra je kunt.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "In 15 min kun je van %@ naar %@ gaan. Dat blijkt uit vergelijkbare laadsessies met een lichtnetadapter van %@.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "De batterij laadt langzamer op dan normaal met een lichtnetadapter van %@. Zware taken kunnen het opladen vertragen.";
+"Overnight, you used %@ in %@." = "Afgelopen nacht heeft je Mac %@ verbruikt in %@.";
+"You usually use about %@ on nights this long." = "Tijdens vergelijkbare nachten verbruikt je Mac meestal zo’n %@.";
+"That’s more than your usual %@. Let’s see if it happens again." = "Dat is meer dan de gebruikelijke %@. Laten we kijken of het nog eens gebeurt.";
+"Will I make it?" = "Haal ik het?";
+"Until dinner" = "Tot het avondeten";
+"Choose a time" = "Kies een tijdstip";
+"By %@, you could have about %@ left." = "Om %@ heb je misschien nog zo’n %@ over.";
+"You may run out before %@." = "Je batterij is mogelijk al voor %@ leeg.";
+"That’s close. Try Low Power Mode." = "Dat wordt krap. Probeer de energiebesparingsmodus.";
+"If you unplug now" = "Als je de voeding nu loskoppelt";
+"Based on your usual %@ per hour around this time." = "Rond deze tijd verbruikt je Mac meestal %@ per uur.";
+"Based on your recent average of %@ per hour." = "De afgelopen dagen verbruikte je Mac gemiddeld %@ per uur.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "Ik heb meer metingen nodig. Om het tot %@ te halen, moet je minder dan %@ per uur verbruiken.";
+"Your battery is draining faster than usual for this time of day." = "Je batterij loopt sneller leeg dan normaal rond deze tijd.";
+"Your battery is lasting longer than usual for this time of day." = "Je batterij gaat langer mee dan normaal rond deze tijd.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "Nu: %@ per uur · Normaal: %@ per uur";
+"Pick a time in the next 12 hours." = "Kies een tijdstip in de komende 12 uur.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "Experimenteel";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B. laat aan de hand van je batterijgeschiedenis zien wat energie verbruikt en helpt je plannen wanneer je weer moet opladen.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Klik op het Dock-symbool om B.B. te tonen of terug te sturen naar het Dock.";
+"Send Feedback…" = "Stuur feedback…";
+"Battery Buddy is still in development and may change." = "Battery Buddy is nog in ontwikkeling en kan veranderen.";
+"Battery Buddy feedback" = "Feedback over Battery Buddy";
+"Couldn’t Open Mail" = "Mail kon niet worden geopend";
+"Email your feedback to %@." = "Mail je feedback naar %@.";

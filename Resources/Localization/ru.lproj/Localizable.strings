@@ -324,6 +324,8 @@
 "Charging time" = "Время зарядки";
 "Until you unplug or quit Better Battery." = "До отключения питания или выхода из Better Battery.";
 "Until you plug in or quit Better Battery." = "До подключения питания или выхода из Better Battery.";
+"Fully charged. Unplug to set a low battery alert." = "Батарея полностью заряжена. Отключите питание, чтобы настроить уведомление о низком заряде.";
+"Plug in to set a charging alert." = "Подключите питание, чтобы настроить уведомление о зарядке.";
 
 "This choice turns off Adaptive." = "Режим «Адаптация» будет отключён.";
 "Hide Apple’s Battery (optional)" = "Скрыть значок аккумулятора Apple (необязательно)";
@@ -335,3 +337,98 @@
 "Saved" = "Сохранённые";
 "Save Appearance…" = "Сохранить вид…";
 "Previewing General. Adaptive controls the menu bar." = "Предпросмотр: «Основные». В строке меню действует «Адаптация».";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Показать Battery Buddy";
+"Hide Battery Buddy" = "Скрыть Battery Buddy";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "Смахните по значку B.B. влево, чтобы открыть подсказку, или вправо, чтобы свернуть её. Смахивайте по подсказке для смены вкладок. Нажмите на значок для открытия или сворачивания, перетяните для перемещения.";
+"Show Battery Buddy in Dock" = "Показывать Battery Buddy в Dock";
+"Quit Battery Buddy" = "Завершить Battery Buddy";
+"Return to Dock" = "Вернуть в Dock";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "Смахните по значку B.B. вправо, чтобы вернуть его в Dock. Смахивайте по подсказке для смены вкладок. Нажмите на значок B.B., чтобы вернуть его в Dock, или перетащите, чтобы переместить.";
+"Tips" = "Советы";
+"Another tip" = "Ещё совет";
+"Check Power & Apps" = "Проверить расход и приложения";
+"Running low. Let’s save your work and plug in." = "Заряд на исходе. Сохраните работу и подключите питание.";
+"All charged up. Ready when you are!" = "Полный заряд. Можно в путь!";
+"Plugged in, but charging is on pause." = "Питание подключено, зарядка приостановлена.";
+"About %@ until full." = "До полного заряда ещё около %@.";
+"Charging! I’ll show the time when I have it." = "Заряжаемся! Покажу время, как только Mac его рассчитает.";
+"About %@ left at this pace." = "В таком темпе заряда хватит ещё примерно на %@.";
+"I’m waiting for your Mac’s time estimate." = "Жду, пока Mac рассчитает оставшееся время.";
+"Since you unplugged: %@ to %@ in %@." = "После отключения питания: с %@ до %@ за %@.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "Оценю сегодняшний расход после 15 минут работы от аккумулятора без сна.";
+"%@ awake on battery · %@ used" = "%@ от аккумулятора без сна · Потрачено %@";
+"Today: %@ per hour · Recent: %@ per hour" = "Сегодня: %@ в час · За последние дни: %@ в час";
+"I need a few more days on battery to spot a pattern." = "Мне нужно ещё несколько дней работы от аккумулятора, чтобы заметить закономерность.";
+"Screen off, Mac awake: %@ used in %@." = "Экран выключен, Mac не спит: потрачено %@ за %@.";
+"Last sleep: %@ → %@" = "Последний сон: %@ → %@";
+"Which apps are busy right now?" = "Какие приложения сейчас активнее всего?";
+"%@ used the most CPU power in this sample, about %@." = "%@ в этом замере потребляет больше всего энергии ЦП: около %@.";
+"I couldn’t measure app activity this time." = "В этот раз не удалось измерить активность приложений.";
+"%@ asked to keep your Mac awake." = "%@ просит не переводить Mac в режим сна.";
+"%@ asked to keep your screen on." = "%@ просит не выключать экран.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "Слегка убавьте яркость экрана. Так заряда хватит подольше.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "Уже экономим! Режим энергосбережения включён. Можно ещё немного убавить яркость.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "Розетка далеко? Попробуйте режим энергосбережения в настройках аккумулятора.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "Отходите? Переведите Mac в режим сна. Если экран погас, это ещё не значит, что Mac спит.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "Видеовстреча закончилась? Выйдите из звонка и остановите показ экрана, чтобы камера и графический процессор отдохнули.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "Большой экспорт или игра? Если важно сберечь заряд, отложите их до подключения питания.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "Хотите оценить расход приложения? Приостановите его задачу, повторите замер и сравните результаты.";
+"We’re using battery faster than usual today." = "Сегодня заряд уходит быстрее обычного.";
+"We’re stretching this charge further than usual today." = "Сегодня заряд уходит медленнее обычного.";
+"Today’s drain is close to your usual pace." = "Сегодня заряд уходит примерно как обычно.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "Один раз проверю энергопотребление, активность ЦП и запросы, мешающие сну. Названия приложений не сохраняю.";
+"App estimates exclude the display and graphics." = "Оценки для приложений не учитывают экран и графический процессор.";
+"Check again" = "Проверить ещё раз";
+"Almost there. Your Mac is finishing the charge." = "Почти готово! Mac завершает зарядку.";
+"Save your work and plug in now." = "Сохраните работу и сразу подключите питание.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "Смахните вверх для следующего совета или вниз для предыдущего.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "Аккумулятор заряжен. Если хотите сберечь заряд на потом, сейчас самое время для большого экспорта.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Mac подключён к питанию, но не заряжается. Если вы ожидали, что он будет заряжаться, проверьте кабель и адаптер питания.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "Зарядка ещё идёт? Если спешите, приостановите ресурсоёмкие задачи до отключения питания.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "Сегодня заряд уходит быстрее обычного. На вкладке «Использование» сделайте замер, приостановите ресурсоёмкую задачу и повторите замер.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "Сегодня при выключенном экране ушло %@ заряда за %@. На вкладке «Использование» проверьте, какие приложения не дают Mac уснуть.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "За последний сеанс сна ушло %@ заряда за %@. Если это повторяется, перед закрытием крышки проверьте, что запущено.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "За последние %2$@ ушло %1$@ заряда. Это быстрее, чем в среднем за последние дни. Сделайте замер на вкладке «Использование».";
+"At this pace, you could reach %@ in about %@." = "При таком темпе заряд может достичь %@ примерно через %@.";
+"Based on the last %@ on battery, not a macOS estimate." = "Расчёт по последним %@ работы от аккумулятора, а не оценка macOS.";
+"System draw: %@ → %@ since your last check." = "Мощность системы с прошлого замера: %@ → %@.";
+"%@ led both CPU samples: %@ → %@." = "В обоих замерах больше всего энергии ЦП потребляло приложение %@: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "При последнем замере приложение не давало Mac уснуть. Если его задача больше не нужна, попробуйте её приостановить.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "Последний замер выявил активное приложение. По возможности приостановите его задачу и сравните два замера на вкладке «Использование».";
+"Last %@ on battery: %@ used." = "За последние %@ работы от аккумулятора ушло %@ заряда.";
+"Power is low. Save your work and plug in when you can." = "Заряд на исходе. Сохраните работу и при первой возможности подключите питание.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "За 15 мин заряд может вырасти с %@ до %@. Расчёт по похожим сеансам зарядки с адаптером мощностью %@.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "Зарядка идёт медленнее, чем обычно с адаптером мощностью %@. Ресурсоёмкие задачи могут её замедлять.";
+"Overnight, you used %@ in %@." = "Ночью за %2$@ ушло %1$@ заряда.";
+"You usually use about %@ on nights this long." = "Обычно за такое время в режиме сна уходит около %@ заряда.";
+"That’s more than your usual %@. Let’s see if it happens again." = "Это больше, чем обычно (%@). Посмотрим, повторится ли это.";
+"Will I make it?" = "Хватит ли заряда?";
+"Until dinner" = "До ужина";
+"Choose a time" = "Выберите время";
+"By %@, you could have about %@ left." = "К %@ может остаться около %@ заряда.";
+"You may run out before %@." = "Заряд может закончиться до %@.";
+"That’s close. Try Low Power Mode." = "Заряда впритык. Попробуйте режим энергосбережения.";
+"If you unplug now" = "Если сейчас отключить питание";
+"Based on your usual %@ per hour around this time." = "Расчёт по обычному расходу в это время суток: %@ в час.";
+"Based on your recent average of %@ per hour." = "Расчёт по среднему расходу за последнее время: %@ в час.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "Нужно больше замеров. Чтобы заряда хватило до %@, расходуйте меньше %@ в час.";
+"Your battery is draining faster than usual for this time of day." = "Аккумулятор разряжается быстрее, чем обычно в это время суток.";
+"Your battery is lasting longer than usual for this time of day." = "Заряда хватает дольше, чем обычно в это время суток.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "Сейчас: %@ в час · Обычно: %@ в час";
+"Pick a time in the next 12 hours." = "Выберите время в пределах ближайших 12 часов.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "Эксперименты";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "По истории использования аккумулятора B.B. объясняет, на что расходуется заряд, и помогает спланировать следующую зарядку.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Нажмите значок в Dock, чтобы вызвать B.B. или вернуть его в Dock.";
+"Send Feedback…" = "Отправить отзыв…";
+"Battery Buddy is still in development and may change." = "Battery Buddy пока в разработке и может измениться.";
+"Battery Buddy feedback" = "Отзыв о Battery Buddy";
+"Couldn’t Open Mail" = "Не удалось открыть «Почту»";
+"Email your feedback to %@." = "Отправьте свой отзыв по электронной почте на адрес %@.";

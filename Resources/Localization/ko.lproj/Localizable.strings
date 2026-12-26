@@ -324,6 +324,8 @@
 "Charging time" = "충전 시간";
 "Until you unplug or quit Better Battery." = "전원을 분리하거나 Better Battery를 종료할 때까지 유효합니다.";
 "Until you plug in or quit Better Battery." = "전원을 연결하거나 Better Battery를 종료할 때까지 유효합니다.";
+"Fully charged. Unplug to set a low battery alert." = "충전이 완료되었습니다. 배터리 부족 알림을 설정하려면 전원을 분리하세요.";
+"Plug in to set a charging alert." = "충전 알림을 설정하려면 전원을 연결하세요.";
 
 "This choice turns off Adaptive." = "이 항목을 선택하면 자동 전환이 꺼집니다.";
 "Hide Apple’s Battery (optional)" = "Apple 배터리 아이콘 가리기(선택 사항)";
@@ -335,3 +337,98 @@
 "Saved" = "저장됨";
 "Save Appearance…" = "모양 저장…";
 "Previewing General. Adaptive controls the menu bar." = "일반 설정 미리보기입니다. 메뉴 막대에는 자동 전환이 적용됩니다.";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "배터리 친구 보기";
+"Hide Battery Buddy" = "배터리 친구 가리기";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "B.B.를 왼쪽으로 쓸어넘기면 열리고 오른쪽으로 쓸어넘기면 접혀요. 말풍선을 쓸어넘기면 탭이 바뀌어요. 클릭해서 열고 접거나 드래그해서 옮겨 보세요.";
+"Show Battery Buddy in Dock" = "Dock에 Battery Buddy 표시";
+"Quit Battery Buddy" = "Battery Buddy 종료";
+"Return to Dock" = "Dock으로 돌려보내기";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "B.B.를 오른쪽으로 쓸어넘기면 Dock으로 돌아가요. 말풍선을 쓸어넘기면 탭이 바뀌어요. B.B.를 클릭해서 Dock으로 보내거나 드래그해서 옮겨 보세요.";
+"Tips" = "팁";
+"Another tip" = "다른 팁";
+"Check Power & Apps" = "전력 및 앱 확인";
+"Running low. Let’s save your work and plug in." = "배터리가 얼마 안 남았어요. 작업을 저장하고 전원을 연결해요.";
+"All charged up. Ready when you are!" = "충전 완료! 언제든 출발할 수 있어요.";
+"Plugged in, but charging is on pause." = "전원은 연결됐지만 충전은 잠시 멈췄어요.";
+"About %@ until full." = "완전히 충전될 때까지 약 %@ 남았어요.";
+"Charging! I’ll show the time when I have it." = "충전 중이에요! 예상 시간이 나오면 알려 드릴게요.";
+"About %@ left at this pace." = "이대로 쓰면 약 %@ 더 쓸 수 있어요.";
+"I’m waiting for your Mac’s time estimate." = "Mac이 남은 시간을 계산할 때까지 기다리고 있어요.";
+"Since you unplugged: %@ to %@ in %@." = "전원을 뺀 뒤 배터리가 %@에서 %@로 바뀌었어요. %@ 지났네요.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "잠자기를 빼고 배터리로 15분 쓰면 오늘의 소모 속도를 알 수 있어요.";
+"%@ awake on battery · %@ used" = "배터리 사용 %@ (잠자기 제외) · %@ 소모";
+"Today: %@ per hour · Recent: %@ per hour" = "오늘 시간당 %@ · 최근 시간당 %@";
+"I need a few more days on battery to spot a pattern." = "며칠 더 배터리로 쓰면 사용 패턴을 알 수 있어요.";
+"Screen off, Mac awake: %@ used in %@." = "화면은 꺼지고 Mac은 깨어 있을 때: %@ 소모(%@)";
+"Last sleep: %@ → %@" = "지난 잠자기: %@ → %@";
+"Which apps are busy right now?" = "지금 어떤 앱이 바쁠까요?";
+"%@ used the most CPU power in this sample, about %@." = "이번 측정에선 %@ 앱의 CPU 소비 전력이 약 %@ 수준으로 가장 높았어요.";
+"I couldn’t measure app activity this time." = "이번엔 앱 활동을 측정하지 못했어요.";
+"%@ asked to keep your Mac awake." = "%@ 앱이 Mac을 깨워 두도록 요청했어요.";
+"%@ asked to keep your screen on." = "%@ 앱이 화면을 켜 두도록 요청했어요.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "화면 밝기를 한 단계 낮춰 보세요. 배터리를 더 오래 쓰는 간단한 방법이에요.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "벌써 절전 중이네요! 저전력 모드가 켜져 있어요. 화면 밝기도 조금 낮춰 보세요.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "근처에 콘센트가 없나요? 배터리 설정에서 저전력 모드를 켜 보세요.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "잠시 자리를 비우나요? Mac을 잠자기 상태로 전환하세요. 화면이 꺼져도 Mac은 깨어 있을 수 있어요.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "영상 통화가 끝났나요? 통화를 종료하고 화면 공유도 멈추면 카메라와 GPU도 쉴 수 있어요.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "배터리를 오래 써야 한다면 대용량 파일 내보내기나 게임은 전원을 연결한 뒤에 해요.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "바쁜 앱이 궁금한가요? 앱의 작업을 잠시 멈춘 뒤 다시 측정해서 두 결과를 비교해 보세요.";
+"We’re using battery faster than usual today." = "오늘은 평소보다 배터리가 빨리 닳고 있어요.";
+"We’re stretching this charge further than usual today." = "오늘은 평소보다 배터리가 더 오래가네요.";
+"Today’s drain is close to your usual pace." = "오늘은 배터리가 평소와 비슷한 속도로 닳고 있어요.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "전력, CPU 활동, 잠자기 방지 요청을 한 번만 확인해요. 앱 이름은 저장하지 않아요.";
+"App estimates exclude the display and graphics." = "앱별 추정치에는 화면과 GPU 전력이 빠져 있어요.";
+"Check again" = "다시 확인";
+"Almost there. Your Mac is finishing the charge." = "거의 다 됐어요. Mac이 충전을 마무리하고 있어요.";
+"Save your work and plug in now." = "작업을 저장하고 지금 바로 전원을 연결하세요.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "위로 쓸어넘기면 다음 팁을, 아래로 쓸어넘기면 이전 팁을 볼 수 있어요.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "충전 완료! 나중에 쓸 배터리를 아끼려면 대용량 파일은 지금 내보내세요.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Mac에 전원이 연결되어 있지만 충전 중은 아니에요. 충전이 안 된다면 케이블과 전원 어댑터를 확인해 보세요.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "아직 충전 중인가요? 급하다면 전원을 분리할 때까지 부하가 큰 작업을 잠시 멈춰 보세요.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "오늘은 평소보다 배터리가 빨리 닳아요. ‘사용량’에서 측정하고 부하가 큰 작업을 잠시 멈춘 뒤 다시 측정해 보세요.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "오늘 화면이 꺼진 %2$@ 동안 배터리가 %1$@ 줄었어요. ‘사용량’에서 Mac의 잠자기를 막는 앱이 있는지 확인해 보세요.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "지난번 잠자기 %2$@ 동안 배터리가 %1$@ 줄었어요. 계속 그러면 덮개를 닫기 전에 실행 중인 앱을 확인해 보세요.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "최근 %2$@ 동안 배터리가 %1$@ 줄었어요. 최근 평균보다 빨라요. ‘사용량’에서 지금 상태를 확인해 보세요.";
+"At this pace, you could reach %@ in about %@." = "이대로 쓰면 약 %2$@ 후에 %1$@까지 줄어들 수 있어요.";
+"Based on the last %@ on battery, not a macOS estimate." = "macOS의 예상치가 아니라 최근 %@ 동안의 배터리 사용량을 바탕으로 계산했어요.";
+"System draw: %@ → %@ since your last check." = "시스템 소비 전력(지난번 → 이번): %@ → %@";
+"%@ led both CPU samples: %@ → %@." = "두 번 모두 %@ 앱의 CPU 소비 전력이 가장 높았어요: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "지난번 확인할 때 Mac의 잠자기를 막는 앱이 있었어요. 작업이 끝났다면 앱을 잠시 멈춰 보세요.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "지난번 측정에서 부하가 큰 앱이 있었어요. 가능하면 그 작업을 잠시 멈추고 ‘사용량’에서 전후 결과를 비교해 보세요.";
+"Last %@ on battery: %@ used." = "최근 %@ 동안 배터리 %@ 소모.";
+"Power is low. Save your work and plug in when you can." = "배터리가 얼마 남지 않았어요. 작업을 저장하고 가능한 한 빨리 전원을 연결하세요.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "15분이면 배터리가 %@에서 %@까지 충전될 수 있어요. %@ 어댑터로 비슷한 조건에서 충전한 기록을 바탕으로 계산했어요.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "%@ 어댑터를 쓸 때 평소보다 충전이 느리네요. 부하가 큰 작업을 하면 충전이 느려질 수 있어요.";
+"Overnight, you used %@ in %@." = "밤사이 %2$@ 동안 배터리가 %1$@ 줄었어요.";
+"You usually use about %@ on nights this long." = "이 정도 시간 동안 잠자기 상태일 때는 보통 배터리가 약 %@ 줄어요.";
+"That’s more than your usual %@. Let’s see if it happens again." = "평소의 %@보다 많이 줄었네요. 다음에도 그런지 지켜봐요.";
+"Will I make it?" = "배터리가 충분할까요?";
+"Until dinner" = "저녁 식사까지";
+"Choose a time" = "시간 선택";
+"By %@, you could have about %@ left." = "%@에는 배터리가 약 %@ 남을 것 같아요.";
+"You may run out before %@." = "%@ 전에 배터리가 다 닳을 수도 있어요.";
+"That’s close. Try Low Power Mode." = "빠듯하네요. 저전력 모드를 켜 보세요.";
+"If you unplug now" = "지금 전원을 분리하면";
+"Based on your usual %@ per hour around this time." = "평소 이 시간대의 시간당 배터리 소모량 %@를 기준으로 계산했어요.";
+"Based on your recent average of %@ per hour." = "최근 시간당 평균 배터리 소모량 %@를 기준으로 계산했어요.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "아직 기록이 더 필요해요. %@까지 쓰려면 시간당 배터리 소모량을 %@ 미만으로 유지하세요.";
+"Your battery is draining faster than usual for this time of day." = "평소 이 시간대보다 배터리가 빨리 닳아요.";
+"Your battery is lasting longer than usual for this time of day." = "평소 이 시간대보다 배터리가 오래가요.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "시간당 소모량: 현재 %@ · 평소 %@";
+"Pick a time in the next 12 hours." = "지금부터 12시간 이내의 시간을 선택하세요.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "실험실";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B.가 배터리 기록을 바탕으로 어디에 전력이 쓰이는지 알려 주고 다음 충전 시점을 정하도록 도와줘요.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Dock 아이콘을 클릭하면 B.B.를 불러오거나 Dock으로 돌려보낼 수 있어요.";
+"Send Feedback…" = "피드백 보내기…";
+"Battery Buddy is still in development and may change." = "Battery Buddy는 아직 개발 중이며 변경될 수 있습니다.";
+"Battery Buddy feedback" = "Battery Buddy에 대한 피드백";
+"Couldn’t Open Mail" = "Mail을 열 수 없음";
+"Email your feedback to %@." = "피드백을 %@ 주소로 보내 주세요.";

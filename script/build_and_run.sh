@@ -48,12 +48,15 @@ cp "$ROOT_DIR/Resources/Info.plist" "$APP_CONTENTS/Info.plist"
 "$ROOT_DIR/script/compile_app_icon.sh" "$APP_RESOURCES" "$BUNDLE_ID"
 bash "$ROOT_DIR/script/stage_notification_sounds.sh" "$APP_RESOURCES"
 bash "$ROOT_DIR/script/stage_localizations.sh" "$APP_RESOURCES"
+BUDDY="$APP_CONTENTS/Helpers/Battery Buddy.app"
+bash "$ROOT_DIR/script/stage_buddy.sh" "$APP_CONTENTS"
 chmod +x "$APP_BINARY"
 xattr -cr "$APP_BUNDLE"
 SIGN_OPTIONS=()
 if [[ "$SIGN_IDENTITY" != "-" ]]; then
     SIGN_OPTIONS=(--options runtime --timestamp=none)
 fi
+codesign --force --sign "$SIGN_IDENTITY" "${SIGN_OPTIONS[@]}" "$BUDDY" >/dev/null
 codesign --force --deep --sign "$SIGN_IDENTITY" "${SIGN_OPTIONS[@]}" "$APP_FRAMEWORKS/Sparkle.framework" >/dev/null
 codesign --force --sign "$SIGN_IDENTITY" "${SIGN_OPTIONS[@]}" "$APP_BUNDLE" >/dev/null
 codesign --verify --deep --strict "$APP_BUNDLE"

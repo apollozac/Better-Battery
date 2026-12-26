@@ -113,7 +113,7 @@ struct BatteryUsageJournal {
     private var startNewSegment = true
     private var lastSave: Date?
     private var dirty = false
-    private let calendar: Calendar
+    let calendar: Calendar
     private let defaults: UserDefaults?
 
     init(defaults: UserDefaults? = nil, calendar: Calendar = .autoupdatingCurrent) {

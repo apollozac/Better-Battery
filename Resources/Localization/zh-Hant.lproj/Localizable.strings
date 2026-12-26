@@ -324,6 +324,8 @@
 "Charging time" = "充電時間";
 "Until you unplug or quit Better Battery." = "拔除電源或結束 Better Battery 後即失效。";
 "Until you plug in or quit Better Battery." = "接上電源或結束 Better Battery 後即失效。";
+"Fully charged. Unplug to set a low battery alert." = "電池已充飽。請拔除電源以設定低電量提示。";
+"Plug in to set a charging alert." = "請接上電源以設定充電提示。";
 
 "This choice turns off Adaptive." = "選擇此項會關閉「自動調整」。";
 "Hide Apple’s Battery (optional)" = "隱藏 Apple 電池圖像（選用）";
@@ -335,3 +337,98 @@
 "Saved" = "已儲存";
 "Save Appearance…" = "儲存外觀…";
 "Previewing General. Adaptive controls the menu bar." = "正在預覽「一般」設定。選單列使用「自動調整」設定。";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "顯示電池夥伴";
+"Hide Battery Buddy" = "隱藏電池夥伴";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "在 B.B. 上向左滑動可展開，向右滑動可收合。在對話泡泡上滑動可切換標籤頁。按一下也能展開或收合，拖移可移動位置。";
+"Show Battery Buddy in Dock" = "在 Dock 顯示 Battery Buddy";
+"Quit Battery Buddy" = "結束 Battery Buddy";
+"Return to Dock" = "放回 Dock";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "在 B.B. 上向右滑動可將它放回 Dock。在對話泡泡上滑動可切換標籤頁。按一下 B.B. 也能將它放回 Dock，拖移可移動位置。";
+"Tips" = "小祕訣";
+"Another tip" = "下一則祕訣";
+"Check Power & Apps" = "檢查耗電量與 App";
+"Running low. Let’s save your work and plug in." = "電量不多囉。儲存進度，接上電源吧。";
+"All charged up. Ready when you are!" = "充飽啦，隨時可以出發！";
+"Plugged in, but charging is on pause." = "已接上電源，充電暫停中。";
+"About %@ until full." = "大約再過 %@ 就充飽了。";
+"Charging! I’ll show the time when I have it." = "正在充電！有了預估時間就告訴你。";
+"About %@ left at this pace." = "照這樣用，還能撐約 %@。";
+"I’m waiting for your Mac’s time estimate." = "我在等 Mac 預估剩餘時間。";
+"Since you unplugged: %@ to %@ in %@." = "拔掉電源後，電量從 %@ 變成 %@，經過了 %@。";
+"I’ll know today’s pace after 15 minutes awake on battery." = "用電池運作滿 15 分鐘（不含睡眠時間），就能看出今天的耗電速度囉。";
+"%@ awake on battery · %@ used" = "電池供電 %@（不含睡眠）· 耗電 %@";
+"Today: %@ per hour · Recent: %@ per hour" = "今天每小時 %@ · 近期每小時 %@";
+"I need a few more days on battery to spot a pattern." = "再用電池幾天，我就能看出規律了。";
+"Screen off, Mac awake: %@ used in %@." = "螢幕關閉、Mac 未睡眠：耗電 %@，歷時 %@。";
+"Last sleep: %@ → %@" = "上次睡眠：%@ → %@";
+"Which apps are busy right now?" = "現在有哪些 App 正忙著呢？";
+"%@ used the most CPU power in this sample, about %@." = "這次測量中，%@ 的 CPU 功耗最高，約為 %@。";
+"I couldn’t measure app activity this time." = "這次沒能測到 App 活動。";
+"%@ asked to keep your Mac awake." = "%@ 要求讓 Mac 保持喚醒。";
+"%@ asked to keep your screen on." = "%@ 要求讓螢幕保持亮著。";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "試試把螢幕調暗一格。只要這一步，電池就能撐久一點。";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "已經在省電囉！低耗電模式已開啟。把螢幕再調暗一點也有幫助。";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "附近沒有插座？試試在「電池」設定中開啟低耗電模式。";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "要離開一下嗎？讓 Mac 進入睡眠吧。螢幕暗了，Mac 不一定睡著了。";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "視訊聊完了嗎？記得結束通話並停止螢幕共享，讓相機和繪圖處理器也休息一下。";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "希望電池撐久一點嗎？等接上電源再輸出大檔案或玩遊戲吧。";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "想知道某個 App 有多耗電嗎？暫停它的工作，再測一次，比較前後兩次結果。";
+"We’re using battery faster than usual today." = "今天耗電比平常快一些。";
+"We’re stretching this charge further than usual today." = "今天的電池比平常更耐用喔。";
+"Today’s drain is close to your usual pace." = "今天的耗電速度和平常差不多。";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "我會檢查一次耗電量、CPU 活動和防止睡眠的要求，不會儲存 App 名稱。";
+"App estimates exclude the display and graphics." = "App 的預估耗電量不含螢幕和繪圖處理器。";
+"Check again" = "再檢查一次";
+"Almost there. Your Mac is finishing the charge." = "快充飽囉！Mac 的充電已進入最後階段。";
+"Save your work and plug in now." = "請儲存進度，立即接上電源。";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "向上滑動看下一則祕訣，向下滑動看上一則。";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "充飽電囉！想留點電稍後用嗎？趁現在接著電源，先把大檔案輸出吧。";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Mac 已連接外接電源，但沒有在充電。如果你想充電，請檢查連接線和電源轉接器。";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "還在充電嗎？趕時間的話，可以先暫停耗資源的工作，拔掉電源後再繼續。";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "今天比平常耗電快。在「使用狀況」測量一次，暫停一項耗資源的工作，再測一次看看。";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "今天螢幕關閉的 %2$@ 內耗電 %1$@。到「使用狀況」看看哪些 App 要求 Mac 保持喚醒。";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "上次睡眠持續了 %2$@，耗電 %1$@。如果經常這樣，闔上螢幕前先看看有哪些 App 在執行。";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "過去 %2$@ 內電量少了 %1$@，比最近的平均速度快。到「使用狀況」看看目前的情形吧。";
+"At this pace, you could reach %@ in about %@." = "照這樣用，大約再過 %2$@，電量可能會降到 %1$@。";
+"Based on the last %@ on battery, not a macOS estimate." = "根據最近 %@ 的電池使用狀況推算，並非 macOS 的估算。";
+"System draw: %@ → %@ since your last check." = "系統耗電功率（上次 → 這次）：%@ → %@。";
+"%@ led both CPU samples: %@ → %@." = "兩次測量中，%@ 的 CPU 功耗都最高：%@ → %@。";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "上次檢查時，有 App 要求 Mac 保持喚醒。如果用完了，不妨暫停它。";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "上次檢查發現有個 App 負載較高。方便的話，先暫停它的工作，再到「使用狀況」比較前後兩次測量。";
+"Last %@ on battery: %@ used." = "最近使用電池供電的 %@ 內耗電 %@。";
+"Power is low. Save your work and plug in when you can." = "電量不多囉。請儲存進度，方便時儘快接上電源。";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "再充 15 分鐘，電量可能從 %@ 升到 %@。這是參考過去用 %@ 電源轉接器在類似情況下的充電紀錄估算的。";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "用 %@ 電源轉接器充電時，這次比平常慢。耗資源的工作可能會讓充電變慢。";
+"Overnight, you used %@ in %@." = "昨晚 %2$@ 內耗電 %1$@。";
+"You usually use about %@ on nights this long." = "夜間睡眠這麼久，通常會耗電 %@ 左右。";
+"That’s more than your usual %@. Let’s see if it happens again." = "比平常的 %@ 還多。看看下次會不會也這樣。";
+"Will I make it?" = "電量夠用嗎？";
+"Until dinner" = "到晚餐時";
+"Choose a time" = "選擇時間";
+"By %@, you could have about %@ left." = "到 %@，電量可能還剩 %@ 左右。";
+"You may run out before %@." = "電量可能在 %@ 前用完。";
+"That’s close. Try Low Power Mode." = "電量有點吃緊，試試低耗電模式吧。";
+"If you unplug now" = "如果現在拔掉電源";
+"Based on your usual %@ per hour around this time." = "根據你平常在這個時段每小時耗電 %@ 估算。";
+"Based on your recent average of %@ per hour." = "根據你最近平均每小時耗電 %@ 估算。";
+"I need more readings. To make it to %@, stay below %@ per hour." = "紀錄還不夠。想用到 %@，每小時耗電要低於 %@。";
+"Your battery is draining faster than usual for this time of day." = "電量比平常這個時段掉得快。";
+"Your battery is lasting longer than usual for this time of day." = "電池比平常這個時段更耐用了。";
+"Your pace: %@ per hour · Usually: %@ per hour" = "每小時耗電：現在 %@ · 平常 %@";
+"Pick a time in the next 12 hours." = "請選擇接下來 12 小時內的時間。";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "實驗性功能";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B. 會根據電池使用記錄，告訴你電量都用在哪裡，並協助你安排下次充電的時間。";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "按一下 Dock 中的圖像，即可叫出 B.B. 或讓它回到 Dock。";
+"Send Feedback…" = "傳送意見回饋…";
+"Battery Buddy is still in development and may change." = "Battery Buddy 仍在開發中，日後可能會有變動。";
+"Battery Buddy feedback" = "關於 Battery Buddy 的意見回饋";
+"Couldn’t Open Mail" = "無法打開「郵件」";
+"Email your feedback to %@." = "請透過電子郵件將意見寄至 %@。";

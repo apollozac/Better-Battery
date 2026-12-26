@@ -324,6 +324,8 @@
 "Charging time" = "चार्जिंग का समय";
 "Until you unplug or quit Better Battery." = "पावर से डिस्कनेक्ट करने या Better Battery बंद करने तक।";
 "Until you plug in or quit Better Battery." = "पावर से कनेक्ट करने या Better Battery बंद करने तक।";
+"Fully charged. Unplug to set a low battery alert." = "बैटरी पूरी चार्ज है। कम बैटरी का अलर्ट सेट करने के लिए चार्जर हटाएँ।";
+"Plug in to set a charging alert." = "चार्जिंग का अलर्ट सेट करने के लिए चार्जर लगाएँ।";
 
 "This choice turns off Adaptive." = "यह विकल्प चुनने पर “अनुकूली” बंद हो जाएगा।";
 "Hide Apple’s Battery (optional)" = "Apple की बैटरी छिपाएँ (वैकल्पिक)";
@@ -335,3 +337,98 @@
 "Saved" = "सहेजे गए";
 "Save Appearance…" = "स्वरूप सहेजें…";
 "Previewing General. Adaptive controls the menu bar." = "“सामान्य” का प्रीव्यू। मेनू बार में “अनुकूली” लागू है।";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Battery Buddy दिखाएँ";
+"Hide Battery Buddy" = "Battery Buddy छिपाएँ";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "B.B. पर बाईं ओर स्वाइप करके खोलें और दाईं ओर स्वाइप करके समेटें। टैब बदलने के लिए बबल पर स्वाइप करें। खोलने या समेटने के लिए क्लिक करें और जगह बदलने के लिए ड्रैग करें।";
+"Show Battery Buddy in Dock" = "Dock में Battery Buddy दिखाएँ";
+"Quit Battery Buddy" = "Battery Buddy बंद करें";
+"Return to Dock" = "Dock में वापस भेजें";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "B.B. को Dock में वापस भेजने के लिए उस पर दाईं ओर स्वाइप करें। टैब बदलने के लिए बबल पर स्वाइप करें। Dock में भेजने के लिए B.B. पर क्लिक करें या जगह बदलने के लिए ड्रैग करें।";
+"Tips" = "सुझाव";
+"Another tip" = "एक और सुझाव";
+"Check Power & Apps" = "पावर और ऐप जाँचें";
+"Running low. Let’s save your work and plug in." = "चार्ज कम है। अपना काम सहेज लें और चार्जर लगाएँ।";
+"All charged up. Ready when you are!" = "बैटरी पूरी चार्ज है। चलें?";
+"Plugged in, but charging is on pause." = "चार्जर लगा है, लेकिन चार्जिंग फ़िलहाल रुकी है।";
+"About %@ until full." = "पूरा चार्ज होने में क़रीब %@ और लगेंगे।";
+"Charging! I’ll show the time when I have it." = "चार्ज हो रहा है! बचे हुए समय का अनुमान मिलते ही बताऊँगा।";
+"About %@ left at this pace." = "इस रफ़्तार पर बैटरी क़रीब %@ और चलेगी।";
+"I’m waiting for your Mac’s time estimate." = "Mac से बचे हुए समय के अनुमान का इंतज़ार है।";
+"Since you unplugged: %@ to %@ in %@." = "चार्जर हटाने के बाद बैटरी %@ से %@ पर आ गई। बीता समय: %@।";
+"I’ll know today’s pace after 15 minutes awake on battery." = "Mac के बैटरी पर 15 मिनट सक्रिय रहने के बाद मैं आज की खपत की रफ़्तार बता पाऊँगा।";
+"%@ awake on battery · %@ used" = "बैटरी पर सक्रिय समय: %@ · खपत: %@";
+"Today: %@ per hour · Recent: %@ per hour" = "आज: %@ प्रति घंटा · पिछले कुछ दिन: %@ प्रति घंटा";
+"I need a few more days on battery to spot a pattern." = "आपकी रोज़ की खपत समझने के लिए मुझे कुछ और दिनों के बैटरी इस्तेमाल का डेटा चाहिए।";
+"Screen off, Mac awake: %@ used in %@." = "स्क्रीन बंद, Mac सक्रिय: खपत %@ · समय %@।";
+"Last sleep: %@ → %@" = "पिछली बार स्लीप के दौरान: %@ → %@";
+"Which apps are busy right now?" = "अभी कौन से ऐप सबसे व्यस्त हैं?";
+"%@ used the most CPU power in this sample, about %@." = "%@ ने इस जाँच में सबसे ज़्यादा CPU पावर इस्तेमाल की, क़रीब %@।";
+"I couldn’t measure app activity this time." = "इस बार ऐप की गतिविधि नहीं माप पाया।";
+"%@ asked to keep your Mac awake." = "%@ ने Mac को स्लीप मोड में न जाने देने का अनुरोध किया।";
+"%@ asked to keep your screen on." = "%@ ने स्क्रीन चालू रखने का अनुरोध किया।";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "स्क्रीन की चमक थोड़ी घटाकर देखें। इससे बैटरी ज़्यादा देर तक चल सकती है।";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "बचत शुरू हो गई! लो पावर मोड चालू है। स्क्रीन की चमक थोड़ी घटाने से भी मदद मिल सकती है।";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "पास में सॉकेट नहीं है? बैटरी सेटिंग्ज़ में लो पावर मोड आज़माएँ।";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "थोड़ी देर के लिए जा रहे हैं? Mac को स्लीप मोड में डालें। स्क्रीन बंद होने का मतलब हमेशा यह नहीं होता कि Mac सो रहा है।";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "वीडियो कॉल पूरी हो गई? कॉल छोड़ें और स्क्रीन शेयर करना बंद करें, ताकि कैमरे और ग्राफ़िक्स को आराम मिले।";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "बड़ी फ़ाइल एक्सपोर्ट करनी है या गेम खेलना है? बैटरी बचानी है तो चार्जर लगने तक रुक जाएँ।";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "किसी ऐप की खपत जाननी है? उसका काम कुछ देर रोकें, फिर से मापें और दोनों नतीजों की तुलना करें।";
+"We’re using battery faster than usual today." = "आज बैटरी रोज़ से ज़्यादा तेज़ी से ख़र्च हो रही है।";
+"We’re stretching this charge further than usual today." = "आज बैटरी रोज़ से ज़्यादा देर चल रही है।";
+"Today’s drain is close to your usual pace." = "आज बैटरी की खपत लगभग रोज़ जैसी ही है।";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "एक बार पावर की खपत, CPU गतिविधि और स्लीप रोकने वाले अनुरोध जाँचूँगा। ऐप के नाम नहीं सहेजता।";
+"App estimates exclude the display and graphics." = "ऐप की अनुमानित खपत में डिस्प्ले और ग्राफ़िक्स शामिल नहीं हैं।";
+"Check again" = "फिर से जाँचें";
+"Almost there. Your Mac is finishing the charge." = "बस थोड़ा और! Mac की चार्जिंग पूरी होने वाली है।";
+"Save your work and plug in now." = "अपना काम सहेजें और अभी चार्जर लगाएँ।";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "अगले सुझाव के लिए ऊपर और पिछले के लिए नीचे स्वाइप करें।";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "बैटरी पूरी चार्ज है। बाद के लिए बैटरी बचानी है तो बड़ी फ़ाइल एक्सपोर्ट करने का अभी अच्छा समय है।";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Mac बिजली से जुड़ा है, लेकिन चार्ज नहीं हो रहा है। अगर चार्ज होना चाहिए था, तो केबल और पावर अडैप्टर जाँचें।";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "अभी भी चार्ज हो रहा है? जल्दी में हैं तो चार्जर हटाने तक ज़्यादा पावर लेने वाले काम रोक दें।";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "आज बैटरी रोज़ से तेज़ी से ख़र्च हो रही है। “उपयोग” टैब में जाँच करें, कोई भारी काम रोकें और फिर जाँचें।";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "आज स्क्रीन बंद रहने पर %2$@ में %1$@ बैटरी ख़र्च हुई। “उपयोग” टैब में देखें कि कौन से ऐप Mac को स्लीप मोड में जाने से रोक रहे हैं।";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "पिछली बार स्लीप मोड में %2$@ में %1$@ बैटरी ख़र्च हुई। ऐसा बार-बार हो तो ढक्कन बंद करने से पहले देखें कि क्या चल रहा है।";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "पिछले %2$@ में %1$@ बैटरी ख़र्च हुई। यह रफ़्तार पिछले दिनों के औसत से तेज़ है। अभी की स्थिति के लिए “उपयोग” टैब में जाँच करें।";
+"At this pace, you could reach %@ in about %@." = "इस रफ़्तार से बैटरी का स्तर लगभग %2$@ में %1$@ तक पहुँच सकता है।";
+"Based on the last %@ on battery, not a macOS estimate." = "यह अनुमान बैटरी पर चले पिछले %@ पर आधारित है। यह macOS का अनुमान नहीं है।";
+"System draw: %@ → %@ since your last check." = "पिछली जाँच से अब तक सिस्टम की बिजली की खपत: %@ → %@।";
+"%@ led both CPU samples: %@ → %@." = "दोनों जाँचों में %@ ने सबसे ज़्यादा CPU पावर इस्तेमाल की: %@ → %@।";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "पिछली जाँच में एक ऐप ने Mac को चालू रखने का अनुरोध किया था। अगर अब ज़रूरत नहीं है तो उसका काम कुछ देर रोककर देखें।";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "पिछली जाँच में एक ऐप काफ़ी व्यस्त था। हो सके तो उसका काम रोकें और “उपयोग” टैब में दोनों जाँचों की तुलना करें।";
+"Last %@ on battery: %@ used." = "बैटरी पर चले पिछले %@ में %@ बैटरी ख़र्च हुई।";
+"Power is low. Save your work and plug in when you can." = "बैटरी कम है। अपना काम सहेजें और मौक़ा मिलते ही चार्जर लगाएँ।";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "15 मिनट में बैटरी %@ से बढ़कर %@ तक पहुँच सकती है। यह अनुमान %@ के अडैप्टर से पिछली बार ऐसे ही हालात में हुई चार्जिंग पर आधारित है।";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "%@ के अडैप्टर से चार्जिंग सामान्य से धीमी हो रही है। ज़्यादा पावर लेने वाले काम इसकी वजह हो सकते हैं।";
+"Overnight, you used %@ in %@." = "रात में %2$@ में %1$@ बैटरी ख़र्च हुई।";
+"You usually use about %@ on nights this long." = "रात में इतनी देर स्लीप मोड में रहने पर आम तौर पर लगभग %@ बैटरी ख़र्च होती है।";
+"That’s more than your usual %@. Let’s see if it happens again." = "आम तौर पर %@ बैटरी ख़र्च होती है। इस बार ज़्यादा हुई। देखते हैं, दोबारा ऐसा होता है या नहीं।";
+"Will I make it?" = "क्या बैटरी चलेगी?";
+"Until dinner" = "रात के खाने तक";
+"Choose a time" = "समय चुनें";
+"By %@, you could have about %@ left." = "%@ तक लगभग %@ बैटरी बच सकती है।";
+"You may run out before %@." = "%@ से पहले बैटरी ख़त्म हो सकती है।";
+"That’s close. Try Low Power Mode." = "बैटरी बस मुश्किल से चलेगी। लो पावर मोड आज़माएँ।";
+"If you unplug now" = "अगर आप अभी चार्जर हटाएँ";
+"Based on your usual %@ per hour around this time." = "यह अनुमान दिन के इस समय की सामान्य खपत पर आधारित है: %@ प्रति घंटा।";
+"Based on your recent average of %@ per hour." = "यह अनुमान हाल की औसत खपत पर आधारित है: %@ प्रति घंटा।";
+"I need more readings. To make it to %@, stay below %@ per hour." = "मुझे कुछ और रीडिंग चाहिए। %@ तक बैटरी चलाने के लिए हर घंटे %@ से कम बैटरी ख़र्च करें।";
+"Your battery is draining faster than usual for this time of day." = "दिन के इस समय के हिसाब से बैटरी सामान्य से तेज़ी से ख़र्च हो रही है।";
+"Your battery is lasting longer than usual for this time of day." = "दिन के इस समय बैटरी आम तौर से ज़्यादा देर चल रही है।";
+"Your pace: %@ per hour · Usually: %@ per hour" = "अभी: %@ प्रति घंटा · आम तौर पर: %@ प्रति घंटा";
+"Pick a time in the next 12 hours." = "अगले 12 घंटों में कोई समय चुनें।";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "प्रयोगात्मक";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B. बैटरी के इतिहास के आधार पर बताता है कि बिजली कहाँ ख़र्च हो रही है और अगली बार कब चार्ज करना है, यह तय करने में आपकी मदद करता है।";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "B.B. को दिखाने या वापस Dock में भेजने के लिए Dock आइकॉन पर क्लिक करें।";
+"Send Feedback…" = "फ़ीडबैक भेजें…";
+"Battery Buddy is still in development and may change." = "Battery Buddy पर अभी काम चल रहा है और इसमें बदलाव हो सकते हैं।";
+"Battery Buddy feedback" = "Battery Buddy के बारे में फ़ीडबैक";
+"Couldn’t Open Mail" = "मेल नहीं खुल सका";
+"Email your feedback to %@." = "अपना फ़ीडबैक %@ पर ईमेल करें।";

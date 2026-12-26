@@ -324,6 +324,8 @@
 "Charging time" = "Şarj süresi";
 "Until you unplug or quit Better Battery." = "Güç bağlantısını kesene veya Better Battery’den çıkana kadar.";
 "Until you plug in or quit Better Battery." = "Güce bağlayana veya Better Battery’den çıkana kadar.";
+"Fully charged. Unplug to set a low battery alert." = "Pil tamamen dolu. Düşük pil uyarısı ayarlamak için şarj kablosunu çıkarın.";
+"Plug in to set a charging alert." = "Şarj uyarısı ayarlamak için şarj kablosunu takın.";
 
 "This choice turns off Adaptive." = "Bu seçim “Uyarlanabilir” modunu kapatır.";
 "Hide Apple’s Battery (optional)" = "Apple’ın Pil Simgesini Gizle (isteğe bağlı)";
@@ -335,3 +337,98 @@
 "Saved" = "Kaydedilenler";
 "Save Appearance…" = "Görünümü kaydet…";
 "Previewing General. Adaptive controls the menu bar." = "“Genel” önizleniyor. Menü çubuğunda “Uyarlanabilir” modu etkin.";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Battery Buddy’yi Göster";
+"Hide Battery Buddy" = "Battery Buddy’yi Gizle";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "B.B.’yi açmak için sola, daraltmak için sağa kaydır. Sekme değiştirmek için konuşma balonunu kaydır. Açıp daraltmak için tıkla, taşımak için sürükle.";
+"Show Battery Buddy in Dock" = "Battery Buddy’yi Dock’ta göster";
+"Quit Battery Buddy" = "Battery Buddy’den Çık";
+"Return to Dock" = "Dock’a dön";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "B.B.’yi Dock’a geri göndermek için üzerinde sağa kaydır. Sekme değiştirmek için konuşma balonunu kaydır. Dock’a almak için B.B.’ye tıkla veya taşımak için sürükle.";
+"Tips" = "İpuçları";
+"Another tip" = "Başka bir ipucu";
+"Check Power & Apps" = "Gücü ve uygulamaları denetle";
+"Running low. Let’s save your work and plug in." = "Şarjımız azalıyor. Çalışmanı kaydet ve Mac’ini prize tak.";
+"All charged up. Ready when you are!" = "Şarjımız tam. Sen hazırsan ben de hazırım!";
+"Plugged in, but charging is on pause." = "Fiş takılı ama şarj duraklatıldı.";
+"About %@ until full." = "Pilin dolmasına yaklaşık %@ kaldı.";
+"Charging! I’ll show the time when I have it." = "Şarj oluyoruz! Kalan süre belli olunca göstereceğim.";
+"About %@ left at this pace." = "Bu hızla şarjımız yaklaşık %@ daha yeter.";
+"I’m waiting for your Mac’s time estimate." = "Mac’inin kalan süreyi hesaplamasını bekliyorum.";
+"Since you unplugged: %@ to %@ in %@." = "Fişi çektiğinden beri şarj: %@ → %@. Geçen süre: %@.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "Mac’in pil gücüyle 15 dakika uyanık kalınca bugünkü tüketim hızını hesaplayabilirim.";
+"%@ awake on battery · %@ used" = "Pil gücüyle uyanık: %@ · Tüketim: %@";
+"Today: %@ per hour · Recent: %@ per hour" = "Bugün saatte %@ · Son günlerde saatte %@";
+"I need a few more days on battery to spot a pattern." = "Düzenini anlamam için birkaç gün daha pil gücüyle çalışmamız gerekiyor.";
+"Screen off, Mac awake: %@ used in %@." = "Ekran kapalı, Mac uyanık: Tüketim %@ · Süre %@.";
+"Last sleep: %@ → %@" = "Son uyku: %@ → %@";
+"Which apps are busy right now?" = "Şu an hangi uygulamalar yoğun çalışıyor?";
+"%@ used the most CPU power in this sample, about %@." = "%@ bu ölçümde yaklaşık %@ ile en çok CPU gücü tüketen uygulamaydı.";
+"I couldn’t measure app activity this time." = "Bu kez uygulama etkinliğini ölçemedim.";
+"%@ asked to keep your Mac awake." = "%@, Mac’inin uyanık kalmasını istedi.";
+"%@ asked to keep your screen on." = "%@, ekranının açık kalmasını istedi.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "Ekran parlaklığını biraz azaltmayı dene. Böylece şarjın daha uzun süre dayanabilir.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "Tasarrufa başladık bile! Düşük Güç Modu açık. Ekranı biraz kısmak da işe yarayabilir.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "Prizden uzakta mısın? Pil ayarlarından Düşük Güç Modu’nu dene.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "Mola mı veriyorsun? Mac’ini uyut. Ekranın kararması her zaman Mac’inin uyuduğu anlamına gelmez.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "Görüntülü görüşme bitti mi? Görüşmeden çık ve ekran paylaşımını durdur. Kamera ve grafik işlemcisi biraz dinlensin.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "Büyük bir dosyayı dışa aktaracak veya oyun mu oynayacaksın? Şarjını korumak için fişi takana kadar bekle.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "Bir uygulama çok mu çalışıyor? Yaptığı işi duraklat, yeniden ölç ve iki sonucu karşılaştır.";
+"We’re using battery faster than usual today." = "Bugün pilimiz normalden daha hızlı tükeniyor.";
+"We’re stretching this charge further than usual today." = "Bugün şarjımız normalden daha uzun dayanıyor.";
+"Today’s drain is close to your usual pace." = "Bugün pil tüketimin her zamanki hızına yakın.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "Güç tüketimini, CPU etkinliğini ve uykuyu engelleyen istekleri bir kez denetleyeceğim. Uygulama adlarını kaydetmem.";
+"App estimates exclude the display and graphics." = "Uygulama tahminlerine ekran ve grafik işlemcisi dahil değil.";
+"Check again" = "Yeniden denetle";
+"Almost there. Your Mac is finishing the charge." = "Az kaldı! Mac’inin şarjı dolmak üzere.";
+"Save your work and plug in now." = "Çalışmanı kaydet ve Mac’ini hemen prize tak.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "Sonraki ipucu için yukarı, önceki için aşağı kaydır.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "Şarjın doldu. Pilini sonraya saklamak istiyorsan büyük bir dosyayı dışa aktarmanın tam zamanı.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Mac’in güç kaynağına bağlı ama şarj olmuyor. Şarj olmasını bekliyorsan kabloyu ve güç adaptörünü kontrol et.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "Hâlâ şarj mı oluyor? Acelen varsa fişi çekene kadar yoğun güç gerektiren işleri duraklat.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "Bugün pilin normalden hızlı tükeniyor. Kullanım sekmesinde ölçüm yap, yoğun bir işi duraklatıp yeniden ölç.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "Bugün ekran kapalıyken %2$@ içinde %1$@ şarj harcadın. Mac’inin uyumasını engelleyen uygulamalar için Kullanım sekmesine bak.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "Son uykuda %2$@ içinde %1$@ şarj harcandı. Bu tekrarlanırsa kapağı kapatmadan önce hangi uygulamaların çalıştığına bak.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "Son %2$@ içinde şarjın %1$@ azaldı. Bu, son günlerdeki ortalamandan hızlı. Anlık ölçüm için Kullanım sekmesine bak.";
+"At this pace, you could reach %@ in about %@." = "Bu hızla şarjın yaklaşık %2$@ sonra %1$@ düzeyine ulaşabilir.";
+"Based on the last %@ on battery, not a macOS estimate." = "Bu, macOS tahmini değil. Pil gücüyle geçen son %@ temel alındı.";
+"System draw: %@ → %@ since your last check." = "Son ölçümden bu yana sistemin güç tüketimi: %@ → %@.";
+"%@ led both CPU samples: %@ → %@." = "İki ölçümde de en çok CPU gücü kullanan uygulama %@ oldu: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "Son ölçümde bir uygulama Mac’ini uyanık tutmak istedi. İşin bittiyse uygulamanın yaptığı işi duraklatmayı dene.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "Son ölçümde yoğun çalışan bir uygulama vardı. Mümkünse yaptığı işi duraklat ve Kullanım sekmesinde iki ölçümü karşılaştır.";
+"Last %@ on battery: %@ used." = "Pil gücüyle geçen son %@ içinde %@ şarj harcandı.";
+"Power is low. Save your work and plug in when you can." = "Şarjın azaldı. Çalışmanı kaydet ve fırsat bulunca Mac’ini prize tak.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "15 dakikada şarjın %@ düzeyinden %@ düzeyine çıkabilir. Bu tahmin, %@ adaptörle yapılan benzer şarjlara dayanıyor.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "Mac’in %@ adaptörle normalden yavaş şarj oluyor. Yoğun işlemler şarjı yavaşlatabilir.";
+"Overnight, you used %@ in %@." = "Gece %2$@ içinde %1$@ şarj harcandı.";
+"You usually use about %@ on nights this long." = "Mac’in gece bu kadar süre uykuda kaldığında genellikle yaklaşık %@ şarj harcıyor.";
+"That’s more than your usual %@. Let’s see if it happens again." = "Bu, her zamanki %@ düzeyinden fazla. Bakalım tekrarlanacak mı.";
+"Will I make it?" = "Şarjım yeter mi?";
+"Until dinner" = "Akşam yemeğine kadar";
+"Choose a time" = "Saat seç";
+"By %@, you could have about %@ left." = "Saat %@ olduğunda yaklaşık %@ şarjın kalabilir.";
+"You may run out before %@." = "Şarjın saat %@ olmadan bitebilir.";
+"That’s close. Try Low Power Mode." = "Şarjın ucu ucuna yetebilir. Düşük Güç Modu’nu dene.";
+"If you unplug now" = "Şimdi fişi çekersen";
+"Based on your usual %@ per hour around this time." = "Bu saatlerdeki olağan tüketimin temel alındı: saatte %@.";
+"Based on your recent average of %@ per hour." = "Son zamanlardaki ortalama tüketimin temel alındı: saatte %@.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "Biraz daha ölçüm yapmam gerek. Şarjının saat %@ olana kadar yetmesi için saatte %@ düzeyinden az harca.";
+"Your battery is draining faster than usual for this time of day." = "Şarjın günün bu saatlerine göre normalden hızlı tükeniyor.";
+"Your battery is lasting longer than usual for this time of day." = "Şarjın günün bu saatlerine göre normalden uzun süre dayanıyor.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "Şu an: saatte %@ · Genelde: saatte %@";
+"Pick a time in the next 12 hours." = "Önümüzdeki 12 saat içinde bir saat seç.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "Deneysel";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B. pil geçmişine bakarak nelerin güç tükettiğini açıklar ve bir sonraki şarjı planlamana yardımcı olur.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "B.B.’yi çağırmak veya Dock’a geri göndermek için Dock simgesine tıkla.";
+"Send Feedback…" = "Geri Bildirim Gönder…";
+"Battery Buddy is still in development and may change." = "Battery Buddy hâlâ geliştirme aşamasında ve değişebilir.";
+"Battery Buddy feedback" = "Battery Buddy hakkında geri bildirim";
+"Couldn’t Open Mail" = "Mail Açılamadı";
+"Email your feedback to %@." = "Geri bildirimini e-posta ile %@ adresine gönder.";

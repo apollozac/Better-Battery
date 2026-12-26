@@ -71,27 +71,51 @@ final class OneTimeBatteryAlertTests: XCTestCase {
     }
 
     @MainActor
-    func testMenuShowsApplicableLevelsCustomAndCancel() throws {
+    func testSettingsOfferApplicableLevelsAndExplainUnavailableTargets() throws {
         _ = NSApplication.shared
-        let target = NSObject()
-        let menu = BatteryStatusController.makeMenu(summaryItem: NSMenuItem(), target: target)
-        let parent = try XCTUnwrap(menu.items.first { $0.identifier?.rawValue == "battery.oneTime" })
-        let choices = try XCTUnwrap(parent.submenu)
-        func show(_ snapshot: BatterySnapshot, level: Int? = nil) -> [Int] {
-            let active = level.flatMap { OneTimeBatteryAlert(threshold: $0, snapshot: snapshot) }
-            BatteryStatusController.populateAlertMenu(parent, snapshot: snapshot, active: active, target: target)
-            return choices.items.compactMap { ($0.representedObject as? OneTimeBatteryAlert)?.threshold }
+        let controller = SettingsWindowController(batteryHealthCache: BatteryHealthCache(),
+            notificationManager: nil, batterySnapshot: battery(100, ac: true, full: true))
+        defer { controller.close() }
+        controller.selectPane(.notifications)
+        let root = try XCTUnwrap(controller.window?.contentView)
+        func find(_ id: String, in view: NSView) -> NSView? {
+            if view.identifier?.rawValue == id { return view }
+            for child in view.subviews {
+                if let match = find(id, in: child) { return match }
+            }
+            return nil
         }
-        XCTAssertEqual(show(battery(60, ac: true)), [80, 90, 100])
-        XCTAssertEqual(show(battery(98, ac: true)), [100])
-        XCTAssertTrue(choices.items.contains { $0.representedObject is BatterySnapshot })
-        XCTAssertEqual(show(battery(99, ac: true)), [100])
-        XCTAssertFalse(choices.items.contains { $0.representedObject is BatterySnapshot })
-        XCTAssertEqual(show(battery(40), level: 17), [20, 17, 10, 5])
-        XCTAssertEqual(choices.items.filter { $0.state == .on }.count, 1)
-        XCTAssertTrue(choices.items.contains { $0.action == NSSelectorFromString("cancelOneTime") })
-        XCTAssertTrue(show(battery(1)).isEmpty)
-        XCTAssertFalse(parent.isEnabled)
+        let disclosure = try XCTUnwrap(find("alerts.disclosure", in: root) as? NSButton)
+        disclosure.performClick(nil)
+        let note = try XCTUnwrap(find("alerts.oneTimeHint", in: root) as? NSTextField)
+        XCTAssertTrue(note.stringValue.contains(L10n.tr("Fully charged. Unplug to set a low battery alert.")))
+        controller.updateBatterySnapshot(battery(100))
+        let picker = try XCTUnwrap(find("alerts.oneTimePicker", in: root) as? NSPopUpButton)
+        func levels() -> [Int] {
+            picker.itemArray.compactMap { ($0.representedObject as? OneTimeBatteryAlert)?.threshold }
+        }
+        XCTAssertEqual(levels(), [20, 10, 5])
+        let low = try XCTUnwrap(picker.itemArray.first { ($0.representedObject as? OneTimeBatteryAlert)?.threshold == 20 })
+        var requests = [OneTimeBatteryAlert]()
+        controller.onSetOneTime = { requests.append($0) }
+        let select = try XCTUnwrap(low.action)
+        XCTAssertTrue(NSApp.sendAction(select, to: controller, from: low))
+        XCTAssertEqual(requests.map(\.threshold), [20])
+        controller.updateBatterySnapshot(battery(60, ac: true))
+        XCTAssertTrue(NSApp.sendAction(select, to: controller, from: low))
+        XCTAssertEqual(requests.count, 1, "Ignore a stale selection if the power source changes")
+        XCTAssertEqual(levels(), [80, 90, 100])
+        controller.updateBatterySnapshot(battery(98, ac: true))
+        XCTAssertEqual(levels(), [100])
+        XCTAssertTrue(picker.itemArray.contains { $0.action == NSSelectorFromString("customOneTime") })
+        controller.updateBatterySnapshot(battery(99, ac: true))
+        XCTAssertEqual(levels(), [100])
+        XCTAssertFalse(picker.itemArray.contains { $0.action == NSSelectorFromString("customOneTime") })
+        controller.updateBatterySnapshot(battery(1))
+        XCTAssertFalse(picker.isDescendant(of: root))
+        XCTAssertTrue(note.stringValue.contains(L10n.tr("Plug in to set a charging alert.")))
+        controller.updateBatterySnapshot(nil)
+        XCTAssertTrue(note.stringValue.contains(L10n.tr("Battery information unavailable")))
         XCTAssertEqual(OneTimeLevelPicker(range: 85...100, preferred: 80).level, 85)
         XCTAssertEqual(OneTimeLevelPicker(range: 1...1, preferred: 20).level, 1)
     }

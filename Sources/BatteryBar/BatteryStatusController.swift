@@ -84,6 +84,10 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let summaryItem = NSMenuItem(title: L10n.tr("Reading Battery…"), action: nil, keyEquivalent: "")
     private var usage = BatteryUsageJournal(defaults: .standard)
+#if !APP_STORE
+    private var buddy: BatteryBuddyController?
+    private var buddyDock: BuddyDock?
+#endif
     private var timer: Timer?
     private var timerInterval: TimeInterval?
     private var powerSourceRunLoopSource: CFRunLoopSource?
@@ -179,17 +183,6 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         summaryItem.isEnabled = false
         menu.addItem(summaryItem)
         menu.addItem(.separator())
-        let appearanceItem = NSMenuItem(title: L10n.tr("Appearance"), action: nil, keyEquivalent: "")
-        appearanceItem.identifier = .init("battery.appearance")
-        appearanceItem.submenu = NSMenu(title: appearanceItem.title)
-        menu.addItem(appearanceItem)
-        let alert = NSMenuItem(title: L10n.tr("One-Time Alert"), action: nil, keyEquivalent: "")
-        alert.identifier = .init("battery.oneTime")
-        alert.submenu = NSMenu(title: alert.title)
-        menu.addItem(alert)
-        let historyItem = NSMenuItem(title: L10n.tr("Battery History…"), action: #selector(openHistory), keyEquivalent: "")
-        historyItem.target = target
-        menu.addItem(historyItem)
         let settingsItem = NSMenuItem(
             title: L10n.tr("Settings…"),
             action: #selector(openSettings),
@@ -220,95 +213,15 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         return menu
     }
 
-    static func populateAppearanceMenu(_ menu: NSMenu, saved: [SavedConfiguration], adaptive: Bool,
-                                       current: BatteryPreviewAppearance, target: AnyObject) {
-        menu.removeAllItems()
-        menu.autoenablesItems = false
-        let automatic = menu.addItem(withTitle: L10n.tr("Adaptive"), action: #selector(toggleAdaptive), keyEquivalent: "")
-        automatic.target = target
-        automatic.state = adaptive ? .on : .off
-        let presets = saved.map(BatteryAppearancePreset.saved) + BatteryAppearancePreset.allCases
-        var selected = adaptive
-        for (index, preset) in presets.enumerated() {
-            if index == 0 || index == saved.count { menu.addItem(.separator()) }
-            let item = menu.addItem(withTitle: preset.title, action: #selector(selectAppearance(_:)), keyEquivalent: "")
-            item.target = target
-            item.representedObject = preset
-            if !selected, preset.resolved(for: current) == current {
-                item.state = .on
-                selected = true
-            }
-        }
-    }
-
-    static func populateAlertMenu(_ item: NSMenuItem, snapshot: BatterySnapshot?,
-                                  active: OneTimeBatteryAlert?, target: AnyObject) {
-        guard let menu = item.submenu else { return }
-        menu.removeAllItems()
-        menu.autoenablesItems = false
-        item.title = L10n.tr("One-Time Alert") + (active.map { " · " + L10n.percentage($0.threshold) } ?? "")
-        let range = snapshot.flatMap(OneTimeBatteryAlert.availableLevels(for:))
-        item.isEnabled = range != nil || active != nil
-        if let range, let snapshot {
-            let charging = snapshot.isConnectedToPower
-            menu.addItem(.sectionHeader(title: L10n.tr(charging
-                ? "Notify when the level rises to:" : "Notify when the level falls to:")))
-            var levels = (charging ? [80, 90, 100] : [20, 10, 5]).filter(range.contains)
-            if let active, !levels.contains(active.threshold), range.contains(active.threshold) {
-                levels.append(active.threshold)
-                levels.sort(by: charging ? (<) : (>))
-            }
-            for level in levels {
-                let title = level == 100 ? L10n.tr("Full Charge") : L10n.percentage(level)
-                let option = menu.addItem(withTitle: title, action: #selector(setOneTime(_:)), keyEquivalent: "")
-                option.representedObject = OneTimeBatteryAlert(threshold: level, snapshot: snapshot)
-                option.target = target
-                option.state = level == active?.threshold ? .on : .off
-            }
-            if levels.count < range.count {
-                let custom = menu.addItem(withTitle: L10n.tr("Custom") + "…", action: #selector(setOneTime(_:)), keyEquivalent: "")
-                custom.representedObject = snapshot
-                custom.target = target
-            }
-        }
-        if active != nil {
-            if !menu.items.isEmpty { menu.addItem(.separator()) }
-            menu.addItem(withTitle: L10n.tr("Cancel Alert"), action: #selector(cancelOneTime),
-                         keyEquivalent: "").target = target
-        }
-        if item.isEnabled, let charging = active.map({ $0.direction == .charging }) ?? snapshot?.isConnectedToPower {
-            menu.addItem(.separator())
-            menu.addItem(.sectionHeader(title: L10n.tr(charging ? "Until you unplug or quit Better Battery."
-                : "Until you plug in or quit Better Battery.")))
-        }
-    }
-
-    @objc private func cancelOneTime() {
+    private func cancelOneTime() {
         alertRequest = UUID()
         notificationManager.oneTimeAlert = nil
         settingsWindowController?.refreshNotificationControls()
     }
 
-    @objc private func setOneTime(_ sender: NSMenuItem) {
+    private func setOneTime(_ target: OneTimeBatteryAlert) {
         let request = UUID()
         alertRequest = request
-        var target = sender.representedObject as? OneTimeBatteryAlert
-        if let snapshot = sender.representedObject as? BatterySnapshot,
-           let range = OneTimeBatteryAlert.availableLevels(for: snapshot) {
-            let picker = OneTimeLevelPicker(range: range,
-                preferred: notificationManager.oneTimeAlert?.threshold ?? (snapshot.isConnectedToPower ? 80 : 20))
-            let panel = NSAlert()
-            panel.messageText = L10n.tr("One-Time Alert")
-            panel.informativeText = L10n.tr(snapshot.isConnectedToPower
-                ? "Notify when the level rises to:" : "Notify when the level falls to:")
-            panel.accessoryView = picker
-            panel.addButton(withTitle: L10n.tr("Set Alert"))
-            panel.addButton(withTitle: L10n.tr("Cancel"))
-            NSApp.activate()
-            guard panel.runModal() == .alertFirstButtonReturn else { return }
-            target = OneTimeBatteryAlert(threshold: picker.level, snapshot: snapshot)
-        }
-        guard let target, request == alertRequest else { return }
         notificationManager.requestAuthorization { [weak self] granted in
             guard let self, request == self.alertRequest else { return }
             guard granted else {
@@ -320,19 +233,6 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             self.notificationManager.oneTimeAlert = target
             self.settingsWindowController?.refreshNotificationControls()
         }
-    }
-
-    @objc private func toggleAdaptive() {
-        adaptive.enabled.toggle()
-        adaptive.store()
-        settingsWindowController?.syncMenuSelection(adaptive)
-    }
-
-    @objc private func selectAppearance(_ sender: NSMenuItem) {
-        guard let preset = sender.representedObject as? BatteryAppearancePreset else { return }
-        AppPreferences.applyAppearance(preset.resolved(for: .current))
-        if adaptive.enabled { toggleAdaptive() }
-        else { settingsWindowController?.refreshAppearancePreviews() }
     }
 
     nonisolated static func percentageTitle(
@@ -402,6 +302,10 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         latestSnapshot = currentSnapshot
         readingDate = Date()
         usage.observe(currentSnapshot, now: readingDate, adapterWatts: BatteryMenuSummary.adapterRating())
+#if !APP_STORE
+        buddy?.update(buddyInsights)
+        if let buddyDock { buddyDock.update(buddyInsights, away: buddyDock.isAway) }
+#endif
         setupController?.update(currentSnapshot, at: readingDate)
         settingsWindowController?.updateHistory()
         settingsWindowController?.updateBatterySnapshot(currentSnapshot, at: readingDate)
@@ -496,13 +400,6 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             refresh()
         }
         refreshMenu()
-        if let choices = menu.items.first(where: { $0.identifier?.rawValue == "battery.appearance" })?.submenu {
-            Self.populateAppearanceMenu(choices, saved: SavedConfiguration.load(), adaptive: adaptive.enabled,
-                                        current: .current, target: self)
-        }
-        if let item = menu.items.first(where: { $0.identifier?.rawValue == "battery.oneTime" }) {
-            Self.populateAlertMenu(item, snapshot: latestSnapshot, active: notificationManager.oneTimeAlert, target: self)
-        }
         // Never block menu tracking on Notification Center. Refresh the
         // cached permission if it changed outside Better Battery.
         if latestSnapshot != nil {
@@ -527,10 +424,17 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
     @objc private func willTerminate() {
+#if !APP_STORE
+        buddyDock?.stop()
+#endif
         usage.flush()
     }
 
     @objc private func systemWillSleep() {
+#if !APP_STORE
+        buddy?.stopMotion()
+        buddy?.clearCheck()
+#endif
         settingsWindowController?.endHistorySession()
         notificationManager.resetForSleep()
         usage.willSleep()
@@ -542,6 +446,10 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
     @objc private func screensDidSleep() {
+#if !APP_STORE
+        buddy?.stopMotion()
+        buddy?.clearCheck()
+#endif
         usage.screenDidSleep()
     }
 
@@ -558,7 +466,11 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
 
     @objc nonisolated private func powerModeChanged() {
         Task { @MainActor [weak self] in
-            guard let self, adaptive.enabled else { return }
+            guard let self else { return }
+#if !APP_STORE
+            buddy?.update(buddyInsights)
+#endif
+            guard adaptive.enabled else { return }
             renderStatus(latestSnapshot)
             setupController?.update(latestSnapshot, at: readingDate)
             settingsWindowController?.refreshPowerMode()
@@ -566,6 +478,9 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
     @objc private func accessibilityDisplayOptionsDidChange() {
+#if !APP_STORE
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { buddy?.stopMotion() }
+#endif
         renderStatus(latestSnapshot)
         setupController?.update(latestSnapshot, at: readingDate)
         settingsWindowController?.refreshAppearancePreviews()
@@ -574,6 +489,12 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     // Finder and Spotlight can reopen the app even when the menu bar is crowded.
     // Preserve the current page and any in-progress sheet or setup draft.
     func reopen() {
+#if !APP_STORE
+        if buddyDock != nil && setupController == nil && settingsWindowController?.window?.attachedSheet == nil {
+            showBuddy()
+            return
+        }
+#endif
         if let setupController {
             setupController.present()
         } else if let window = settingsWindowController?.window {
@@ -596,8 +517,13 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             guard let self else { return }
             if let preset = draft.preset {
                 AppPreferences.applyAppearance(preset.resolved(for: .current))
-                if adaptive.enabled { toggleAdaptive() }
-                else { settingsWindowController?.refreshAppearancePreviews() }
+                if adaptive.enabled {
+                    adaptive.enabled = false
+                    adaptive.store()
+                    settingsWindowController?.syncAdaptiveConfiguration(adaptive)
+                } else {
+                    settingsWindowController?.refreshAppearancePreviews()
+                }
             }
             draft.saveAlerts()
             settingsWindowController?.refreshNotificationControls()
@@ -619,9 +545,93 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         openPane(.general)
     }
 
-    @objc private func openHistory() {
-        openPane(.history)
+#if !APP_STORE
+    private var buddyInsights: BuddyInsights {
+        BuddyInsights(snapshot: latestSnapshot, journal: usage, date: readingDate,
+                      lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)
     }
+
+    private func syncBuddySettings() {
+        settingsWindowController?.updateBuddySettings(visible: buddy?.isParked == false, inDock: buddyDock != nil)
+    }
+
+    private func toggleCompanion(at anchor: OrbitDockAnchor?) {
+        defer { syncBuddySettings() }
+        if let buddy, !buddy.isParked {
+            if let anchor { buddy.dockAnchor = anchor }
+            if buddyDock != nil { buddy.park() }
+            else { buddy.dismiss() }
+        } else {
+            showBuddy(anchor: anchor)
+        }
+    }
+
+    func toggleOrbitDock() {
+        defer { syncBuddySettings() }
+        if buddyDock != nil { stopBuddyDock(); return }
+        do {
+            let dock = try BuddyDock()
+            buddyDock = dock
+            buddy?.setDockHome(true)
+            dock.start(buddyInsights, receive: { [weak self] in self?.handleDockAction($0) },
+                       closed: { [weak self] in self?.stopBuddyDock() })
+        } catch {
+            NSLog("Could not open Battery Buddy: %@", error.localizedDescription)
+            NSSound.beep()
+        }
+    }
+
+    private func stopBuddyDock() {
+        buddyDock?.stop()
+        buddyDock = nil
+        buddy?.setDockHome(false)
+        syncBuddySettings()
+    }
+
+    private func handleDockAction(_ action: BuddyDockAction) {
+        switch action {
+        case .disable: stopBuddyDock()
+        case .settings: openPane(.experimental)
+        case .click(let point), .toggle(let point):
+            guard setupController == nil, settingsWindowController?.window?.attachedSheet == nil else {
+                reopen()
+                return
+            }
+            toggleCompanion(at: OrbitDockAnchor.at(point))
+        }
+    }
+
+    func showBuddy(folded: Bool = false, anchor: OrbitDockAnchor? = nil) {
+        if let buddy {
+            if buddy.isParked { buddy.dockAnchor = anchor }
+            buddy.show()
+            return
+        }
+        let companion = BatteryBuddyController(insights: buddyInsights)
+        companion.drainLevels = { [weak self] in
+            guard let self, self.notificationManager.canDeliver else { return [] }
+            var levels = AppPreferences.notificationLevels(.discharging)
+            if let alert = self.notificationManager.oneTimeAlert, alert.direction == .discharging {
+                levels.insert(alert.threshold)
+            }
+            return levels
+        }
+        companion.onDismiss = { [weak self] in
+            self?.buddy = nil
+            self?.syncBuddySettings()
+        }
+        companion.dockAnchor = anchor
+        companion.onAwayChanged = { [weak self] away in
+            guard let self else { return }
+            buddyDock?.update(buddyInsights, away: away)
+            syncBuddySettings()
+        }
+        buddy = companion
+        if buddyDock != nil { companion.setDockHome(true) }
+        else if folded { companion.toggleFold() }
+        companion.show()
+    }
+#endif
 
     private func openPane(_ pane: BetterBatterySettingsPane) {
         let controller: SettingsWindowController
@@ -644,6 +654,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             }
 #endif
             controller.onShowSetup = { [weak self] in self?.showSetup() }
+            controller.onSetOneTime = { [weak self] in self?.setOneTime($0) }
             controller.onCancelOneTime = { [weak self] in self?.cancelOneTime() }
             controller.onClose = { [weak self, weak controller] in
                 guard self?.settingsWindowController === controller else {
@@ -652,6 +663,11 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
                 self?.settingsWindowController = nil
             }
             settingsWindowController = controller
+#if !APP_STORE
+            controller.onToggleBuddy = { [weak self] in self?.toggleCompanion(at: nil) }
+            controller.onToggleBuddyDock = { [weak self] in self?.toggleOrbitDock() }
+            syncBuddySettings()
+#endif
         }
         controller.showSettings(pane)
     }

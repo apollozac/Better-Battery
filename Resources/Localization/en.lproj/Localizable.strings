@@ -324,6 +324,8 @@
 "Charging time" = "Charging time";
 "Until you unplug or quit Better Battery." = "Until you unplug or quit Better Battery.";
 "Until you plug in or quit Better Battery." = "Until you plug in or quit Better Battery.";
+"Fully charged. Unplug to set a low battery alert." = "Fully charged. Unplug to set a low battery alert.";
+"Plug in to set a charging alert." = "Plug in to set a charging alert.";
 
 "This choice turns off Adaptive." = "This choice turns off Adaptive.";
 "Hide Apple’s Battery (optional)" = "Hide Apple’s Battery (optional)";
@@ -335,3 +337,98 @@
 "Saved" = "Saved";
 "Save Appearance…" = "Save Appearance…";
 "Previewing General. Adaptive controls the menu bar." = "Previewing General. Adaptive controls the menu bar.";
+
+/* Battery Buddy */
+"Show Battery Buddy" = "Show Battery Buddy";
+"Hide Battery Buddy" = "Hide Battery Buddy";
+"Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move." = "Swipe left on B.B. to open, right to fold. Swipe the bubble to switch tabs. Click to toggle or drag to move.";
+"Show Battery Buddy in Dock" = "Show Battery Buddy in Dock";
+"Quit Battery Buddy" = "Quit Battery Buddy";
+"Return to Dock" = "Return to Dock";
+"Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move." = "Swipe right on B.B. to return to the Dock. Swipe the bubble to switch tabs. Click B.B. to dock or drag to move.";
+"Tips" = "Tips";
+"Another tip" = "Another tip";
+"Check Power & Apps" = "Check Power & Apps";
+"Running low. Let’s save your work and plug in." = "Running low. Let’s save your work and plug in.";
+"All charged up. Ready when you are!" = "All charged up. Ready when you are!";
+"Plugged in, but charging is on pause." = "Plugged in, but charging is on pause.";
+"About %@ until full." = "About %@ until full.";
+"Charging! I’ll show the time when I have it." = "Charging! I’ll show the time when I have it.";
+"About %@ left at this pace." = "About %@ left at this pace.";
+"I’m waiting for your Mac’s time estimate." = "I’m waiting for your Mac’s time estimate.";
+"Since you unplugged: %@ to %@ in %@." = "Since you unplugged: %@ to %@ in %@.";
+"I’ll know today’s pace after 15 minutes awake on battery." = "I’ll know today’s pace after 15 minutes awake on battery.";
+"%@ awake on battery · %@ used" = "%@ awake on battery · %@ used";
+"Today: %@ per hour · Recent: %@ per hour" = "Today: %@ per hour · Recent: %@ per hour";
+"I need a few more days on battery to spot a pattern." = "I need a few more days on battery to spot a pattern.";
+"Screen off, Mac awake: %@ used in %@." = "Screen off, Mac awake: %@ used in %@.";
+"Last sleep: %@ → %@" = "Last sleep: %@ → %@";
+"Which apps are busy right now?" = "Which apps are busy right now?";
+"%@ used the most CPU power in this sample, about %@." = "%@ used the most CPU power in this sample, about %@.";
+"I couldn’t measure app activity this time." = "I couldn’t measure app activity this time.";
+"%@ asked to keep your Mac awake." = "%@ asked to keep your Mac awake.";
+"%@ asked to keep your screen on." = "%@ asked to keep your screen on.";
+"Try dimming the display a notch. It’s a quick way to stretch a charge." = "Try dimming the display a notch. It’s a quick way to stretch a charge.";
+"Saving power already! Low Power Mode is on. A little less screen brightness can help too." = "Saving power already! Low Power Mode is on. A little less screen brightness can help too.";
+"Away from an outlet? Try Low Power Mode in Battery settings." = "Away from an outlet? Try Low Power Mode in Battery settings.";
+"Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep." = "Stepping away? Put your Mac to sleep. A dark screen doesn’t always mean your Mac is asleep.";
+"Video call over? Leave the call and stop screen sharing so the camera and graphics can rest." = "Video call over? Leave the call and stop screen sharing so the camera and graphics can rest.";
+"Big export or game? Save it for when you’re plugged in if you need this charge to last." = "Big export or game? Save it for when you’re plugged in if you need this charge to last.";
+"Curious about a busy app? Pause its task, then measure again and compare the two snapshots." = "Curious about a busy app? Pause its task, then measure again and compare the two snapshots.";
+"We’re using battery faster than usual today." = "We’re using battery faster than usual today.";
+"We’re stretching this charge further than usual today." = "We’re stretching this charge further than usual today.";
+"Today’s drain is close to your usual pace." = "Today’s drain is close to your usual pace.";
+"I’ll check power, CPU activity and sleep requests once. I don’t save app names." = "I’ll check power, CPU activity and sleep requests once. I don’t save app names.";
+"App estimates exclude the display and graphics." = "App estimates exclude the display and graphics.";
+"Check again" = "Check again";
+"Almost there. Your Mac is finishing the charge." = "Almost there. Your Mac is finishing the charge.";
+"Save your work and plug in now." = "Save your work and plug in now.";
+
+/* Battery Buddy: contextual guidance */
+"Swipe up for the next tip or down for the previous one." = "Swipe up for the next tip or down for the previous one.";
+"You’re fully charged. Now’s a good time for a big export if you want to save battery for later." = "You’re fully charged. Now’s a good time for a big export if you want to save battery for later.";
+"Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter." = "Your Mac is on external power but isn’t charging. If you expected a charge, check the cable and power adapter.";
+"Still charging? If you’re in a hurry, pause heavy tasks until you unplug." = "Still charging? If you’re in a hurry, pause heavy tasks until you unplug.";
+"Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again." = "Today’s drain is higher than usual. Try a Usage check, pause a busy task, then check again.";
+"You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake." = "You used %@ in %@ with the screen off today. Check Usage for apps asking to keep your Mac awake.";
+"Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid." = "Your last sleep used %@ in %@. If that keeps happening, check what’s running before closing the lid.";
+"You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot." = "You lost %@ over the last %@. That’s faster than your recent average. Check Usage for a snapshot.";
+"At this pace, you could reach %@ in about %@." = "At this pace, you could reach %@ in about %@.";
+"Based on the last %@ on battery, not a macOS estimate." = "Based on the last %@ on battery, not a macOS estimate.";
+"System draw: %@ → %@ since your last check." = "System draw: %@ → %@ since your last check.";
+"%@ led both CPU samples: %@ → %@." = "%@ led both CPU samples: %@ → %@.";
+"An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it." = "An app asked to keep your Mac awake during your last check. If you’re done with its task, try pausing it.";
+"Your last check found a busy app. Pause its task if you can, then compare two checks in Usage." = "Your last check found a busy app. Pause its task if you can, then compare two checks in Usage.";
+"Last %@ on battery: %@ used." = "Last %@ on battery: %@ used.";
+"Power is low. Save your work and plug in when you can." = "Power is low. Save your work and plug in when you can.";
+
+/* Battery Buddy: planning and personal patterns */
+"In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter." = "In 15 min, you could go from %@ to %@. Based on similar charges with a %@ adapter.";
+"Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down." = "Charging more slowly than usual for a %@ adapter. Heavy tasks can slow things down.";
+"Overnight, you used %@ in %@." = "Overnight, you used %@ in %@.";
+"You usually use about %@ on nights this long." = "You usually use about %@ on nights this long.";
+"That’s more than your usual %@. Let’s see if it happens again." = "That’s more than your usual %@. Let’s see if it happens again.";
+"Will I make it?" = "Will I make it?";
+"Until dinner" = "Until dinner";
+"Choose a time" = "Choose a time";
+"By %@, you could have about %@ left." = "By %@, you could have about %@ left.";
+"You may run out before %@." = "You may run out before %@.";
+"That’s close. Try Low Power Mode." = "That’s close. Try Low Power Mode.";
+"If you unplug now" = "If you unplug now";
+"Based on your usual %@ per hour around this time." = "Based on your usual %@ per hour around this time.";
+"Based on your recent average of %@ per hour." = "Based on your recent average of %@ per hour.";
+"I need more readings. To make it to %@, stay below %@ per hour." = "I need more readings. To make it to %@, stay below %@ per hour.";
+"Your battery is draining faster than usual for this time of day." = "Your battery is draining faster than usual for this time of day.";
+"Your battery is lasting longer than usual for this time of day." = "Your battery is lasting longer than usual for this time of day.";
+"Your pace: %@ per hour · Usually: %@ per hour" = "Your pace: %@ per hour · Usually: %@ per hour";
+"Pick a time in the next 12 hours." = "Pick a time in the next 12 hours.";
+
+/* Battery Buddy: Experimental settings */
+"Experimental" = "Experimental";
+"B.B. uses your battery history to explain what’s using power and help you plan your next charge." = "B.B. uses your battery history to explain what’s using power and help you plan your next charge.";
+"Click the Dock icon to bring B.B. out or send B.B. back." = "Click the Dock icon to bring B.B. out or send B.B. back.";
+"Send Feedback…" = "Send Feedback…";
+"Battery Buddy is still in development and may change." = "Battery Buddy is still in development and may change.";
+"Battery Buddy feedback" = "Battery Buddy feedback";
+"Couldn’t Open Mail" = "Couldn’t Open Mail";
+"Email your feedback to %@." = "Email your feedback to %@.";
