@@ -309,7 +309,7 @@
 				ARCHS = arm64;
 				CODE_SIGN_ENTITLEMENTS = AppStore/BetterBattery.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 63;
+				CURRENT_PROJECT_VERSION = 64;
 				DEAD_CODE_STRIPPING = YES;
 				DEVELOPMENT_TEAM = XWKP9KZ69G;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -317,7 +317,7 @@
 				INFOPLIST_FILE = AppStore/AppStore-Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 2.1;
+				MARKETING_VERSION = 2.1.1;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.apollozac.BetterBattery;
 				EXECUTABLE_NAME = BetterBattery;
@@ -333,7 +333,7 @@
 				ARCHS = arm64;
 				CODE_SIGN_ENTITLEMENTS = AppStore/BetterBattery.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 63;
+				CURRENT_PROJECT_VERSION = 64;
 				DEAD_CODE_STRIPPING = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = XWKP9KZ69G;
@@ -342,7 +342,7 @@
 				INFOPLIST_FILE = AppStore/AppStore-Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
 				MACOSX_DEPLOYMENT_TARGET = 27.0;
-				MARKETING_VERSION = 2.1;
+				MARKETING_VERSION = 2.1.1;
 				ONLY_ACTIVE_ARCH = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = com.apollozac.BetterBattery;
 				EXECUTABLE_NAME = BetterBattery;

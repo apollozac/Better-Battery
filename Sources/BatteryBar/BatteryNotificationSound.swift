@@ -6,16 +6,16 @@ struct BatteryTonePreferences: Equatable, Sendable {
     private static let volumeKey = "NotificationToneVolume"
     private static let subtleKey = "NotificationToneSubtle"
 
-    var volume: Int { didSet { volume = Self.step(volume) } }
+    var volume: Int { didSet { volume = Self.clamp(volume) } }
     var subtle: Bool
 
     init(volume: Int = 100, subtle: Bool = false) {
-        self.volume = Self.step(volume)
+        self.volume = Self.clamp(volume)
         self.subtle = subtle
     }
 
-    private static func step(_ value: Int) -> Int {
-        (min(100, max(0, value)) + 5) / 10 * 10
+    private static func clamp(_ value: Int) -> Int {
+        min(100, max(0, value))
     }
 
     static func load(from defaults: UserDefaults = .standard) -> Self {
@@ -52,10 +52,10 @@ enum BatteryNotificationSound: String, CaseIterable, Sendable {
     // reuse a cached lookup for a previous recording.
     var notificationFilename: String {
         switch self {
-        case .low: return "better-battery-l1-v3-low.wav"
-        case .critical: return "better-battery-l1-v3-critical.wav"
-        case .target: return "better-battery-l1-v3-target.wav"
-        case .full: return "better-battery-l1-v3-full.wav"
+        case .low: return "better-battery-l1-v4-low.wav"
+        case .critical: return "better-battery-l1-v4-critical.wav"
+        case .target: return "better-battery-l1-v4-target.wav"
+        case .full: return "better-battery-l1-v4-full.wav"
         }
     }
 

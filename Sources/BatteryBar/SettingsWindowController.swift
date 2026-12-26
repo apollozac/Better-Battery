@@ -323,6 +323,7 @@ final class SettingsWindowController:
     private let alertOptionsSlot = SettingsContentSlot()
     private let toneStyle = NSPopUpButton()
     private let toneVolume = NSSlider(value: 100, minValue: 0, maxValue: 100, target: nil, action: nil)
+    private let volumeIcon = NSImageView()
     private let volumeLabel = NSTextField(labelWithString: "")
     private let timeWarning = NSPopUpButton()
     private let disconnectWarning = NSButton(checkboxWithTitle: L10n.tr("When power disconnects"), target: nil, action: nil)
@@ -1044,12 +1045,14 @@ final class SettingsWindowController:
             controls.alignment = .leading
             controls.spacing = SettingsVisuals.Space.related
             [label, levels, custom].forEach { $0.widthAnchor.constraint(equalTo: controls.widthAnchor).isActive = true }
-            return SettingsVisuals.card([
-                SettingsVisuals.heading(charging ? "Battery Charging" : "Battery Draining",
-                    symbol: charging ? "arrow.up.circle.fill" : "arrow.down.circle.fill",
-                    color: charging ? .systemGreen : .systemOrange),
-                SettingsVisuals.directionExample(charging: charging), controls
-            ], spacing: SettingsVisuals.Space.related)
+            let heading = SettingsVisuals.heading(charging ? "Battery Charging" : "Battery Draining",
+                symbol: charging ? "arrow.up.circle.fill" : "arrow.down.circle.fill",
+                color: charging ? .systemGreen : .systemOrange)
+            let example = SettingsVisuals.directionExample(charging: charging)
+            let header = NSStackView(views: [heading, NSView(), example])
+            header.alignment = .centerY
+            header.spacing = SettingsVisuals.Space.related
+            return SettingsVisuals.card([header, controls], spacing: SettingsVisuals.Space.related)
         }
         let draining = thresholdCard(charging: false)
         let charging = thresholdCard(charging: true)
@@ -1088,20 +1091,19 @@ final class SettingsWindowController:
         deliveryActions.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.show(nil)
-        let disclosure = NSButton(title: L10n.tr("Sound and alerts"), target: self, action: #selector(toggleAlertOptions(_:)))
+        let disclosure = NSButton(title: L10n.tr("More alerts"), target: self, action: #selector(toggleAlertOptions(_:)))
         disclosure.identifier = .init("alerts.disclosure")
         disclosure.isBordered = false
-        disclosure.font = .systemFont(ofSize: 15, weight: .semibold)
+        disclosure.font = .systemFont(ofSize: 13, weight: .medium)
         disclosure.imagePosition = .imageLeading
         disclosure.image = NSImage(systemSymbolName: "chevron.forward", accessibilityDescription: nil)
         disclosure.contentTintColor = .labelColor
         disclosure.setAccessibilityExpanded(false)
         alertOptionsSlot.show(nil)
-        let header = sheetSection([disclosure, alertOptionsSlot], spacing: 0)
-        alertOptionsSlot.widthAnchor.constraint(equalTo: header.widthAnchor).isActive = true
+        let footer = sheetSection([actionRow([disclosure, helpButton], spread: true), alertOptionsSlot], spacing: 0)
+        alertOptionsSlot.widthAnchor.constraint(equalTo: footer.widthAnchor).isActive = true
         let delivery = SettingsVisuals.card([
-            header,
-            deliveryControls, helpButton
+            makeToneControls(), deliveryControls, footer
         ], spacing: SettingsVisuals.Space.related)
         permissionSlot.show(nil)
         return SettingsVisuals.page([draining, charging, delivery], pinnedHeader: permissionSlot)
@@ -1113,50 +1115,79 @@ final class SettingsWindowController:
         sender.setAccessibilityExpanded(expanded)
         alertOptionsSlot.show(expanded ? alertControls : nil)
         window?.contentView?.layoutSubtreeIfNeeded()
-        if expanded, let card = sender.superview?.superview {
-            card.scrollToVisible(card.bounds)
+        if expanded, let footer = alertOptionsSlot.superview {
+            footer.scrollToVisible(footer.bounds)
         }
     }
 
-    private func makeAlertControls() -> NSStackView {
+    private func makeToneControls() -> NSView {
         let tones = BatteryTonePreferences.load()
         toneStyle.addItems(withTitles: [L10n.tr("Prominent"), L10n.tr("Subtle")])
         toneStyle.selectItem(at: tones.subtle ? 1 : 0)
-        toneVolume.numberOfTickMarks = 11
-        toneVolume.allowsTickMarkValuesOnly = true
+        toneStyle.identifier = .init("alerts.style")
+        toneVolume.identifier = .init("alerts.volume")
+        for control in [toneVolume, toneStyle] as [NSControl] {
+            control.target = self
+            control.action = #selector(changeAlertOption(_:))
+        }
         toneVolume.integerValue = tones.volume
         toneVolume.isContinuous = true
-        toneVolume.widthAnchor.constraint(equalToConstant: 156).isActive = true
+        toneVolume.trackFillColor = .systemGreen
+        toneVolume.widthAnchor.constraint(equalToConstant: 200).isActive = true
         toneVolume.setAccessibilityLabel(L10n.tr("Alert volume"))
+        toneVolume.toolTip = L10n.tr("Volume is relative to the Mac’s sound level. Notification and Focus settings still apply.")
+        volumeIcon.contentTintColor = .secondaryLabelColor
+        volumeIcon.widthAnchor.constraint(equalToConstant: 22).isActive = true
+        volumeIcon.setAccessibilityElement(false)
         volumeLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
         volumeLabel.alignment = .right
-        volumeLabel.stringValue = L10n.percentage(tones.volume)
+        volumeLabel.setAccessibilityElement(false)
         volumeLabel.widthAnchor.constraint(equalToConstant: 46).isActive = true
-        let volume = NSStackView(views: [toneVolume, volumeLabel])
+        updateVolumeIndicator(tones.volume)
+        let volume = NSStackView(views: [volumeIcon, toneVolume, volumeLabel])
         volume.alignment = .centerY
+        volume.spacing = 6
+        return sheetSection([
+            SettingsVisuals.row("Alert volume", control: volume),
+            SettingsVisuals.row("Tone style", control: toneStyle)
+        ], spacing: SettingsVisuals.Space.related)
+    }
+
+    private func updateVolumeIndicator(_ level: Int) {
+        let symbol: String
+        switch level {
+        case 0: symbol = "speaker.slash.fill"
+        case 1...33: symbol = "speaker.wave.1.fill"
+        case 34...66: symbol = "speaker.wave.2.fill"
+        default: symbol = "speaker.wave.3.fill"
+        }
+        volumeIcon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        volumeLabel.stringValue = L10n.percentage(level)
+        toneVolume.setAccessibilityValueDescription(volumeLabel.stringValue)
+    }
+
+    private func makeAlertControls() -> NSStackView {
         let alerts = BatteryAlertOptions.load()
         timeWarning.addItems(withTitles: BatteryAlertOptions.timeChoices.map { $0 == 0 ? L10n.tr("Off") : L10n.tr("%d min", $0) })
         timeWarning.selectItem(at: BatteryAlertOptions.timeChoices.firstIndex(of: alerts.minutes) ?? 0)
         disconnectWarning.state = alerts.disconnect ? .on : .off
         slowWarning.state = alerts.slowCharge ? .on : .off
         repeatWarning.state = alerts.repeatLow ? .on : .off
-        let controls: [(NSControl, String)] = [(toneStyle, "style"), (toneVolume, "volume"), (timeWarning, "time"),
+        let controls: [(NSControl, String)] = [(timeWarning, "time"),
             (disconnectWarning, "disconnect"), (slowWarning, "slow"), (repeatWarning, "repeat")]
         for (control, name) in controls {
             control.identifier = .init("alerts." + name)
             control.target = self
             control.action = #selector(changeAlertOption(_:))
         }
-        let volumeNote = SettingsVisuals.label("Volume is relative to the Mac’s sound level. Notification and Focus settings still apply.", size: 11, secondary: true)
         let slowNote = SettingsVisuals.label("While charging below 80%: less than 5% gained in 30 minutes.", size: 11, secondary: true)
         let repeatNote = SettingsVisuals.label("At 5% or less, remind me about every 5 minutes until I plug in.", size: 11, secondary: true)
         let stack = sheetSection([
-            SettingsVisuals.row("Tone style", control: toneStyle), SettingsVisuals.row("Alert volume", control: volume),
-            volumeNote, Self.separator(), SettingsVisuals.row("Time left", control: timeWarning),
-            disconnectWarning, slowWarning, slowNote, repeatWarning, repeatNote, Self.separator()
+            Self.separator(), SettingsVisuals.row("Time left", control: timeWarning),
+            disconnectWarning, slowWarning, slowNote, repeatWarning, repeatNote
         ], spacing: 9)
         stack.edgeInsets = .init(top: 12, left: 0, bottom: 2, right: 0)
-        for note in [volumeNote, slowNote, repeatNote] {
+        for note in [slowNote, repeatNote] {
             note.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
         }
         stack.setCustomSpacing(2, after: slowWarning)
@@ -1166,8 +1197,9 @@ final class SettingsWindowController:
 
     @objc private func changeAlertOption(_ sender: NSControl) {
         if sender === toneVolume || sender === toneStyle {
-            let tones = BatteryTonePreferences(volume: toneVolume.integerValue, subtle: toneStyle.indexOfSelectedItem == 1)
-            volumeLabel.stringValue = L10n.percentage(tones.volume)
+            let tones = BatteryTonePreferences(volume: Int(toneVolume.doubleValue.rounded()), subtle: toneStyle.indexOfSelectedItem == 1)
+            guard tones != BatteryTonePreferences.load() else { return }
+            updateVolumeIndicator(tones.volume)
             tones.store()
         } else {
             BatteryAlertOptions(disconnect: disconnectWarning.state == .on, slowCharge: slowWarning.state == .on,

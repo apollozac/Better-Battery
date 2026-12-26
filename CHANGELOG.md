@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1
+
+- All four battery alerts are louder, with the same pitches and timing.
+- Adjust Alert volume in 1% steps and choose Prominent or Subtle directly in Settings → Notifications. Use Test Notification to hear the result. At 0%, alerts are silent.
+- Charging and draining examples now sit beside their headings to keep the sound controls in view.
+
 ## 2.1
 
 - See the last 24 hours of charge levels alongside seven days of battery use. The graph starts with readings from 2.1 and leaves gaps for sleep and missing readings.

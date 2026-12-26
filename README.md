@@ -90,8 +90,9 @@ signed with Developer ID and notarized by Apple.
 - Offers independent charging and draining alerts at preset or custom battery
   levels.
 - Uses distinct original tones for low battery, 1%, charge targets, and full charge,
-  with previews in Notifications settings. Expand **Sound and alerts** for
-  Prominent (default) or Subtle tones and app-only volume from 0% to 100%.
+  with previews in Notifications settings. Adjust **Alert volume** from 0%
+  (silent) to 100% and choose Prominent (default) or Subtle tones. Use
+  **Test Notification** to hear the result. Expand **More alerts** for other triggers.
   The Mac's volume, notification permissions and Focus still apply.
 - Optional alerts cover disconnecting from power, crossing 15, 30 or 60
   minutes remaining, and gaining fewer than five percentage points during
@@ -150,7 +151,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.1
+./script/generate_appcast.sh 2.1.1
 ```
 
 ## Privacy

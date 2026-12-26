@@ -616,10 +616,10 @@ enum SettingsVisuals {
         let arrow = label("→", size: 20, secondary: true)
         let bell = NSImageView(image: NSImage(systemSymbolName: "bell.badge", accessibilityDescription: L10n.tr("Notification")) ?? NSImage())
         bell.contentTintColor = .controlAccentColor
-        let example = NSStackView(views: [battery(from), arrow, battery(to), bell, NSView()])
+        let example = NSStackView(views: [battery(from), arrow, battery(to), bell])
         example.orientation = .horizontal
         example.alignment = .centerY
-        example.spacing = 14
+        example.spacing = 10
         example.setAccessibilityElement(true)
         example.setAccessibilityLabel(L10n.tr(charging ? "Example: charging from %d to %d percent" : "Example: draining from %d to %d percent", from, to))
         return example

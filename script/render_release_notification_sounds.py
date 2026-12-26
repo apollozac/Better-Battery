@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Render the louder L1 v3 alerts offline, including the original 1% sigh.
+"""Render the louder L1 v4 alerts offline, including the original 1% sigh.
 
 Standard library only. No Apple recordings or samples. Run from any directory.
-Keep the pitches, timing and attack of L1. Sustain the notes and give the
-upper harmonics more presence so the cues carry over other audio.
+Keep L1's pitches, timing and attack. Raise the sustain and gently compress
+the loudest peaks so all four cues carry better at the same device volume.
 """
 
 import hashlib
@@ -17,7 +17,7 @@ import wave
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "Resources/Sounds"
 RATE = 48_000
-PEAK = 10 ** (-1.5 / 20)
+PEAK = 10 ** (-.8 / 20)
 SCORES = {
     "Low": [(0.025, 69, .23, .78, .42), (.305, 65, .38, 1, .23)],
     "Target": [(.025, 69, .18, .64, .48), (.165, 74, .36, 1, .62)],
@@ -37,7 +37,7 @@ def note(pitch, duration, brightness):
         phase = 2 * math.pi * frequency * time
         attack = math.sin(min(time / .013, 1) * math.pi / 2) ** 2
         release = .5 - .5 * math.cos(math.pi * min((duration - time) / .060, 1))
-        envelope = attack * release * math.exp(-1.6 * time / duration)
+        envelope = attack * release * math.exp(-.75 * time / duration)
         settling = -.002 * .022 * (1 - math.exp(-time / .022))
         body = 2 * math.pi * frequency * (time + settling)
         value = (math.sin(body)
@@ -66,12 +66,13 @@ def render(score):
                 samples[offset + index] += amplitude * strength * sample
     # Smooth only the highest peaks (particularly the full-charge chord).
     # Keep the remainder linear, then normalize before 16-bit quantization.
-    knee = .78
+    knee = .53
+    span = .82 - knee
     def soften(sample):
         excess = abs(sample) - knee
         if excess <= 0:
             return sample
-        return math.copysign(knee + (1 - knee) * math.tanh(excess / (1 - knee)), sample)
+        return math.copysign(knee + span * math.tanh(excess / span), sample)
 
     samples = [soften(v) for v in samples]
     gain = PEAK / max(abs(v) for v in samples)
@@ -81,7 +82,7 @@ def render(score):
         sample *= gain
         dither = rng.random() - rng.random() if abs(sample) > 1e-10 else 0
         result.append(round(sample * 32767 + dither))
-    assert max(abs(v) for v in result) < 32768 * 10 ** (-1.4 / 20)
+    assert max(abs(v) for v in result) < 32768 * 10 ** (-.79 / 20)
     assert all(v == 0 for v in result[:480] + result[-480:])
     return result
 
@@ -103,6 +104,7 @@ def main():
             "seconds": round(len(samples) / RATE, 3),
             "peak_dbfs": round(20 * math.log10(max(abs(v) for v in samples) / 32768), 2),
             "window_rms_dbfs": round(20 * math.log10(window_rms(samples) / 32768), 2),
+            "rms_dbfs": round(10 * math.log10(sum((v / 32768) ** 2 for v in samples) / len(samples)), 2),
         })
     print(json.dumps(report, indent=2))
 

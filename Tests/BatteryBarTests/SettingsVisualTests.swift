@@ -317,6 +317,7 @@ final class SettingsVisualTests: XCTestCase {
         let saved = keys.map { defaults.object(forKey: $0) }
         defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
         keys.forEach { defaults.removeObject(forKey: $0) }
+        BatteryTonePreferences(volume: 100, subtle: true).store(in: defaults)
         let controller = makeGeometryController()
         defer { controller.close() }
         controller.selectPane(.notifications)
@@ -324,11 +325,25 @@ final class SettingsVisualTests: XCTestCase {
         let disclosure = try control(NSButton.self, "alerts.disclosure", in: root)
         controller.presentAuthorization(.authorized)
         root.layoutSubtreeIfNeeded()
+        let volume = try control(NSSlider.self, "alerts.volume", in: root)
+        let style = try control(NSPopUpButton.self, "alerts.style", in: root)
+        XCTAssertFalse(volume.isHiddenOrHasHiddenAncestor)
+        XCTAssertEqual(volume.integerValue, 100)
+        XCTAssertEqual(style.indexOfSelectedItem, 1)
+        for level in [0, 1, 100, 57] {
+            volume.integerValue = level
+            XCTAssertTrue(volume.sendAction(volume.action, to: volume.target))
+            XCTAssertEqual(volume.accessibilityValueDescription(), L10n.percentage(level))
+            XCTAssertEqual(BatteryTonePreferences.load(), .init(volume: level, subtle: true))
+        }
+        style.selectItem(at: 0)
+        XCTAssertTrue(style.sendAction(style.action, to: style.target))
+        XCTAssertEqual(BatteryTonePreferences.load(), .init(volume: 57, subtle: false))
+        try render(root, named: "settings-volume")
         disclosure.performClick(nil)
         root.layoutSubtreeIfNeeded()
         XCTAssertFalse(BatteryAlertOptions.load().enabled)
-        let volume = try control(NSSlider.self, "alerts.volume", in: root)
-        XCTAssertEqual(volume.integerValue, 100)
+        XCTAssertEqual(volume.integerValue, 57)
         volume.integerValue = 60
         XCTAssertTrue(volume.sendAction(volume.action, to: volume.target))
         for (name, index) in [("style", 1), ("time", 2)] {
@@ -348,8 +363,11 @@ final class SettingsVisualTests: XCTestCase {
         controller.presentAuthorization(.authorized)
         root.layoutSubtreeIfNeeded()
         try render(root, named: "settings-extra-alerts")
+        let time = try control(NSPopUpButton.self, "alerts.time", in: root)
         disclosure.performClick(nil)
-        XCTAssertFalse(volume.isDescendant(of: root))
+        XCTAssertFalse(time.isDescendant(of: root))
+        XCTAssertTrue(volume.isDescendant(of: root))
+        XCTAssertTrue(style.isDescendant(of: root))
     }
 
     func testNotificationPermissionBanner() throws {
