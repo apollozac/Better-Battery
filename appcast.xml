@@ -3,6 +3,24 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.1</title>
+            <pubDate>Fri, 25 Dec 2026 18:24:57 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>63</sparkle:version>
+            <sparkle:shortVersionString>2.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Open <strong>Battery History</strong> to see the last 24 hours of charge levels, starting with readings from this update. You can also see battery use while the display is off, separate from sleep.</p>
+<ul>
+<li><strong>Check Power</strong> shows your Mac’s power draw in watts when available and what’s keeping your Mac or its display awake.</li>
+<li><strong>Measure Apps</strong> takes a 2.5-second sample to estimate CPU power by app. It excludes display and GPU power.</li>
+<li><strong>Export History</strong> saves your battery history as CSV or JSON.</li>
+</ul>
+<p>History uses existing battery readings. Diagnostics run only when you ask, and app names and results are never saved or exported.</p>
+<p>Prefer the older menu bar look? Choose <strong>Appearance → Tahoe</strong> for a compact percentage to the left of a Classic battery with a translucent outline.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.1/Better-Battery.zip" length="4320837" type="application/octet-stream" sparkle:edSignature="pGPqtcdzN1eIv70JFCqbF0UOkOSSBHbj7F+fzGDLom51Jmg6TdNySQ2HnOpJCpejpXGHmLUzYjG95LdIhWrRCw=="/>
+        </item>
+        <item>
             <title>2.0.1</title>
             <pubDate>Fri, 25 Dec 2026 17:02:19 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -32,24 +50,6 @@
 </ul>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.0/Better-Battery.zip" length="4255467" type="application/octet-stream" sparkle:edSignature="synpFiz9BO4MHkSCNEKsSxCJDHB95YFUUJsyye1FtFwzh9wHdQZkWRDJOvpFhGTxi5JhhJ0xTw5QEAErFijdAw=="/>
-        </item>
-        <item>
-            <title>1.9</title>
-            <pubDate>Mon, 21 Dec 2026 21:27:20 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>56</sparkle:version>
-            <sparkle:shortVersionString>1.9</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<ul>
-  <li>Choose when to show the percentage: always, below 50% or 20%, on battery, or while charging.</li>
-  <li>Save your own configurations alongside the seven presets. Switching looks leaves your alerts and login settings alone.</li>
-  <li>Add a lightning bolt or plug to Number Only to tell charging from being plugged in.</li>
-  <li>Click the indicator to see Low Power Mode, time since unplugging, your next charge alert, and the adapter rating when available.</li>
-  <li>All four alert tones are louder without changing your Mac’s volume settings.</li>
-  <li>Settings takes up less space on smaller displays.</li>
-</ul>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v1.9/Better-Battery.zip" length="3533329" type="application/octet-stream" sparkle:edSignature="JjHXnZ1t4l7azkLphrYOwFlHNaO+PFMWQNVKd/KSvbfvix4dYgvOd7wnceV2JItsnLVKxSlFgFzvM8aOwHabAw=="/>
         </item>
     </channel>
 </rss>
