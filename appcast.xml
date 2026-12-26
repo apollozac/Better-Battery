@@ -3,6 +3,19 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.1.1</title>
+            <pubDate>Fri, 25 Dec 2026 18:57:54 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>64</sparkle:version>
+            <sparkle:shortVersionString>2.1.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Better Battery’s four alert tones are now louder, with the same pitches and timing.</p>
+<p>Open <strong>Settings → Notifications</strong> to adjust <strong>Alert volume</strong> in 1% steps, choose Prominent or Subtle, and try <strong>Test Notification</strong>. Set the slider to 0% for silent alerts.</p>
+<p>Your existing volume and tone style are preserved. The slider only affects Better Battery, and your Mac’s volume and Focus settings still apply.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.1.1/Better-Battery.zip" length="4331300" type="application/octet-stream" sparkle:edSignature="EmgRhdWXXR2GAulXv6LzyBMzvUeDDd+CNWGScH7I7HAOVMjJzM00R60q4eH5PH+7ZnUIjyKO5H253yI+UswUDA=="/>
+        </item>
+        <item>
             <title>2.1</title>
             <pubDate>Fri, 25 Dec 2026 18:24:57 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -31,25 +44,6 @@
 <p>The charge level, lightning bolt, and plug stay solid. The option is off by default, and High-contrast fill always keeps the outline solid.</p>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.0.1/Better-Battery.zip" length="4258037" type="application/octet-stream" sparkle:edSignature="sN5WvAjxulemuJwKrDuvtv42Yas75gViEdXTZxFwU6ZdDQE6k6XWO72XyQZ6MGyByL7oBOLMBDFWw041xQK8Dg=="/>
-        </item>
-        <item>
-            <title>2.0</title>
-            <pubDate>Tue, 22 Dec 2026 07:50:40 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>61</sparkle:version>
-            <sparkle:shortVersionString>2.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<ul>
-  <li>Show the percentage, time remaining, both together, or the estimated time your Mac will be empty or fully charged.</li>
-  <li>Use Adaptive to switch layouts automatically as the battery drains, Low Power Mode turns on, or you plug in. It’s off by default.</li>
-  <li>Try four new battery designs: Legacy, Minimal, Vertical, and Segmented. Choose rounded or monospaced digits, too.</li>
-  <li>Click the indicator to switch looks, see what you’ve used since unplugging, or open Battery History.</li>
-  <li>See seven days of awake battery use, recent unplugged sessions, and overnight battery loss. History stays on your Mac and adds no polling.</li>
-  <li>Adjust alert volume, choose Prominent or Subtle tones, and opt into alerts for slow charging, power disconnects, time remaining, and critically low battery reminders.</li>
-  <li>Look for the new silver charging plug icon. Open Settings → General → Set Up Better Battery to try the new setup at any time.</li>
-</ul>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.0/Better-Battery.zip" length="4255467" type="application/octet-stream" sparkle:edSignature="synpFiz9BO4MHkSCNEKsSxCJDHB95YFUUJsyye1FtFwzh9wHdQZkWRDJOvpFhGTxi5JhhJ0xTw5QEAErFijdAw=="/>
         </item>
     </channel>
 </rss>
