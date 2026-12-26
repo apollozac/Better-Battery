@@ -3,6 +3,19 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.3.1</title>
+            <pubDate>Sat, 26 Dec 2026 01:13:52 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>67</sparkle:version>
+            <sparkle:shortVersionString>2.3.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Will your battery last until your next meeting? Meet <strong>Battery Buddy</strong> in <strong>Settings → Experimental</strong>. B.B. can help you plan your next charge, compare today’s usage with recent days, and check which apps are busy when you ask.</p>
+<p>B.B. is off by default and still in development. Features may change. If you try it, choose <strong>Send Feedback…</strong> in Experimental to let me know what you think.</p>
+<p>The menu bar menu is simpler, too. Choose <strong>Settings → General</strong> for presets and customization, <strong>History</strong> for battery charts, and <strong>Notifications → More alerts</strong> for a one-time alert.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.1/Better-Battery.zip" length="4665986" type="application/octet-stream" sparkle:edSignature="eMv1qxGgQvgcjppGIDZXgSinwHF8SWJziDRfnI1yhhUpEVN0/u3zBRaWaJOA06b8eDzcldXaMmi7Vmf3+FJ6Dw=="/>
+        </item>
+        <item>
             <title>2.3</title>
             <pubDate>Fri, 25 Dec 2026 21:04:19 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -35,19 +48,6 @@
 <p>History stays on your Mac and uses existing battery readings. No extra polling.</p>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.2/Better-Battery.zip" length="4367812" type="application/octet-stream" sparkle:edSignature="6CnGE+Ue1lj9BHUel22x+Ucp0YPCzmwk0UnOkCsBl4kQF8o9/tfg1Jp9EP81WHSWtKLp3UJ6p3XH6LLI43N2CQ=="/>
-        </item>
-        <item>
-            <title>2.1.1</title>
-            <pubDate>Fri, 25 Dec 2026 18:57:54 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>64</sparkle:version>
-            <sparkle:shortVersionString>2.1.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<p>Better Battery’s four alert tones are now louder, with the same pitches and timing.</p>
-<p>Open <strong>Settings → Notifications</strong> to adjust <strong>Alert volume</strong> in 1% steps, choose Prominent or Subtle, and try <strong>Test Notification</strong>. Set the slider to 0% for silent alerts.</p>
-<p>Your existing volume and tone style are preserved. The slider only affects Better Battery, and your Mac’s volume and Focus settings still apply.</p>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.1.1/Better-Battery.zip" length="4331300" type="application/octet-stream" sparkle:edSignature="EmgRhdWXXR2GAulXv6LzyBMzvUeDDd+CNWGScH7I7HAOVMjJzM00R60q4eH5PH+7ZnUIjyKO5H253yI+UswUDA=="/>
         </item>
     </channel>
 </rss>
