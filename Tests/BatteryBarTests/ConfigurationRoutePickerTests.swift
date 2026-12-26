@@ -13,22 +13,22 @@ final class ConfigurationRoutePickerTests: XCTestCase {
         let before = BatteryPreviewAppearance.current
         let picker = ConfigurationRoutePicker()
         let tabs = buttons(in: picker)
-        XCTAssertEqual(tabs.map(\.title), [L10n.tr("Presets"), L10n.tr("Customize"), L10n.tr("App")])
+        XCTAssertEqual(tabs.map(\.title), [L10n.tr("Presets"), L10n.tr("Customize")])
         XCTAssertEqual(picker.selectedIndex, 0)
-        XCTAssertEqual(tabs.map(\.state), [.on, .off, .off])
+        XCTAssertEqual(tabs.map(\.state), [.on, .off])
         XCTAssertTrue(tabs.allSatisfy { !$0.isBordered && $0.acceptsFirstResponder && $0.accessibilityRole() == .radioButton })
         var changes: [Int] = []
         picker.onSelect = { changes.append($0) }
         tabs[1].performClick(nil)
         XCTAssertEqual(picker.selectedIndex, 1)
-        XCTAssertEqual(tabs.map(\.state), [.off, .on, .off])
+        XCTAssertEqual(tabs.map(\.state), [.off, .on])
         XCTAssertEqual(changes, [1])
         XCTAssertTrue(tabs[0].accessibilityPerformPress())
         XCTAssertEqual(changes, [1, 0])
         picker.select(1)
         XCTAssertEqual(picker.selectedIndex, 1)
         XCTAssertEqual(changes, [1, 0], "Reflecting selection must not dispatch another navigation action")
-        picker.select(8, notify: true)
+        picker.select(2, notify: true)
         XCTAssertEqual(picker.selectedIndex, 1)
         XCTAssertEqual(changes, [1, 0])
         XCTAssertEqual(BatteryPreviewAppearance.current, before)
@@ -45,12 +45,11 @@ final class ConfigurationRoutePickerTests: XCTestCase {
         picker.onSelect = { changes.append($0) }
         tabs[0].keyDown(with: right)
         XCTAssertEqual(picker.selectedIndex, 1)
-        XCTAssertEqual(tabs.map(\.state), [.off, .on, .off])
+        XCTAssertEqual(tabs.map(\.state), [.off, .on])
         tabs[1].keyDown(with: right)
-        XCTAssertEqual(picker.selectedIndex, 2)
-        XCTAssertEqual(tabs.map(\.state), [.off, .off, .on])
-        tabs[2].keyDown(with: right)
-        XCTAssertEqual(changes, [1, 2], "At the end, navigation must not reselect or emit another callback")
+        XCTAssertEqual(picker.selectedIndex, 1)
+        XCTAssertEqual(tabs.map(\.state), [.off, .on])
+        XCTAssertEqual(changes, [1], "At the end, navigation must not reselect or emit another callback")
     }
 
     func testLocalizedNavigationFitsAndMaintainsItsSizeWhenSelected() {
@@ -59,7 +58,7 @@ final class ConfigurationRoutePickerTests: XCTestCase {
         picker.frame = NSRect(x: 0, y: 0, width: 572, height: 36)
         picker.layoutSubtreeIfNeeded()
         let tabs = buttons(in: picker)
-        XCTAssertEqual(tabs.count, 3)
+        XCTAssertEqual(tabs.count, 2)
         let before = tabs.map(\.frame)
         for tab in tabs {
             XCTAssertTrue(picker.bounds.insetBy(dx: -1, dy: -1).contains(tab.convert(tab.bounds, to: picker)))

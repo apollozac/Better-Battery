@@ -12,6 +12,7 @@ final class ConfigurationRoutePicker: NSView {
 
     private var selection = 0
     private var tabs: [ConfigurationRouteTab] = []
+    private let tabSpacing: CGFloat = 18
 
     init() {
         super.init(frame: .zero)
@@ -20,8 +21,7 @@ final class ConfigurationRoutePicker: NSView {
         setAccessibilityHelp(L10n.tr("Choose a suggestion or set up your indicator manually."))
         let recipes = [
             (L10n.tr("Presets"), "square.grid.2x2", "suggested"),
-            (L10n.tr("Customize"), "slider.horizontal.3", "manual"),
-            (L10n.tr("App"), "gearshape", "app")
+            (L10n.tr("Customize"), "slider.horizontal.3", "manual")
         ]
         tabs = recipes.enumerated().map { index, item in
             let tab = ConfigurationRouteTab(title: item.0, symbol: item.1)
@@ -38,7 +38,7 @@ final class ConfigurationRoutePicker: NSView {
         let row = NSStackView(views: tabs)
         row.orientation = .horizontal
         row.alignment = .centerY
-        row.spacing = 18
+        row.spacing = tabSpacing
         row.translatesAutoresizingMaskIntoConstraints = false
         addSubview(row)
         NSLayoutConstraint.activate([
@@ -62,7 +62,8 @@ final class ConfigurationRoutePicker: NSView {
     }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: tabs.map { $0.intrinsicContentSize.width }.reduce(0, +) + 36, height: 36)
+        let widths = tabs.reduce(CGFloat.zero) { $0 + $1.intrinsicContentSize.width }
+        return NSSize(width: widths + CGFloat(max(0, tabs.count - 1)) * tabSpacing, height: 36)
     }
 
 }

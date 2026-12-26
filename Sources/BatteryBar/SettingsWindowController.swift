@@ -404,7 +404,6 @@ final class SettingsWindowController:
     private let routePicker = ConfigurationRoutePicker()
     private let routeSlot = SettingsContentSlot()
     private var manualContent: NSView?
-    private var appContent: NSView?
     private var iconGroup: NSView?
     private var visibilityRow: NSView?
     private var tableContent: NSView?
@@ -600,7 +599,7 @@ final class SettingsWindowController:
 
     private func refreshLivePreview() {
         let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-        let editingBase = adaptive.enabled && routePicker.selectedIndex != 2
+        let editingBase = adaptive.enabled
             && window?.toolbar?.selectedItemIdentifier == BetterBatterySettingsPane.general.toolbarIdentifier
         let configuration = editingBase ? AppPreferences.baseIndicator :
             adaptive.resolve(AppPreferences.baseIndicator, snapshot: batterySnapshot, lowPower: lowPower)
@@ -659,12 +658,11 @@ final class SettingsWindowController:
         let name = match?.preset.title ?? L10n.tr("Custom")
         let isSaved = saved.contains { $0.appearance == current }
         saveButton.isEnabled = !isSaved
-        let app = routePicker.selectedIndex == 2
-        saveButton.isHidden = app || isSaved
-        deleteButton.isHidden = app || !isSaved
+        saveButton.isHidden = isSaved
+        deleteButton.isHidden = !isSaved
         configurationLabel.toolTip = name
         configurationLabel.stringValue = adaptive.enabled
-            ? (app ? L10n.tr("Adaptive") : L10n.tr("General") + " · " + name)
+            ? L10n.tr("General") + " · " + name
             : L10n.tr("Current: %@", name)
     }
 
@@ -844,16 +842,13 @@ final class SettingsWindowController:
         let appSection = SettingsVisuals.card(appRows, afterHeading: SettingsVisuals.Space.heading)
         appSection.identifier = .init("general.appGroup")
         setupSection.identifier = .init("general.setupGroup")
-        func groups(_ views: [NSView]) -> NSStackView {
-            let stack = sheetSection(views, spacing: SettingsVisuals.Space.section)
-            views.forEach { $0.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
-            return stack
-        }
-        appContent = groups([setupSection, appSection])
-        manualContent = groups([layoutSection, digitsSection, iconSection])
-        manualContent?.identifier = .init("general.manual")
+        let cards = [layoutSection, digitsSection, iconSection]
+        let manual = sheetSection(cards, spacing: SettingsVisuals.Space.section)
+        cards.forEach { $0.widthAnchor.constraint(equalTo: manual.widthAnchor).isActive = true }
+        manual.identifier = .init("general.manual")
+        manualContent = manual
         let header = sheetSection([previewHeaderSection, makeConfigurationSection()], spacing: 4)
-        return SettingsVisuals.page([routeSlot], pinnedHeader: header, grouped: true)
+        return SettingsVisuals.page([routeSlot, setupSection, appSection], pinnedHeader: header, grouped: true)
     }
 
     private func actionRow(_ buttons: [NSButton], spread: Bool = false) -> NSStackView {
@@ -993,12 +988,7 @@ final class SettingsWindowController:
     }
 
     private func showConfigurationRoute() {
-        let content = switch routePicker.selectedIndex {
-        case 1: manualContent
-        case 2: appContent
-        default: tableContent
-        }
-        routeSlot.show(content)
+        routeSlot.show(routePicker.selectedIndex == 1 ? manualContent : tableContent)
         guard let scroll = routeSlot.enclosingScrollView else { return }
         refreshGeneralControls()
         window?.contentView?.layoutSubtreeIfNeeded()
@@ -1034,10 +1024,8 @@ final class SettingsWindowController:
     private func refreshExamples() {
         let base = AppPreferences.baseIndicator
         for preview in examplePreviews {
-            let layout = routePicker.selectedIndex == 2
-                ? adaptive.resolve(base, snapshot: preview.snapshot, lowPower: false) : base
             preview.maximumWidth = 96
-            preview.show(layout, snapshot: preview.snapshot, at: readingDate)
+            preview.show(base, snapshot: preview.snapshot, at: readingDate)
         }
     }
 

@@ -76,7 +76,9 @@ signed with Developer ID and notarized by Apple.
   power without charging, including when the battery is full.
 - On first launch, compare indicators, optionally hide Apple's battery
   and choose alerts. **Finish** applies your choices. Skip or close to discard
-  the draft. Replay setup from **Settings → General → App → Set Up Better Battery…**.
+  the draft. In **Settings → General**, scroll below Presets or Customize to
+  **Set Up Better Battery…**. Open at Login, the version number, tips, and
+  Check for Updates are just below it.
   If you can't find the menu bar icon, open Better Battery again from Finder
   or Spotlight to bring setup or Settings forward.
 - Compare nine looks in **General → Presets** or fine-tune the indicator
@@ -188,7 +190,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.3.1
+./script/generate_appcast.sh 2.3.2
 ```
 
 ## Privacy

@@ -104,6 +104,8 @@ checks=(
     SettingsVisualTests/testAllPanesLayOutAndRender
     SettingsVisualTests/testPresetSamplesAreFixedAndComparisonColumnsAlignWithoutClipping
     SettingsVisualTests/testCompactLiveHeaderAndAllPresetsFitTheInitialViewportWithoutOverlap
+    ConfigurationRoutePickerTests/testArrowKeysNavigateAndKeepSelectionSingle
+    SettingsVisualTests/testGeneralSetupAndAppFollowBothAppearanceChoices
     SettingsVisualTests/testConfigurationRoutesPreserveAppearance
     SettingsVisualTests/testManualGroupsHaveDistinctSurfacesAndReadableControls
     SettingsVisualTests/testLegibilityAidsSurvivePresetChangesAndActualSizeFits

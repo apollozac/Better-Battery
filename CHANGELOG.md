@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.2
+
+- In Settings → General, scroll below Presets or Customize to replay setup, hide Apple’s battery, change Open at Login, check for updates, or leave a tip. There’s no separate App tab anymore.
+
 ## 2.3.1
 
 - Meet B.B. in Settings → Experimental. Battery Buddy is an optional companion that compares recent battery use, helps you plan your next charge, and checks power and apps on request. Give B.B. a Dock icon if you like.
