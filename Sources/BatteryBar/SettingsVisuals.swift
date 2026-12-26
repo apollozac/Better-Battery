@@ -287,6 +287,7 @@ final class SettingsPresetButton: NSButton {
         let recipe = preset.appearance
         let details = [
             recipe.percentageOnly ? L10n.tr("Percentage Only") : recipe.design.title,
+            recipe.design.hasOutline && !recipe.percentageOnly && recipe.translucentOutline == true ? L10n.tr("Translucent outline") : nil,
             recipe.percentageOnly ? nil : recipe.position.title,
             recipe.percentageOnly ? nil : L10n.tr(recipe.reversed ? "Tip on Left" : "Tip on Right"),
             recipe.percentageOnly ? nil : recipe.chargingStyle.title,
@@ -327,7 +328,7 @@ final class SettingsPresetButton: NSButton {
             content.topAnchor.constraint(equalTo: topAnchor),
             content.bottomAnchor.constraint(equalTo: bottomAnchor),
             // Leave room for two lines of translated text and the full-size samples.
-            heightAnchor.constraint(equalToConstant: 42)
+            heightAnchor.constraint(equalToConstant: 40)
         ])
         refresh(current: .current)
     }
@@ -582,7 +583,8 @@ enum SettingsVisuals {
 
     static func page(_ cards: [NSView], pinnedHeader: NSView, grouped: Bool = false) -> NSView {
         let root = SettingsDocumentView(grouped: grouped)
-        let scroll = page(cards, topInset: Space.section - Space.related, grouped: grouped)
+        // The pinned preview already separates the grouped sections from the scroll view.
+        let scroll = page(cards, topInset: grouped ? 0 : Space.section - Space.related, grouped: grouped)
         pinnedHeader.translatesAutoresizingMaskIntoConstraints = false
         scroll.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(pinnedHeader)

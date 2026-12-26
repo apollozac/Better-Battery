@@ -1,6 +1,7 @@
 /* Better Battery — Simplified Chinese. Candidate translation for native-speaker review. */
 "Modern" = "现代";
 "Classic" = "经典";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "当前电量＋闪电";
 "Full Battery + Bolt" = "满格电池＋闪电";
 "Right of Battery" = "电池右侧";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "应用所选设置，并在 macOS 提示时允许通知。";
 "Keep current settings" = "保留当前设置";
 "Your settings haven’t changed." = "你的设置未更改。";
+
+"Last 24 hours" = "过去 24 小时";
+"Now" = "现在";
+"Screen off on battery" = "电池供电时的息屏时长";
+"Power & Activity" = "功耗与活动";
+"Check Power" = "检查功耗";
+"Power draw" = "功耗";
+"Preventing system sleep" = "阻止系统睡眠";
+"Preventing display sleep" = "阻止显示器睡眠";
+"None" = "无";
+"Measure Apps" = "测量应用功耗";
+"Estimated CPU power by app" = "各应用的估算 CPU 功耗";
+"Measuring…" = "正在测量…";
+"No significant CPU use detected." = "未检测到明显的 CPU 占用。";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "可按需检查功耗并查看哪些进程阻止了睡眠。各应用的估算值不包括显示器和 GPU 的功耗。";
+"Export History…" = "导出历史记录…";
+"%@ W" = "%@ 瓦";

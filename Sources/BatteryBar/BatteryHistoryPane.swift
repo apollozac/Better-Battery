@@ -1,11 +1,17 @@
 import AppKit
 
-/// A read-only view of the status controller's observations. Nothing here reads
-/// the battery or asks for updates while the window is open.
+enum HistoryExport: Int, CaseIterable {
+    case csv, json
+}
+
+/// History only consumes existing observations. Diagnostics are separate user actions.
 @MainActor
 final class BatteryHistoryPane {
     let view: NSView
+    let diagnostics: PowerActivityCard
     private let awake = BatteryHistoryPane.value()
+    private let screenOff = BatteryHistoryPane.value()
+    private let timeline = ChargeTimelineView()
     private let used = BatteryHistoryPane.value()
     private let rate = BatteryHistoryPane.value()
     private let chart = UsageWeekView()
@@ -22,19 +28,35 @@ final class BatteryHistoryPane {
         return field
     }
 
-    init(target: AnyObject, healthAction: Selector) {
+    init(target: AnyObject, healthAction: Selector, exportAction: Selector, diagnostics: PowerActivityCard) {
+        self.diagnostics = diagnostics
         let health = NSButton(title: L10n.tr("Battery Health"), target: target, action: healthAction)
         health.controlSize = .small
         health.imagePosition = .imageTrailing
         health.image = NSImage(systemSymbolName: "chevron.forward", accessibilityDescription: nil)
-        let heading = NSStackView(views: [SettingsVisuals.heading("Today", symbol: "sun.max"), NSView(), health])
+        let export = NSPopUpButton(frame: .zero, pullsDown: true)
+        export.identifier = .init("history.export")
+        export.controlSize = .small
+        export.addItem(withTitle: L10n.tr("Export History…"))
+        for format in HistoryExport.allCases {
+            let item = NSMenuItem(title: format == .csv ? "CSV…" : "JSON…", action: exportAction, keyEquivalent: "")
+            item.target = target
+            item.tag = format.rawValue
+            export.menu?.addItem(item)
+        }
+        let heading = NSStackView(views: [SettingsVisuals.heading("Today", symbol: "sun.max"), NSView(), export])
         heading.alignment = .centerY
+        let timelineRow = NSStackView(views: [timeline])
+        timeline.widthAnchor.constraint(equalTo: timelineRow.widthAnchor).isActive = true
+        screenOff.identifier = .init("history.screenOff")
         let chartRow = NSStackView(views: [chart])
         chart.widthAnchor.constraint(equalTo: chartRow.widthAnchor).isActive = true
         let summary = SettingsVisuals.card([
             heading, SettingsVisuals.row("Awake on battery", control: awake),
+            SettingsVisuals.row("Screen off on battery", control: screenOff),
             SettingsVisuals.row("Battery used", control: used),
             SettingsVisuals.row("Average drain", control: rate), rateNote,
+            SettingsVisuals.label("Last 24 hours", size: 11, weight: .medium, secondary: true), timelineRow,
             SettingsVisuals.label("Last 7 days", size: 11, weight: .medium, secondary: true), chartRow
         ], spacing: 7, afterHeading: 10)
         summary.identifier = .init("history.today")
@@ -48,13 +70,25 @@ final class BatteryHistoryPane {
         sleepCard.identifier = .init("history.sleep")
         sessionCard.identifier = .init("history.sessions")
         let note = SettingsVisuals.label("Recorded locally from power changes. No extra polling.", size: 11, secondary: true)
-        view = SettingsVisuals.page([summary, sleepCard, sessionCard, note], grouped: true)
+        let footer = NSStackView(views: [note, NSView(), health])
+        footer.alignment = .centerY
+        footer.heightAnchor.constraint(greaterThanOrEqualTo: note.heightAnchor).isActive = true
+        view = SettingsVisuals.page([summary, diagnostics.view, sleepCard, sessionCard, footer], grouped: true)
+        view.identifier = .init("history.page")
     }
 
     func update(_ journal: BatteryUsageJournal, now: Date = Date()) {
         let week = journal.week(ending: now)
         let today = week.last ?? nil
         awake.stringValue = today.map { Self.duration($0.seconds) } ?? "—"
+        if let today, today.screenOffSeconds > 0 {
+            // A short display sleep can be timed even without two readings inside it.
+            let drop = today.screenOffUsed > 0 ? " · " + L10n.percentage(today.screenOffUsed) : ""
+            screenOff.stringValue = Self.duration(today.screenOffSeconds) + drop
+        } else {
+            screenOff.stringValue = "—"
+        }
+        timeline.update(journal.timeline(ending: now), ending: now)
         used.stringValue = today.map { L10n.percentage($0.used) } ?? "—"
         rate.stringValue = today?.rate.map {
             let value = ($0 / 100).formatted(.percent.precision(.fractionLength(0...1)).locale(L10n.formattingLocale))

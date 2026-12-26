@@ -1,4 +1,5 @@
 import AppKit
+import UniformTypeIdentifiers
 import UserNotifications
 
 @MainActor
@@ -365,8 +366,10 @@ final class SettingsWindowController:
 
     private lazy var generalView = makeGeneralView()
     private lazy var notificationsView = makeNotificationsView()
-    private var usage = BatteryUsageJournal()
-    private lazy var historyPane = BatteryHistoryPane(target: self, healthAction: #selector(selectBatteryHealthPane))
+    private let historySource: () -> BatteryUsageJournal
+    private let makeDiagnostics: @MainActor () -> PowerActivityCard
+    private lazy var historyPane = BatteryHistoryPane(target: self, healthAction: #selector(selectBatteryHealthPane),
+                                                      exportAction: #selector(exportHistory(_:)), diagnostics: makeDiagnostics())
     private lazy var healthPane = BatteryHealthPane(cycleLimit: BatteryCycleLimit.current, target: self,
                                                     supportAction: #selector(openBatteryCycleSupport))
     private var healthRefreshInProgress = false
@@ -376,8 +379,12 @@ final class SettingsWindowController:
         notificationManager: BatteryNotificationManager?,
         batterySnapshot: BatterySnapshot? = nil,
         readingDate: Date = Date(),
-        applicationInfo: [String: Any] = Bundle.main.infoDictionary ?? [:]
+        applicationInfo: [String: Any] = Bundle.main.infoDictionary ?? [:],
+        historySource: @escaping () -> BatteryUsageJournal = { BatteryUsageJournal() },
+        makeDiagnostics: @escaping @MainActor () -> PowerActivityCard = { PowerActivityCard() }
     ) {
+        self.historySource = historySource
+        self.makeDiagnostics = makeDiagnostics
         self.batteryHealthCache = batteryHealthCache
         self.applicationInfo = applicationInfo
         self.notificationManager = notificationManager
@@ -422,6 +429,7 @@ final class SettingsWindowController:
     }
 
     func windowWillClose(_ notification: Notification) {
+        endHistorySession()
         onClose?()
     }
 
@@ -478,10 +486,34 @@ final class SettingsWindowController:
         adaptivePane?.highlight(batterySnapshot)
     }
 
-    func updateHistory(_ journal: BatteryUsageJournal) {
-        usage = journal
-        if window?.toolbar?.selectedItemIdentifier == BetterBatterySettingsPane.history.toolbarIdentifier {
-            historyPane.update(usage)
+    func updateHistory() {
+        if window?.contentView?.identifier?.rawValue == "history.page" {
+            historyPane.update(historySource())
+        }
+    }
+
+    func endHistorySession() {
+        // The toolbar selection may have already changed when its action runs.
+        if window?.contentView?.identifier?.rawValue == "history.page" {
+            historyPane.diagnostics.reset()
+        }
+    }
+
+    @objc private func exportHistory(_ sender: NSMenuItem) {
+        guard let window, let format = HistoryExport(rawValue: sender.tag) else { return }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [format == .json ? .json : .commaSeparatedText]
+        panel.nameFieldStringValue = "Better Battery." + (format == .json ? "json" : "csv")
+        panel.beginSheetModal(for: window) { [weak self] response in
+            guard response == .OK, let url = panel.url, let self else { return }
+            do {
+                // Never change the destination after macOS has checked for an existing file.
+                let usage = self.historySource()
+                let data = format == .json ? try usage.exportJSON() : Data(usage.exportCSV().utf8)
+                try data.write(to: url, options: .atomic)
+            } catch {
+                NSAlert(error: error).beginSheetModal(for: window)
+            }
         }
     }
 
@@ -550,6 +582,7 @@ final class SettingsWindowController:
     }
 
     func selectPane(_ pane: BetterBatterySettingsPane) {
+        if pane != .history { endHistorySession() }
         window?.title = pane.title
         window?.toolbar?.selectedItemIdentifier = pane.toolbarIdentifier
         switch pane {
@@ -582,7 +615,7 @@ final class SettingsWindowController:
         case .notifications:
             refreshNotificationControls()
         case .history:
-            historyPane.update(usage)
+            updateHistory()
         case .batteryHealth:
             refreshBatteryHealthIfNeeded()
         }
@@ -756,7 +789,7 @@ final class SettingsWindowController:
         routePicker.setAccessibilityHelp(L10n.tr("Choose a suggestion or set up your indicator manually."))
         routePicker.onSelect = { [weak self] _ in self?.showConfigurationRoute() }
         rebuildTable()
-        let section = sheetSection([header, routePicker, routeSlot], spacing: SettingsVisuals.Space.related)
+        let section = sheetSection([header, routePicker, routeSlot], spacing: 4)
         routePicker.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
         routeSlot.widthAnchor.constraint(equalTo: section.widthAnchor).isActive = true
         return section

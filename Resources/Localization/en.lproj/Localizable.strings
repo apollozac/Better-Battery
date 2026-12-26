@@ -2,6 +2,7 @@
 "Tip the Developer…" = "Tip the Developer…";
 "Modern" = "Modern";
 "Classic" = "Classic";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Battery Level + Bolt";
 "Full Battery + Bolt" = "Full Battery + Bolt";
 "Right of Battery" = "Right of Battery";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Apply your choices and allow notifications when macOS asks.";
 "Keep current settings" = "Keep current settings";
 "Your settings haven’t changed." = "Your settings haven’t changed.";
+
+"Last 24 hours" = "Last 24 hours";
+"Now" = "Now";
+"Screen off on battery" = "Screen off on battery";
+"Power & Activity" = "Power & Activity";
+"Check Power" = "Check Power";
+"Power draw" = "Power draw";
+"Preventing system sleep" = "Preventing system sleep";
+"Preventing display sleep" = "Preventing display sleep";
+"None" = "None";
+"Measure Apps" = "Measure Apps";
+"Estimated CPU power by app" = "Estimated CPU power by app";
+"Measuring…" = "Measuring…";
+"No significant CPU use detected." = "No significant CPU use detected.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Check power draw and sleep blockers on demand. App estimates exclude display and GPU power.";
+"Export History…" = "Export History…";
+"%@ W" = "%@ W";

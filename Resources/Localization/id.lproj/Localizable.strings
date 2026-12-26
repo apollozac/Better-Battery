@@ -2,6 +2,7 @@
 "Tip the Developer…" = "Beri Tip kepada Pengembang…";
 "Modern" = "Modern";
 "Classic" = "Klasik";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Level Baterai + Petir";
 "Full Battery + Bolt" = "Baterai Penuh + Petir";
 "Right of Battery" = "Di Kanan Baterai";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Terapkan pilihan Anda dan izinkan pemberitahuan saat diminta oleh macOS.";
 "Keep current settings" = "Pertahankan pengaturan saat ini";
 "Your settings haven’t changed." = "Pengaturan Anda tidak berubah.";
+
+"Last 24 hours" = "24 jam terakhir";
+"Now" = "Sekarang";
+"Screen off on battery" = "Layar mati saat memakai baterai";
+"Power & Activity" = "Daya dan Aktivitas";
+"Check Power" = "Periksa Daya";
+"Power draw" = "Konsumsi daya";
+"Preventing system sleep" = "Mencegah Mac tidur";
+"Preventing display sleep" = "Mencegah layar tidur";
+"None" = "Tidak ada";
+"Measure Apps" = "Ukur Daya App";
+"Estimated CPU power by app" = "Perkiraan daya CPU per app";
+"Measuring…" = "Mengukur…";
+"No significant CPU use detected." = "Tidak terdeteksi penggunaan CPU yang signifikan.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Periksa konsumsi daya dan apa yang mencegah Mac tidur kapan pun Anda mau. Perkiraan per app tidak mencakup konsumsi daya layar dan GPU.";
+"Export History…" = "Ekspor Riwayat…";
+"%@ W" = "%@ W";

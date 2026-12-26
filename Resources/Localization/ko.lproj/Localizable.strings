@@ -1,6 +1,7 @@
 /* Better Battery — Korean. Candidate translation for native-speaker review. */
 "Modern" = "모던";
 "Classic" = "클래식";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "현재 잔량 + 번개";
 "Full Battery + Bolt" = "가득 찬 배터리 + 번개";
 "Right of Battery" = "배터리 오른쪽";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "선택한 내용을 적용하고 macOS에서 알림 권한을 요청하면 허용하세요.";
 "Keep current settings" = "현재 설정 유지";
 "Your settings haven’t changed." = "설정이 변경되지 않았습니다.";
+
+"Last 24 hours" = "지난 24시간";
+"Now" = "지금";
+"Screen off on battery" = "배터리 사용 중 화면이 꺼진 시간";
+"Power & Activity" = "전력 및 활동";
+"Check Power" = "전력 확인";
+"Power draw" = "소비 전력";
+"Preventing system sleep" = "Mac 잠자기 방지";
+"Preventing display sleep" = "디스플레이 잠자기 방지";
+"None" = "없음";
+"Measure Apps" = "앱별 측정";
+"Estimated CPU power by app" = "앱별 예상 CPU 소비 전력";
+"Measuring…" = "측정 중…";
+"No significant CPU use detected." = "CPU 사용량이 많은 앱이 감지되지 않았습니다.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "필요할 때 소비 전력과 잠자기를 방해하는 항목을 확인하세요. 앱별 추정치에는 디스플레이와 GPU의 소비 전력이 포함되지 않습니다.";
+"Export History…" = "기록 내보내기…";
+"%@ W" = "%@W";

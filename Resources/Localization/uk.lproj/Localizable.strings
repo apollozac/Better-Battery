@@ -2,6 +2,7 @@
 "Tip the Developer…" = "Підтримати розробника…";
 "Modern" = "Сучасний";
 "Classic" = "Класичний";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Рівень заряду + блискавка";
 "Full Battery + Bolt" = "Заповнений значок + блискавка";
 "Right of Battery" = "Праворуч від акумулятора";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Застосуйте свій вибір і дозвольте сповіщення, коли macOS запитає про це.";
 "Keep current settings" = "Залишити поточні параметри";
 "Your settings haven’t changed." = "Ваші параметри не змінилися.";
+
+"Last 24 hours" = "Останні 24 години";
+"Now" = "Зараз";
+"Screen off on battery" = "Екран вимкнено на батареї";
+"Power & Activity" = "Живлення й активність";
+"Check Power" = "Перевірити живлення";
+"Power draw" = "Споживана потужність";
+"Preventing system sleep" = "Не дають Mac перейти в режим сну";
+"Preventing display sleep" = "Не дають дисплею перейти в режим сну";
+"None" = "Немає";
+"Measure Apps" = "Оцінити програми";
+"Estimated CPU power by app" = "Орієнтовна потужність ЦП за програмами";
+"Measuring…" = "Вимірювання…";
+"No significant CPU use detected." = "Значного навантаження на ЦП не виявлено.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "За потреби перевірте споживану потужність і дізнайтеся, що заважає переходу в режим сну. Оцінки для програм не враховують споживання енергії дисплеєм і графічним процесором.";
+"Export History…" = "Експортувати історію…";
+"%@ W" = "%@ Вт";

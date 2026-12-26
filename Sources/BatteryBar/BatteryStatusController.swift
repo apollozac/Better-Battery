@@ -107,6 +107,10 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         configurePowerSourceNotifications()
         NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(systemWillSleep),
             name: NSWorkspace.willSleepNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(screensDidSleep),
+            name: NSWorkspace.screensDidSleepNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(screensDidWake),
+            name: NSWorkspace.screensDidWakeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(willTerminate),
             name: NSApplication.willTerminateNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(powerModeChanged),
@@ -303,7 +307,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         readingDate = Date()
         usage.observe(currentSnapshot, now: readingDate)
         setupController?.update(currentSnapshot, at: readingDate)
-        settingsWindowController?.updateHistory(usage)
+        settingsWindowController?.updateHistory()
         settingsWindowController?.updateBatterySnapshot(currentSnapshot, at: readingDate)
         updateSafetyRefreshTimer(for: currentSnapshot)
         if let snapshot = currentSnapshot {
@@ -421,6 +425,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
     @objc private func systemWillSleep() {
+        settingsWindowController?.endHistorySession()
         notificationManager.resetForSleep()
         usage.willSleep()
     }
@@ -428,6 +433,14 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     @objc private func systemDidWake() {
         usage.didWake()
         refresh()
+    }
+
+    @objc private func screensDidSleep() {
+        usage.screenDidSleep()
+    }
+
+    @objc private func screensDidWake() {
+        usage.screenDidWake()
     }
 
     @objc private func displayModeDidChange() {
@@ -499,7 +512,8 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             controller = SettingsWindowController(
                 batteryHealthCache: batteryHealthCache,
                 notificationManager: notificationManager,
-                batterySnapshot: latestSnapshot, readingDate: readingDate
+                batterySnapshot: latestSnapshot, readingDate: readingDate,
+                historySource: { [weak self] in self?.usage ?? BatteryUsageJournal() }
             )
 #if !APP_STORE
             if let updaterController {
@@ -519,7 +533,6 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             }
             settingsWindowController = controller
         }
-        controller.updateHistory(usage)
         controller.showSettings(pane)
     }
 

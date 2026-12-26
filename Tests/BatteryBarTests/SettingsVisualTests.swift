@@ -9,15 +9,90 @@ private final class VisualTestUpdater: NSObject {
 
 @MainActor
 final class SettingsVisualTests: XCTestCase {
+    func testHistoryDiagnosticsOnlyRunOnRequestAndResetWhenLeaving() async throws {
+        _ = NSApplication.shared
+        var powerReads = 0
+        var appReads = 0
+        var journal = BatteryUsageJournal()
+        let now = Date()
+        for step in 0...288 where !(85..<122).contains(step) {
+            let charging = (147..<190).contains(step)
+            let level = step < 147 ? 96 - step / 2 : charging ? 23 + (step - 147) * 7 / 4 : 98 - (step - 190) / 2
+            let date = now - Double(288 - step) * 300
+            if step == 265 { journal.screenDidSleep(at: date) }
+            if step == 284 { journal.screenDidWake(at: date) }
+            journal.observe(.init(percentage: level, isCharging: charging, isConnectedToPower: charging,
+                                  minutesRemaining: nil), now: date)
+        }
+        let controller = makeGeometryController(historySource: { journal }, makeDiagnostics: {
+            PowerActivityCard(readPower: {
+                powerReads += 1
+                return .init(sampledAt: now, watts: 14.2, sleepBlockers: [
+                    .init(name: "Video Conference, Music, Audio Capture", preventsSystemSleep: true),
+                    .init(name: "Movie Player", preventsSystemSleep: false)
+                ])
+            }, readApps: {
+                appReads += 1
+                return .init(sampledAt: now, apps: [.init(name: "Photo Studio", watts: 1.8),
+                                                     .init(name: "Music", watts: 0.2)])
+            })
+        })
+        defer { controller.close() }
+        let window = try XCTUnwrap(controller.window)
+        window.appearance = NSAppearance(named: ProcessInfo.processInfo.environment["BETTER_BATTERY_PREVIEW_APPEARANCE"] == "dark" ? .darkAqua : .aqua)
+        controller.selectPane(.history)
+        let root = try XCTUnwrap(window.contentView as? NSScrollView)
+        let document = try XCTUnwrap(root.documentView)
+        let check = try control(NSButton.self, "history.checkPower", in: document)
+        let measure = try control(NSButton.self, "history.measureApps", in: document)
+        let menu = try control(NSPopUpButton.self, "history.export", in: document)
+        XCTAssertEqual(menu.itemTitles.dropFirst().map { $0 }, ["CSV…", "JSON…"])
+        XCTAssertEqual(menu.itemArray.dropFirst().map(\.tag), HistoryExport.allCases.map(\.rawValue))
+        controller.updateHistory()
+        await Task.yield()
+        XCTAssertEqual([powerReads, appReads], [0, 0])
+        @MainActor func has(_ text: String) -> Bool {
+            descendants(in: document, of: NSTextField.self).contains { $0.stringValue == text && !$0.isHiddenOrHasHiddenAncestor }
+        }
+        for button in [check, measure] {
+            button.performClick(nil)
+            XCTAssertFalse(check.isEnabled || measure.isEnabled)
+            for _ in 0..<100 where !check.isEnabled { await Task.yield() }
+            XCTAssertTrue(check.isEnabled && measure.isEnabled)
+            controller.updateHistory()
+            root.layoutSubtreeIfNeeded()
+            document.layoutSubtreeIfNeeded()
+            XCTAssertEqual(has("Movie Player"), button === check)
+            XCTAssertEqual(has("Photo Studio"), button === measure)
+            let card = try control(NSView.self, "history.power", in: document)
+            for item in descendants(in: card, of: NSControl.self) where !item.isHiddenOrHasHiddenAncestor {
+                let rect = item.convert(item.bounds, to: card)
+                XCTAssertTrue(card.bounds.insetBy(dx: -1, dy: -1).contains(rect), item.description)
+                XCTAssertGreaterThan(rect.height, 0, item.description)
+            }
+            try render(document, named: button === check ? "settings-history-power" : "settings-history-apps")
+        }
+        XCTAssertEqual([powerReads, appReads], [1, 1])
+        window.toolbar?.selectedItemIdentifier = BetterBatterySettingsPane.general.toolbarIdentifier
+        controller.selectPane(.general)
+        controller.selectPane(.history)
+        XCTAssertFalse(has("Photo Studio"))
+        measure.performClick(nil)
+        controller.endHistorySession()
+        await Task.yield()
+        XCTAssertTrue(measure.isEnabled)
+        XCTAssertFalse(has("Photo Studio"))
+    }
+
     func testHistoryWithSessionsAndOvernightDrain() throws {
         _ = NSApplication.shared
-        let controller = makeGeometryController()
+        var journal = BatteryUsageJournal()
+        let controller = makeGeometryController(historySource: { journal })
         defer { controller.close() }
         controller.selectPane(.history)
         let root = try XCTUnwrap(controller.window?.contentView)
         let scroll = try XCTUnwrap(root as? NSScrollView)
         let document = try XCTUnwrap(scroll.documentView)
-        var journal = BatteryUsageJournal()
         let midnight = Calendar.current.startOfDay(for: Date())
         func observe(_ level: Int, at date: Date, ac: Bool = false) {
             journal.observe(.init(percentage: level, isCharging: ac, isConnectedToPower: ac, minutesRemaining: nil), now: date)
@@ -38,7 +113,7 @@ final class SettingsVisualTests: XCTestCase {
             }
             observe(index == 5 ? 65 : 96 - drop, at: date + (index == 5 ? 83_000 : 3660), ac: true)
         }
-        controller.updateHistory(journal)
+        controller.updateHistory()
         root.layoutSubtreeIfNeeded()
         document.layoutSubtreeIfNeeded()
         let labels = descendants(in: document, of: NSTextField.self).filter { !$0.isHiddenOrHasHiddenAncestor }
@@ -655,6 +730,9 @@ final class SettingsVisualTests: XCTestCase {
 
             for preset in BatteryAppearancePreset.allCases {
                 let button = try XCTUnwrap(presets.first { $0.preset == preset })
+                if preset == .tahoe {
+                    XCTAssertTrue(button.toolTip?.contains(L10n.tr("Translucent outline")) == true)
+                }
                 button.performClick(nil)
                 XCTAssertEqual(BatteryPreviewAppearance.current, preset.appearance)
                 XCTAssertEqual(button.state, .on)
@@ -1074,13 +1152,15 @@ final class SettingsVisualTests: XCTestCase {
             .write(to: directory.appendingPathComponent("\(name)-\(L10n.currentLanguageCode).png"))
     }
 
-    private func makeGeometryController() -> SettingsWindowController {
+    private func makeGeometryController(historySource: @escaping () -> BatteryUsageJournal = { BatteryUsageJournal() },
+                                        makeDiagnostics: @escaping @MainActor () -> PowerActivityCard = { PowerActivityCard() }) -> SettingsWindowController {
         let cache = BatteryHealthCache()
         cache.snapshot = BatteryHealthSnapshot(condition: "Good", maximumCapacity: 92, cycleCount: 444)
         cache.lastRefresh = Date()
         return SettingsWindowController(batteryHealthCache: cache, notificationManager: nil,
             batterySnapshot: BatterySnapshot(percentage: 73, isCharging: false, isConnectedToPower: false, minutesRemaining: 240),
-            applicationInfo: ["CFBundleShortVersionString": "1.7.3"])
+            applicationInfo: ["CFBundleShortVersionString": "1.7.3"],
+            historySource: historySource, makeDiagnostics: makeDiagnostics)
     }
 
     private func control<T: NSView>(_ type: T.Type, _ id: String, in root: NSView,
@@ -1103,6 +1183,8 @@ final class SettingsVisualTests: XCTestCase {
     }
 
     private func assertControlsMatch(_ appearance: BatteryPreviewAppearance, in root: NSView) throws {
+        let outline = try control(NSButton.self, "general.translucentOutline", in: root)
+        XCTAssertEqual(outline.state, appearance.translucentOutline == true ? .on : .off)
         let layout = try control(NSSegmentedControl.self, "general.layout", in: root)
         XCTAssertEqual(layout.selectedSegment, appearance.percentageOnly ? 2 : appearance.position == .rightOfBattery ? 0 : 1)
         XCTAssertEqual(try control(NSButton.self, "general.reverse", in: root).state, appearance.reversed ? .on : .off)

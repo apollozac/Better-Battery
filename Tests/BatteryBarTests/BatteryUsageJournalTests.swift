@@ -191,4 +191,154 @@ final class BatteryUsageJournalTests: XCTestCase {
         journal.observe(reading(65), now: noon + 4500)
         XCTAssertNil(journal.lastSleep)
     }
+
+    func testDenseTimelineCoversAWholeDayAndPreservesLatestLevel() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        let start = noon - 86_400
+        for minute in -60...0 {
+            journal.observe(reading(100, ac: true), now: start + Double(minute * 60))
+        }
+        for minute in 1...1440 {
+            journal.observe(reading(100 - minute % 80), now: start + Double(minute * 60))
+        }
+        let points = journal.timeline(ending: noon)
+        XCTAssertEqual(points.first?.date, start)
+        XCTAssertTrue(try XCTUnwrap(points.first).startsSegment)
+        XCTAssertFalse(points.dropFirst().contains(where: \.startsSegment))
+        XCTAssertEqual(points.last?.date, noon)
+        XCTAssertLessThanOrEqual(points.count, 578)
+        journal.observe(reading(75), now: noon + 10)
+        journal.observe(reading(74), now: noon + 15)
+        journal.observe(reading(73), now: noon + 20)
+        let newer = journal.timeline(ending: noon + 20)
+        XCTAssertGreaterThan(try XCTUnwrap(newer.first).date, start)
+        XCTAssertEqual(newer.suffix(2).map(\.date), [noon, noon + 20])
+        XCTAssertEqual(newer.last?.level, 73)
+        XCTAssertTrue(journal.timeline(ending: noon + 86_421).isEmpty)
+    }
+
+    func testTimelineBreaksAtSleepInvalidSamplesGapsRollbackAndRelaunch() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var journal = BatteryUsageJournal(defaults: defaults, calendar: utc)
+        journal.observe(reading(90), now: noon)
+        journal.willSleep(at: noon + 10)
+        journal.didWake(at: noon + 120)
+        journal.observe(reading(88), now: noon + 121)
+        journal.observe(reading(87), now: noon + 145)
+        XCTAssertEqual(journal.timeline(ending: noon + 145).map(\.startsSegment), [true, true])
+        journal.observe(reading(86), now: noon + 300)
+        journal.observe(nil, now: noon + 360)
+        journal.observe(reading(125), now: noon + 390)
+        journal.observe(reading(85), now: noon + 600)
+        journal.observe(reading(80), now: noon + 3600)
+        let points = journal.timeline(ending: noon + 3600)
+        XCTAssertEqual(points.map(\.level), [90, 87, 86, 85, 80])
+        XCTAssertEqual(points.map(\.startsSegment), [true, true, false, true, true])
+        journal.observe(reading(83), now: noon + 900)
+        journal.flush()
+        var restored = BatteryUsageJournal(defaults: defaults, calendar: utc)
+        restored.observe(reading(82), now: noon + 950)
+        let restoredPoints = restored.timeline(ending: noon + 3600)
+        XCTAssertEqual(restoredPoints.map(\.level), [90, 87, 86, 85, 83, 82])
+        XCTAssertTrue(restoredPoints.suffix(2).allSatisfy(\.startsSegment))
+    }
+
+    func testScreenOffDrainRequiresBracketedReadingsAndExcludesSleepAndAdapterTime() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        journal.observe(reading(95, ac: true), now: noon - 300)
+        journal.screenDidSleep(at: noon - 180)
+        journal.screenDidWake(at: noon - 30)
+        journal.observe(reading(95), now: noon)
+        journal.screenDidSleep(at: noon + 180)
+        journal.screenDidSleep(at: noon + 190)
+        journal.observe(reading(93), now: noon + 300) // Mixed usage, not necessarily a screen-off drop.
+        journal.observe(reading(92), now: noon + 600)
+        journal.screenDidWake(at: noon + 660)
+        journal.screenDidWake(at: noon + 690)
+        journal.observe(reading(91), now: noon + 900)
+        journal.screenDidSleep(at: noon + 960)
+        journal.willSleep(at: noon + 990)
+        journal.screenDidWake(at: noon + 1100)
+        journal.didWake(at: noon + 2000)
+        journal.observe(reading(89), now: noon + 2000)
+        journal.observe(reading(88), now: noon + 2300)
+        let day = try XCTUnwrap(journal.week(ending: noon)[6])
+        XCTAssertEqual(day.screenOffSeconds, 510)
+        XCTAssertEqual(day.screenOffUsed, 1)
+        XCTAssertEqual(journal.lastSleep?.used, 2)
+        XCTAssertEqual(day.seconds, 1290)
+        XCTAssertEqual(day.used, 5)
+    }
+
+    func testShortDisplaySleepsSplitAtMidnightWithoutSynthesizingReadings() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        let midnight = noon + 43_200
+        journal.observe(reading(75), now: midnight - 120)
+        journal.screenDidSleep(at: midnight - 90)
+        journal.screenDidWake(at: midnight + 60)
+        journal.screenDidSleep(at: midnight + 100)
+        journal.screenDidWake(at: midnight + 130)
+        journal.observe(reading(74), now: midnight + 180)
+        let week = journal.week(ending: midnight)
+        XCTAssertEqual(week[5]?.screenOffSeconds, 90)
+        XCTAssertEqual(week[6]?.screenOffSeconds, 90)
+        XCTAssertEqual(week[6]?.screenOffUsed, 0)
+        XCTAssertEqual(journal.timeline(ending: midnight + 180).count, 2)
+    }
+
+    func testLegacyRecordsAndCoalescedAdapterPersistence() throws {
+        let suite = UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let key = "BatteryUsageJournal.v1"
+        let midnight = utc.startOfDay(for: noon)
+        let legacy = """
+        {"days":[{"date":\(midnight.timeIntervalSinceReferenceDate),"seconds":1200,"used":8}],"sessions":[],"sleeps":[]}
+        """
+        defaults.set(Data(legacy.utf8), forKey: key)
+        var journal = BatteryUsageJournal(defaults: defaults, calendar: utc)
+        let day = try XCTUnwrap(journal.week(ending: noon)[6])
+        XCTAssertEqual(day.used, 8)
+        XCTAssertEqual(day.screenOffUsed, 0)
+        XCTAssertEqual(day.screenOffSeconds, 0)
+        XCTAssertTrue(journal.timeline(ending: noon).isEmpty)
+        let full = BatterySnapshot(percentage: 100, isCharging: false, isConnectedToPower: true, minutesRemaining: nil)
+        journal.observe(full, now: noon)
+        let saved = defaults.data(forKey: key)
+        journal.observe(full, now: noon + 900)
+        XCTAssertEqual(defaults.data(forKey: key), saved)
+        journal.willSleep(at: noon + 960)
+        let restored = BatteryUsageJournal(defaults: defaults, calendar: utc)
+        XCTAssertEqual(restored.week(ending: noon)[6], day)
+        XCTAssertEqual(restored.timeline(ending: noon + 960).map(\.date), [noon, noon + 900])
+    }
+
+    func testHistoryExportsIncludeOnlyRecordedUsageAndAlignedColumns() throws {
+        var journal = BatteryUsageJournal(calendar: utc)
+        journal.observe(reading(84, ac: true), now: noon - 60)
+        journal.observe(reading(84), now: noon)
+        journal.screenDidSleep(at: noon)
+        journal.observe(reading(82), now: noon + 300)
+        journal.willSleep(at: noon + 300)
+        journal.didWake(at: noon + 900)
+        journal.observe(reading(81), now: noon + 900)
+        journal.observe(reading(81, ac: true), now: noon + 1200)
+        let end = noon + 1200
+        let json = try JSONSerialization.jsonObject(with: journal.exportJSON(now: end))
+        let payload = try XCTUnwrap(json as? [String: [[String: Any]]])
+        XCTAssertEqual(Set(payload.keys), ["days", "sessions", "sleeps", "timeline"])
+        XCTAssertEqual(payload["days"]?.first?["screenOffUsed"] as? Int, 2)
+        XCTAssertEqual(payload["timeline"]?.count, journal.timeline(ending: end).count)
+        let rows = journal.exportCSV(now: end).split(separator: "\n").map {
+            $0.split(separator: ",", omittingEmptySubsequences: false)
+        }
+        XCTAssertTrue(rows.allSatisfy { $0.count == 12 })
+        XCTAssertEqual(Set(rows.map { String($0[0]) }), ["kind", "day", "session", "sleep", "reading"])
+        XCTAssertEqual(rows.last?[1], "2024-01-01T12:20:00Z")
+        XCTAssertEqual(rows.last?[9], "true")
+        XCTAssertEqual(rows[1][7], "300")
+        XCTAssertEqual(rows[1][8], "2")
+    }
 }

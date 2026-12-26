@@ -2,6 +2,7 @@
 "Tip the Developer…" = "贊助開發者⋯";
 "Modern" = "現代";
 "Classic" = "經典";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "電量＋閃電";
 "Full Battery + Bolt" = "滿格電池＋閃電";
 "Right of Battery" = "電池右側";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "套用所選設定，並在 macOS 提示時允許通知。";
 "Keep current settings" = "保留目前設定";
 "Your settings haven’t changed." = "你的設定未更改。";
+
+"Last 24 hours" = "過去 24 小時";
+"Now" = "現在";
+"Screen off on battery" = "使用電池時的螢幕關閉時間";
+"Power & Activity" = "耗電與活動";
+"Check Power" = "檢查耗電量";
+"Power draw" = "耗電功率";
+"Preventing system sleep" = "防止系統進入睡眠";
+"Preventing display sleep" = "防止顯示器進入睡眠";
+"None" = "無";
+"Measure Apps" = "測量 App 耗電量";
+"Estimated CPU power by app" = "各 App 的預估 CPU 耗電功率";
+"Measuring…" = "測量中⋯";
+"No significant CPU use detected." = "未偵測到明顯的 CPU 用量。";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "可視需要檢查耗電量，並查看哪些程序阻止裝置進入睡眠。各 App 的預估值不包括顯示器和 GPU 的耗電量。";
+"Export History…" = "輸出歷史記錄⋯";
+"%@ W" = "%@ 瓦";

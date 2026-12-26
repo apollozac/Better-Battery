@@ -37,20 +37,36 @@ signed with Developer ID and notarized by Apple.
   Elapsed time and battery used appear after an observed switch to battery.
   Choose **Appearance** for Adaptive, your saved looks or any built-in preset.
   Picking a fixed look turns off Adaptive without erasing its rules.
-- **Battery History** shows seven days of awake battery use, today’s average drain
-  after 15 minutes awake on battery, and the last five completed unplugged
-  sessions. Session time includes sleep; the daytime chart and rate do not.
+- **Battery History** plots charge over the last 24 hours, with a dashed line
+  for charging and gaps for sleep or missing readings. The graph fills in
+  from the time you install 2.1. It also shows seven days of awake battery
+  use, today’s average drain after 15 minutes awake on battery, and the last
+  five completed unplugged sessions. Session time includes sleep; awake
+  totals and the rate do not. Screen-off time is a subset of awake time
+  on battery. A drop counts there only between two screen-off readings.
   Sleep loss compares the last battery reading before sleep with the first
   one after wake. Overnight means at least three hours asleep, including
   at least one hour between local midnight and 6 a.m.
+- **Power & Activity** runs only when requested. **Check Power** takes a
+  snapshot of system power draw (when reported) and lists what’s keeping
+  the Mac or its display awake. **Measure Apps** samples for 2.5 seconds
+  and shows up to five estimates of CPU power for your user’s processes,
+  grouping app helpers. This does not measure display or GPU power.
+  Switching tabs, closing Settings or putting the Mac to sleep cancels
+  the measurement and clears results.
+- **Export History…** saves recorded levels, daily totals, unplugged sessions
+  and sleep intervals as CSV or JSON, with ISO 8601 timestamps. No diagnostic
+  results or app names are included.
 - Shows a lightning bolt while charging and an upright plug when connected to
   power without charging, including when the battery is full.
 - On first launch, preview an indicator, learn how to hide Apple's battery
   and choose alerts. Finish applies the changes; Skip or close to discard
   the draft. Replay it from **Settings → General → Set Up Better Battery…**.
-- Lets you compare seven suggested configurations or fine-tune the indicator
+- Lets you compare eight suggested configurations or fine-tune the indicator
   manually. The reversed battery is available with the number on either side,
   with a live menu bar preview and optional examples at other levels.
+  Choose **Tahoe** for a compact percentage to the left of a Classic battery
+  with a translucent outline.
   Choose Modern, Classic, Legacy, Minimal, Vertical or Segmented under
   **Configure manually**. Minimal puts a charge bar under the readout.
   Enable **Translucent outline** for a softer border and tip on Classic,
@@ -134,7 +150,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.0.1
+./script/generate_appcast.sh 2.1
 ```
 
 ## Privacy
@@ -145,8 +161,10 @@ downloading an update when one is available. It does not collect, transmit, or
 sell user data, and it contains no analytics or advertising frameworks.
 Health and usage readings stay on this Mac. The health journal uses the existing
 check when you open Battery Health. Usage history stores up to seven daily totals,
-32 unplugged sessions and 32 sleep intervals using existing battery readings and
-system sleep/wake events. Neither journal schedules additional polling.
+32 unplugged sessions, 32 sleep intervals and a rolling day of charge levels.
+It uses existing battery readings and system and display sleep/wake events.
+Neither journal schedules additional polling. Diagnostics do not run in the
+background or write results to disk.
 
 ## License
 

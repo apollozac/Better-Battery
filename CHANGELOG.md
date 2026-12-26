@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.1
+
+- See the last 24 hours of charge levels alongside seven days of battery use. The graph starts with readings from 2.1 and leaves gaps for sleep and missing readings.
+- See how much battery your Mac uses while the display is off but the Mac is still awake. Sleep drain stays separate.
+- In Battery History, choose Check Power for a snapshot of system power draw in watts, when available, and see what’s keeping your Mac or its display awake.
+- Choose Measure Apps for a 2.5-second estimate of CPU power by app. It excludes display and GPU power. Neither diagnostic runs automatically.
+- Export battery history as CSV or JSON. Diagnostic results and app names are never saved or exported. History uses existing battery readings without additional polling.
+- Choose the new Tahoe preset for a compact percentage to the left of a Classic battery with a translucent outline.
+
 ## 2.0.1
 
 - Adds an optional translucent outline and tip for Classic, Legacy, Vertical, and Segmented. The charge level, bolt, and plug stay solid. High-contrast fill takes priority.

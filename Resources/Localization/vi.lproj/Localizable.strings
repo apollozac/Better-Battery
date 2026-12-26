@@ -2,6 +2,7 @@
 "Tip the Developer…" = "Ủng hộ nhà phát triển…";
 "Modern" = "Hiện đại";
 "Classic" = "Cổ điển";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Mức pin + tia sét";
 "Full Battery + Bolt" = "Pin tô đầy + tia sét";
 "Right of Battery" = "Bên phải pin";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Áp dụng các lựa chọn và cho phép thông báo khi macOS yêu cầu.";
 "Keep current settings" = "Giữ cài đặt hiện tại";
 "Your settings haven’t changed." = "Cài đặt của bạn không thay đổi.";
+
+"Last 24 hours" = "24 giờ qua";
+"Now" = "Bây giờ";
+"Screen off on battery" = "Màn hình tắt khi dùng pin";
+"Power & Activity" = "Nguồn điện và hoạt động";
+"Check Power" = "Kiểm tra công suất";
+"Power draw" = "Công suất tiêu thụ";
+"Preventing system sleep" = "Ngăn máy Mac ngủ";
+"Preventing display sleep" = "Ngăn màn hình ngủ";
+"None" = "Không có";
+"Measure Apps" = "Đo ứng dụng";
+"Estimated CPU power by app" = "Công suất CPU ước tính theo ứng dụng";
+"Measuring…" = "Đang đo…";
+"No significant CPU use detected." = "Không phát hiện mức sử dụng CPU đáng kể.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Kiểm tra công suất tiêu thụ và xem điều gì ngăn máy Mac ngủ khi cần. Mức ước tính cho từng ứng dụng không bao gồm điện năng màn hình và GPU tiêu thụ.";
+"Export History…" = "Xuất lịch sử…";
+"%@ W" = "%@ W";

@@ -1,6 +1,7 @@
 /* Better Battery — Brazilian Portuguese candidate translations. */
 "Modern" = "Moderno";
 "Classic" = "Clássico";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Nível + raio";
 "Full Battery + Bolt" = "Bateria cheia + raio";
 "Right of Battery" = "À direita da bateria";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Aplique suas escolhas e permita as notificações quando o macOS solicitar.";
 "Keep current settings" = "Manter ajustes atuais";
 "Your settings haven’t changed." = "Seus ajustes não mudaram.";
+
+"Last 24 hours" = "Últimas 24 horas";
+"Now" = "Agora";
+"Screen off on battery" = "Tela apagada na bateria";
+"Power & Activity" = "Consumo e atividade";
+"Check Power" = "Verificar consumo";
+"Power draw" = "Potência consumida";
+"Preventing system sleep" = "Impede o repouso do Mac";
+"Preventing display sleep" = "Impede o repouso da tela";
+"None" = "Nenhum";
+"Measure Apps" = "Medir apps";
+"Estimated CPU power by app" = "Potência estimada da CPU por app";
+"Measuring…" = "Medindo…";
+"No significant CPU use detected." = "Nenhum uso significativo da CPU detectado.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Verifique quando quiser o consumo e o que impede o repouso. As estimativas por app não incluem o consumo da tela nem da GPU.";
+"Export History…" = "Exportar histórico…";
+"%@ W" = "%@ W";

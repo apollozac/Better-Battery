@@ -25,6 +25,8 @@ else
 fi
 
 checks=(
+    BatteryAppearancePresetTests/testPresetDefinitionsAreCompleteAndIndependent
+    SettingsVisualTests/testComparisonRowsApplyCompleteAppearanceAndKeepIndividualChoices
     BatteryContrastTests/testTranslucentOutlineOnlySoftensTheCase
     BatteryAppearancePresetTests/testTranslucentOutlineRoundTripsWithoutChangingExistingLooks
     SettingsVisualTests/testTranslucentOutlineControlFollowsDesignAndContrast
@@ -63,6 +65,15 @@ checks=(
     BatteryUsageJournalTests/testPartialLaunchTracksAwakeDrainWithoutInventingAnUnplug
     BatteryUsageJournalTests/testOvernightSleepIsExcludedFromAwakeDrain
     BatteryUsageJournalTests/testPersistenceIsBoundedAndDoesNotResumeOpenSessions
+    BatteryUsageJournalTests/testDenseTimelineCoversAWholeDayAndPreservesLatestLevel
+    BatteryUsageJournalTests/testTimelineBreaksAtSleepInvalidSamplesGapsRollbackAndRelaunch
+    BatteryUsageJournalTests/testScreenOffDrainRequiresBracketedReadingsAndExcludesSleepAndAdapterTime
+    BatteryUsageJournalTests/testHistoryExportsIncludeOnlyRecordedUsageAndAlignedColumns
+    BatteryDiagnosticsTests/testCancellingBetweenReadingsSkipsSecondPass
+    BatteryDiagnosticsTests/testPowerUsesOnlyValidSystemLoad
+    BatteryDiagnosticsTests/testGroupsHelpersBeforeApplyingNoiseFloorAndRanking
+    BatteryDiagnosticsTests/testSleepBlockersDistinguishDisplayAndSystemWithoutLeakingAssertionText
+    SettingsVisualTests/testHistoryDiagnosticsOnlyRunOnRequestAndResetWhenLeaving
     BatteryHealthJournalTests/testMonthlyCyclesUseOnlyCurrentMonthAndLocalDays
     BatteryHealthPaneTests/testMonthlyCycleRowUsesLocalBaselineAndHidesWhenStale
     SettingsVisualTests/testHistoryWithSessionsAndOvernightDrain

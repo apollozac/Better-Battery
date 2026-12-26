@@ -2,6 +2,7 @@
 "Tip the Developer…" = "สนับสนุนนักพัฒนา…";
 "Modern" = "สมัยใหม่";
 "Classic" = "คลาสสิก";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "ระดับแบตเตอรี่ + สายฟ้า";
 "Full Battery + Bolt" = "แบตเตอรี่เต็ม + สายฟ้า";
 "Right of Battery" = "ขวาของแบตเตอรี่";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "ใช้ตัวเลือกที่เลือกไว้ แล้วอนุญาตการแจ้งเตือนเมื่อ macOS ถาม";
 "Keep current settings" = "คงการตั้งค่าปัจจุบันไว้";
 "Your settings haven’t changed." = "การตั้งค่าของคุณยังคงเดิม";
+
+"Last 24 hours" = "24 ชั่วโมงที่ผ่านมา";
+"Now" = "ตอนนี้";
+"Screen off on battery" = "เวลาที่หน้าจอดับขณะใช้แบตเตอรี่";
+"Power & Activity" = "พลังงานและกิจกรรม";
+"Check Power" = "ตรวจสอบการใช้ไฟ";
+"Power draw" = "กำลังไฟที่ใช้";
+"Preventing system sleep" = "ขัดขวางการพักเครื่อง";
+"Preventing display sleep" = "ขัดขวางการพักจอภาพ";
+"None" = "ไม่มี";
+"Measure Apps" = "วัดการใช้ไฟของแอป";
+"Estimated CPU power by app" = "กำลังไฟ CPU โดยประมาณของแต่ละแอป";
+"Measuring…" = "กำลังวัด…";
+"No significant CPU use detected." = "ไม่พบการใช้งาน CPU ที่สูงอย่างมีนัยสำคัญ";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "ตรวจสอบกำลังไฟที่ใช้และสิ่งที่ขัดขวางการพักเครื่องได้ตามต้องการ ค่าประมาณของแต่ละแอปไม่รวมกำลังไฟที่จอภาพและ GPU ใช้";
+"Export History…" = "ส่งออกประวัติ…";
+"%@ W" = "%@ วัตต์";

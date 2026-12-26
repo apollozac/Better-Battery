@@ -1,6 +1,7 @@
 /* Better Battery — Russian. Candidate translation for native-speaker review. */
 "Modern" = "Современный";
 "Classic" = "Классический";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Уровень заряда + молния";
 "Full Battery + Bolt" = "Заполненный значок + молния";
 "Right of Battery" = "Справа от аккумулятора";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Примените изменения и разрешите уведомления, когда macOS запросит разрешение.";
 "Keep current settings" = "Сохранить текущие настройки";
 "Your settings haven’t changed." = "Настройки не изменились.";
+
+"Last 24 hours" = "Последние 24 часа";
+"Now" = "Сейчас";
+"Screen off on battery" = "Экран выключен на батарее";
+"Power & Activity" = "Питание и активность";
+"Check Power" = "Проверить питание";
+"Power draw" = "Потребляемая мощность";
+"Preventing system sleep" = "Мешают переходу Mac в режим сна";
+"Preventing display sleep" = "Мешают отключению дисплея";
+"None" = "Нет";
+"Measure Apps" = "Оценить приложения";
+"Estimated CPU power by app" = "Расчётная мощность ЦП по приложениям";
+"Measuring…" = "Измерение…";
+"No significant CPU use detected." = "Значительной нагрузки на ЦП не обнаружено.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "При необходимости проверьте потребляемую мощность и узнайте, что мешает переходу в режим сна. Оценки для приложений не учитывают расход энергии дисплея и графического процессора.";
+"Export History…" = "Экспортировать историю…";
+"%@ W" = "%@ Вт";

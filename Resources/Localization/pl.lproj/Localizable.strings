@@ -2,6 +2,7 @@
 "Tip the Developer…" = "Wesprzyj twórcę…";
 "Modern" = "Nowoczesna";
 "Classic" = "Klasyczna";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Poziom baterii + błyskawica";
 "Full Battery + Bolt" = "Pełna bateria + błyskawica";
 "Right of Battery" = "Z prawej strony baterii";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Zastosuj wybrane opcje i zezwól na powiadomienia, gdy macOS o to poprosi.";
 "Keep current settings" = "Zachowaj bieżące ustawienia";
 "Your settings haven’t changed." = "Ustawienia nie uległy zmianie.";
+
+"Last 24 hours" = "Ostatnie 24 godziny";
+"Now" = "Teraz";
+"Screen off on battery" = "Ekran wyłączony na baterii";
+"Power & Activity" = "Pobór mocy i aktywność";
+"Check Power" = "Sprawdź pobór mocy";
+"Power draw" = "Pobór mocy";
+"Preventing system sleep" = "Blokuje uśpienie Maca";
+"Preventing display sleep" = "Blokuje uśpienie ekranu";
+"None" = "Brak";
+"Measure Apps" = "Zmierz zużycie aplikacji";
+"Estimated CPU power by app" = "Szacowany pobór mocy CPU według aplikacji";
+"Measuring…" = "Trwa pomiar…";
+"No significant CPU use detected." = "Nie wykryto znaczącego obciążenia CPU.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "W dowolnej chwili sprawdź pobór mocy i co blokuje uśpienie. Szacunki dla aplikacji nie obejmują poboru mocy ekranu ani GPU.";
+"Export History…" = "Eksportuj historię…";
+"%@ W" = "%@ W";

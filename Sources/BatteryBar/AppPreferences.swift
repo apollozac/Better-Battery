@@ -221,11 +221,12 @@ struct SavedConfiguration: Codable, Equatable {
 }
 
 enum BatteryAppearancePreset: CaseIterable, Equatable, Codable {
-    static let allCases: [Self] = [.standard, .color, .classic, .compact, .reversed, .reversedNumberLeft, .numberOnly]
+    static let allCases: [Self] = [.standard, .color, .classic, .tahoe, .compact, .reversed, .reversedNumberLeft, .numberOnly]
     case saved(SavedConfiguration)
     case standard
     case color
     case classic
+    case tahoe
     case compact
     case reversed
     case reversedNumberLeft
@@ -237,6 +238,7 @@ enum BatteryAppearancePreset: CaseIterable, Equatable, Codable {
         case .standard: L10n.tr("Default")
         case .color: L10n.tr("Color")
         case .classic: L10n.tr("Classic")
+        case .tahoe: L10n.tr("Tahoe")
         case .compact: L10n.tr("Compact")
         case .reversed: L10n.tr("Number Right · Reversed")
         case .reversedNumberLeft: L10n.tr("Number Left · Reversed")
@@ -257,11 +259,12 @@ enum BatteryAppearancePreset: CaseIterable, Equatable, Codable {
             break
         case .color:
             value.colorStyle = .batteryStatus
-        case .classic:
+        case .classic, .tahoe:
             value.design = .classic
             value.position = .leftOfBattery
             value.textStyle = .compact
             value.chargingStyle = .original
+            if self == .tahoe { value.translucentOutline = true }
         case .compact:
             value.textStyle = .compact
             value.hidesPercentSymbol = true

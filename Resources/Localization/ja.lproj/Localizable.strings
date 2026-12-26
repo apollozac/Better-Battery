@@ -1,6 +1,7 @@
 /* Better Battery — Japanese. Candidate translation for native-speaker review. */
 "Modern" = "モダン";
 "Classic" = "クラシック";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "残量＋稲妻";
 "Full Battery + Bolt" = "満タン表示＋稲妻";
 "Right of Battery" = "バッテリーの右";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "選択内容を適用し、macOSに通知の許可を求められたら「許可」を選択してください。";
 "Keep current settings" = "現在の設定を維持";
 "Your settings haven’t changed." = "設定は変更されていません。";
+
+"Last 24 hours" = "過去24時間";
+"Now" = "現在";
+"Screen off on battery" = "バッテリー駆動中の画面オフ時間";
+"Power & Activity" = "消費電力とアクティビティ";
+"Check Power" = "消費電力を確認";
+"Power draw" = "消費電力";
+"Preventing system sleep" = "Macのスリープを妨げている項目";
+"Preventing display sleep" = "画面のスリープを妨げている項目";
+"None" = "なし";
+"Measure Apps" = "アプリを測定";
+"Estimated CPU power by app" = "アプリ別の推定CPU消費電力";
+"Measuring…" = "測定中…";
+"No significant CPU use detected." = "目立ったCPU使用は検出されませんでした。";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "必要なときに消費電力とスリープを妨げている項目を確認できます。アプリごとの推定値にはディスプレイとGPUの消費電力は含まれません。";
+"Export History…" = "履歴を書き出す…";
+"%@ W" = "%@ W";

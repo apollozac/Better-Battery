@@ -63,6 +63,10 @@ final class BatteryAppearancePresetTests: XCTestCase {
                 design: .classic, chargingStyle: .original,
                 position: .leftOfBattery, textStyle: .compact
             )),
+            (.tahoe, "Tahoe", BatteryPreviewAppearance(
+                design: .classic, chargingStyle: .original, position: .leftOfBattery,
+                textStyle: .compact, translucentOutline: true
+            )),
             (.compact, "Compact", BatteryPreviewAppearance(textStyle: .compact, hidesPercentSymbol: true)),
             (.reversed, "Number Right · Reversed", BatteryPreviewAppearance(reversed: true)),
             (.reversedNumberLeft, "Number Left · Reversed", BatteryPreviewAppearance(position: .leftOfBattery, reversed: true)),

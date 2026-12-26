@@ -2,6 +2,7 @@
 "Tip the Developer…" = "Geef de ontwikkelaar een fooi…";
 "Modern" = "Modern";
 "Classic" = "Klassiek";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Batterijniveau + bliksem";
 "Full Battery + Bolt" = "Volle batterij + bliksem";
 "Right of Battery" = "Rechts van batterij";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Pas je keuzes toe en sta meldingen toe als macOS daarom vraagt.";
 "Keep current settings" = "Behoud huidige instellingen";
 "Your settings haven’t changed." = "Je instellingen zijn niet gewijzigd.";
+
+"Last 24 hours" = "Afgelopen 24 uur";
+"Now" = "Nu";
+"Screen off on battery" = "Scherm uit op batterij";
+"Power & Activity" = "Verbruik en activiteit";
+"Check Power" = "Verbruik controleren";
+"Power draw" = "Opgenomen vermogen";
+"Preventing system sleep" = "Voorkomt sluimerstand van Mac";
+"Preventing display sleep" = "Voorkomt sluimerstand van beeldscherm";
+"None" = "Geen";
+"Measure Apps" = "Apps meten";
+"Estimated CPU power by app" = "Geschat CPU-verbruik per app";
+"Measuring…" = "Bezig met meten…";
+"No significant CPU use detected." = "Geen noemenswaardig CPU-gebruik gedetecteerd.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Controleer wanneer je wilt het verbruik en wat de sluimerstand verhindert. De schattingen per app zijn exclusief het verbruik van het beeldscherm en de GPU.";
+"Export History…" = "Exporteer geschiedenis…";
+"%@ W" = "%@ W";

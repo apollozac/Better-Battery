@@ -2,6 +2,7 @@
 "Tip the Developer…" = "Geliştiriciye Bahşiş Ver…";
 "Modern" = "Modern";
 "Classic" = "Klasik";
+"Tahoe" = "Tahoe";
 "Battery Level + Bolt" = "Pil Seviyesi + Şimşek";
 "Full Battery + Bolt" = "Dolu Pil + Şimşek";
 "Right of Battery" = "Pilin Sağında";
@@ -292,3 +293,20 @@
 "Apply your choices and allow notifications when macOS asks." = "Seçimlerinizi uygulayın ve macOS sorduğunda bildirimlere izin verin.";
 "Keep current settings" = "Geçerli ayarları koru";
 "Your settings haven’t changed." = "Ayarlarınız değişmedi.";
+
+"Last 24 hours" = "Son 24 saat";
+"Now" = "Şimdi";
+"Screen off on battery" = "Pil gücüyle ekran kapalıyken";
+"Power & Activity" = "Güç ve etkinlik";
+"Check Power" = "Gücü denetle";
+"Power draw" = "Güç tüketimi";
+"Preventing system sleep" = "Mac’in uyumasını engelleyenler";
+"Preventing display sleep" = "Ekranın uyumasını engelleyenler";
+"None" = "Yok";
+"Measure Apps" = "Uygulamaları ölç";
+"Estimated CPU power by app" = "Uygulama başına tahmini CPU güç tüketimi";
+"Measuring…" = "Ölçülüyor…";
+"No significant CPU use detected." = "Önemli bir CPU kullanımı saptanmadı.";
+"Check power draw and sleep blockers on demand. App estimates exclude display and GPU power." = "Güç tüketimini ve uykuya geçişi engelleyenleri istediğiniz zaman kontrol edin. Uygulama tahminlerine ekranın ve GPU’nun güç tüketimi dahil değildir.";
+"Export History…" = "Geçmişi dışa aktar…";
+"%@ W" = "%@ W";
