@@ -3,6 +3,17 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.3.2</title>
+            <pubDate>Sat, 26 Dec 2026 01:27:57 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>68</sparkle:version>
+            <sparkle:shortVersionString>2.3.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Setup and app settings are easier to find. In <strong>Settings → General</strong>, scroll below <strong>Presets</strong> or <strong>Customize</strong> to run setup again, hide Apple’s battery, change Open at Login, check for updates, or leave a tip. No extra tab needed.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.2/Better-Battery.zip" length="4665559" type="application/octet-stream" sparkle:edSignature="YKQoW+V7tPiQyFbzw06TlPpPnq9cJKHuCBmcFXAOq/GSoj7Hw1BIPiFQ9D7CWDM2GmY1e5YYGWpaQI6mpounAg=="/>
+        </item>
+        <item>
             <title>2.3.1</title>
             <pubDate>Sat, 26 Dec 2026 01:13:52 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -31,23 +42,6 @@
 <p>Can’t find the menu bar icon? Open Better Battery again from Finder or Spotlight to bring setup or Settings forward.</p>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3/Better-Battery.zip" length="4380618" type="application/octet-stream" sparkle:edSignature="1/gS8QSed/lQ2zKESNDpPa6usKhmPcs+qC/nOwnz8EjBH4gYd86KNiti44OhsmF1w+txOzvZ9f4VZbLVJm7mCw=="/>
-        </item>
-        <item>
-            <title>2.2</title>
-            <pubDate>Fri, 25 Dec 2026 19:31:20 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>65</sparkle:version>
-            <sparkle:shortVersionString>2.2</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<p>Want to unplug at 80% just this once? Click the menu bar indicator and choose <strong>One-Time Alert</strong>. Pick a charging or low-battery target without changing your regular alerts. Full Charge waits until charging actually finishes.</p>
-<ul>
-<li><strong>Appearance → High Visibility</strong> combines larger, semibold digits with a steady width and high-contrast battery. You can also choose Large separately in Settings.</li>
-<li><strong>Battery History</strong> lets you hover over a reading or drag between two points to compare them. Use the arrow keys to explore and Shift with the arrow keys to compare. See how today’s hourly drain compares with recent days.</li>
-<li><strong>Charging sessions</strong> show the starting and ending percentages, battery gained, observed charging time, and adapter rating when available. Check the menu for progress since plugging in.</li>
-</ul>
-<p>History stays on your Mac and uses existing battery readings. No extra polling.</p>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.2/Better-Battery.zip" length="4367812" type="application/octet-stream" sparkle:edSignature="6CnGE+Ue1lj9BHUel22x+Ucp0YPCzmwk0UnOkCsBl4kQF8o9/tfg1Jp9EP81WHSWtKLp3UJ6p3XH6LLI43N2CQ=="/>
         </item>
     </channel>
 </rss>
