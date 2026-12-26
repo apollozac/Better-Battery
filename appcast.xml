@@ -3,6 +3,23 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.2</title>
+            <pubDate>Fri, 25 Dec 2026 19:31:20 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>65</sparkle:version>
+            <sparkle:shortVersionString>2.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Want to unplug at 80% just this once? Click the menu bar indicator and choose <strong>One-Time Alert</strong>. Pick a charging or low-battery target without changing your regular alerts. Full Charge waits until charging actually finishes.</p>
+<ul>
+<li><strong>Appearance → High Visibility</strong> combines larger, semibold digits with a steady width and high-contrast battery. You can also choose Large separately in Settings.</li>
+<li><strong>Battery History</strong> lets you hover over a reading or drag between two points to compare them. Use the arrow keys to explore and Shift with the arrow keys to compare. See how today’s hourly drain compares with recent days.</li>
+<li><strong>Charging sessions</strong> show the starting and ending percentages, battery gained, observed charging time, and adapter rating when available. Check the menu for progress since plugging in.</li>
+</ul>
+<p>History stays on your Mac and uses existing battery readings. No extra polling.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.2/Better-Battery.zip" length="4367812" type="application/octet-stream" sparkle:edSignature="6CnGE+Ue1lj9BHUel22x+Ucp0YPCzmwk0UnOkCsBl4kQF8o9/tfg1Jp9EP81WHSWtKLp3UJ6p3XH6LLI43N2CQ=="/>
+        </item>
+        <item>
             <title>2.1.1</title>
             <pubDate>Fri, 25 Dec 2026 18:57:54 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -32,18 +49,6 @@
 <p>Prefer the older menu bar look? Choose <strong>Appearance → Tahoe</strong> for a compact percentage to the left of a Classic battery with a translucent outline.</p>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.1/Better-Battery.zip" length="4320837" type="application/octet-stream" sparkle:edSignature="pGPqtcdzN1eIv70JFCqbF0UOkOSSBHbj7F+fzGDLom51Jmg6TdNySQ2HnOpJCpejpXGHmLUzYjG95LdIhWrRCw=="/>
-        </item>
-        <item>
-            <title>2.0.1</title>
-            <pubDate>Fri, 25 Dec 2026 17:02:19 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>62</sparkle:version>
-            <sparkle:shortVersionString>2.0.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<p>Prefer the softer battery outline from macOS Tahoe? Go to <strong>Settings → General → Configure manually → Battery Icon</strong>, choose Classic, Legacy, Vertical, or Segmented, and turn on <strong>Translucent outline</strong>.</p>
-<p>The charge level, lightning bolt, and plug stay solid. The option is off by default, and High-contrast fill always keeps the outline solid.</p>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.0.1/Better-Battery.zip" length="4258037" type="application/octet-stream" sparkle:edSignature="sN5WvAjxulemuJwKrDuvtv42Yas75gViEdXTZxFwU6ZdDQE6k6XWO72XyQZ6MGyByL7oBOLMBDFWw041xQK8Dg=="/>
         </item>
     </channel>
 </rss>
