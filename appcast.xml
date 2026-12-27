@@ -3,6 +3,19 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.3.3</title>
+            <pubDate>Sun, 27 Dec 2026 16:07:34 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>69</sparkle:version>
+            <sparkle:shortVersionString>2.3.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>B.B. has a space suit! Click the battery in your menu bar and choose <strong>Show Battery Buddy</strong>. The ring around the helmet shows your charge. The tether glows amber while charging and green when full.</p>
+<p>B.B. waves hello and gets sleepy when the battery runs low. Gestures are brief, use no extra battery polling, and stay off in Low Power Mode or with Reduce Motion.</p>
+<p>The <strong>20% low battery alert</strong> now clears itself once your Mac is plugged in and charged above 20%.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.3/Better-Battery.zip" length="6037446" type="application/octet-stream" sparkle:edSignature="+CBw3FlcYUa75IlS5QBwt+ztUjmluXOwcvLQPvIi826CJXKPPpPWMrWn+HnVs8FpcjA5Sr2HjBor3R8vcCGQBQ=="/>
+        </item>
+        <item>
             <title>2.3.2</title>
             <pubDate>Sat, 26 Dec 2026 01:27:57 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -25,23 +38,6 @@
 <p>The menu bar menu is simpler, too. Choose <strong>Settings → General</strong> for presets and customization, <strong>History</strong> for battery charts, and <strong>Notifications → More alerts</strong> for a one-time alert.</p>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.1/Better-Battery.zip" length="4665986" type="application/octet-stream" sparkle:edSignature="eMv1qxGgQvgcjppGIDZXgSinwHF8SWJziDRfnI1yhhUpEVN0/u3zBRaWaJOA06b8eDzcldXaMmi7Vmf3+FJ6Dw=="/>
-        </item>
-        <item>
-            <title>2.3</title>
-            <pubDate>Fri, 25 Dec 2026 21:04:19 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>66</sparkle:version>
-            <sparkle:shortVersionString>2.3</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<p>Better Battery is easier to set up and customize. Compare four styles side by side during setup, or revisit it anytime in <strong>Settings → General → App</strong>.</p>
-<ul>
-<li><strong>Presets</strong> puts saved looks alongside built-in styles. <strong>Customize</strong> keeps the preview in view and hides controls that don’t apply to your layout.</li>
-<li><strong>Adaptive</strong> shows examples for low battery, normal use, and charging before you turn it on. You can also edit the rules while it’s off.</li>
-<li><strong>Notifications</strong> lets you cancel a one-time alert without changing recurring alerts. The custom level stepper skips presets and duplicates.</li>
-</ul>
-<p>Can’t find the menu bar icon? Open Better Battery again from Finder or Spotlight to bring setup or Settings forward.</p>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3/Better-Battery.zip" length="4380618" type="application/octet-stream" sparkle:edSignature="1/gS8QSed/lQ2zKESNDpPa6usKhmPcs+qC/nOwnz8EjBH4gYd86KNiti44OhsmF1w+txOzvZ9f4VZbLVJm7mCw=="/>
         </item>
     </channel>
 </rss>
