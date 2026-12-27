@@ -183,6 +183,13 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
         summaryItem.isEnabled = false
         menu.addItem(summaryItem)
         menu.addItem(.separator())
+#if !APP_STORE
+        let buddyItem = NSMenuItem(title: "", action: #selector(toggleBatteryBuddy), keyEquivalent: "")
+        buddyItem.target = target
+        buddyItem.preferredImageVisibility = .visible
+        updateBuddyMenuItem(buddyItem, visible: false, inDock: false, mood: .quiet)
+        menu.addItem(buddyItem)
+#endif
         let settingsItem = NSMenuItem(
             title: L10n.tr("Settings…"),
             action: #selector(openSettings),
@@ -400,6 +407,13 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
             refresh()
         }
         refreshMenu()
+#if !APP_STORE
+        // Use the same snapshot as the summary, even if B.B. has never been opened.
+        if let item = menu.items.first(where: { $0.action == #selector(toggleBatteryBuddy) }) {
+            Self.updateBuddyMenuItem(item, visible: buddy?.isParked == false,
+                                     inDock: buddyDock != nil, mood: buddyInsights.mood)
+        }
+#endif
         // Never block menu tracking on Notification Center. Refresh the
         // cached permission if it changed outside Better Battery.
         if latestSnapshot != nil {
@@ -546,6 +560,15 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
 #if !APP_STORE
+    static func updateBuddyMenuItem(_ item: NSMenuItem, visible: Bool, inDock: Bool, mood: BuddyMood) {
+        item.title = BuddyPet.toggleTitle(visible: visible, inDock: inDock)
+        item.image = OrbitDrawing.menuPortrait(for: mood)
+    }
+
+    @objc private func toggleBatteryBuddy() {
+        toggleCompanion(at: nil)
+    }
+
     private var buddyInsights: BuddyInsights {
         BuddyInsights(snapshot: latestSnapshot, journal: usage, date: readingDate,
                       lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled)

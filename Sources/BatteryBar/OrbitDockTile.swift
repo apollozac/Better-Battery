@@ -51,8 +51,16 @@ final class OrbitDockTile: NSView {
         NSColor.white.withAlphaComponent(0.18).setStroke()
         base.stroke()
 
-        // The connector is B.B.'s charging cradle. The angle, materials and
-        // cable come from AppIcon.icon; the head makes extra room for the face.
+        if !isAway {
+            // Match the complete sprite's size and center at the start of a flight.
+            let inset = (128 - Spacewalk.dockSide) / 2
+            context.translateBy(x: inset, y: inset)
+            Spacewalk(context: context).draw(side: Spacewalk.dockSide, level: state.level,
+                                             plugged: state.plugged, mood: state.mood, expression: state.mood)
+            return
+        }
+
+        // Leave the connector and its little light in the Dock while B.B. is away.
         context.saveGState()
         base.addClip()
         context.translateBy(x: 64, y: 64)
@@ -62,24 +70,12 @@ final class OrbitDockTile: NSView {
         context.restoreGState()
 
         context.translateBy(x: 64, y: 64)
-        if isAway {
-            // Leave the original little light in the socket during a flight.
-            context.scaleBy(x: 0.265, y: 0.265)
-        } else {
-            context.scaleBy(x: OrbitDrawing.dockScale, y: OrbitDrawing.dockScale)
-        }
+        context.scaleBy(x: 0.265, y: 0.265)
         context.translateBy(x: -56, y: -56)
         let art = OrbitDrawing(context: context)
         art.drawSocket()
         art.drawCharge(state.level, plugged: state.plugged, mood: state.mood, dock: true)
         art.drawLamp(state.mood)
-        guard !isAway else { return }
-        // The character stays upright even though the cable is at 35°.
-        context.translateBy(x: 56, y: 58)
-        context.scaleBy(x: 1.37, y: 1.37)
-        context.translateBy(x: -56.5, y: -58)
-        art.drawFace(state.mood)
-        art.drawEyes(state.mood)
     }
 
     private func drawConnector() {

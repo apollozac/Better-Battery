@@ -62,6 +62,7 @@ checks=(
     BatteryAlertRulesTests/testSlowChargeNeedsThirtyMinutesBelowFivePointsAndOnlyFiresOncePerConnection
     BatteryAlertRulesTests/testTimeWarningRequiresDownwardCrossingAndIgnoresEstimateJitter
     BatteryLowBatteryNotificationTests/testTimeWarningAndLivePercentageShareOneSoundAndResetReminder
+    BatteryLowBatteryNotificationTests/testTwentyPercentWarningClearsOnlyAfterChargingPastTwentyAndRearms
     OneTimeBatteryAlertTests/testSettingsOfferApplicableLevelsAndExplainUnavailableTargets
     OneTimeBatteryAlertTests/testOneTimeLevelsOnlyOfferFutureTargetsIncludingTrueFull
     OneTimeBatteryAlertTests/testRecurringAndOneTimeShareOneSoundAfterSkippingATarget
@@ -74,7 +75,10 @@ checks=(
     IndicatorFormatTests/testClockUsesLocalizedEndTimeOnlyInMatchingState
     IndicatorFormatTests/testDurationAndCompactTimeUseTheCurrentPowerSource
     SmartIndicatorTests/testMenuLayout
-    SmartIndicatorTests/testMenuKeepsOnlySummarySettingsAndQuit
+    SmartIndicatorTests/testMenuKeepsSummaryAndOnlyPrimaryCommands
+    BatteryBuddyTests/testBuddyMenuReflectsVisibilityDockAndMood
+    BatteryBuddyTests/testBuddyLocalPanelAndExpressions
+    BatteryBuddyTests/testOrbitUpdatesWhileFoldedAndShieldsTheFaceFromText
     SmartIndicatorTests/testMenuUsesOnlyTheNextAlertInTheCurrentDirection
     BatteryUsageJournalTests/testPartialLaunchTracksAwakeDrainWithoutInventingAnUnplug
     BatteryUsageJournalTests/testOvernightSleepIsExcludedFromAwakeDrain

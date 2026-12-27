@@ -21,9 +21,7 @@ final class BuddySettingsPane: NSObject {
     }
 
     func update(visible: Bool, inDock: Bool) {
-        show.title = visible
-            ? (inDock ? L10n.tr("Return to Dock") : L10n.tr("Hide Battery Buddy"))
-            : L10n.tr("Show Battery Buddy")
+        show.title = BuddyPet.toggleTitle(visible: visible, inDock: inDock)
         dock.state = inDock ? .on : .off
         show.toolTip = BuddyPet.gestureHelp(inDock: inDock)
         show.setAccessibilityHelp(show.toolTip)
@@ -58,13 +56,8 @@ final class BuddySettingsPane: NSObject {
 
         let portrait = NSImageView(image: NSImage(size: NSSize(width: 88, height: 88), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            context.scaleBy(x: rect.width / 112, y: rect.height / 112)
-            let art = OrbitDrawing(context: context)
-            art.drawHousing()
-            art.drawCharge(100, plugged: true, mood: .full)
-            art.drawLamp(.full)
-            art.drawFace(.happy)
-            art.drawEyes(.happy)
+            Spacewalk(context: context).draw(side: rect.width, level: 73, plugged: false,
+                                            mood: .happy, expression: .happy)
             return true
         })
         let title = NSTextField(labelWithString: "Battery Buddy")

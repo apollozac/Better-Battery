@@ -70,8 +70,7 @@ struct OrbitRoute {
     }
 
     func scale(_ t: CGFloat) -> CGFloat {
-        // Fit the face inside the connector, not over the entire Dock tile.
-        let small = home.width / destination.width * (112 / 128) * OrbitDrawing.dockScale
+        let small = home.width / destination.width * (Spacewalk.dockSide / 128)
         return small + (1 - small) * t * (2 - t)
     }
 
@@ -82,7 +81,7 @@ struct OrbitRoute {
 }
 
 /// Timing is independent of icon scale. Even if both endpoints have the
-/// same diameter, or two events arrive in one frame, we can retrace the arc.
+/// same size, or two events arrive in one frame, we can retrace the arc.
 struct OrbitLeg {
     let start: CFTimeInterval
     let duration: CFTimeInterval
@@ -104,20 +103,18 @@ struct OrbitLeg {
 }
 
 /// A noninteractive carrier exists only for the duration of a handoff. A
-/// single layered sprite travels over the Dock; the panel itself never
+/// single sprite travels over the Dock; the panel itself never
 /// crosses the screen or displays text during flight.
 @MainActor
 final class OrbitFlight {
     private let carrier: NSPanel
     private let sprite = CALayer()
-    private let housing = CALayer()
     private let route: OrbitRoute
     private var current: OrbitLeg?
     private var generation = 0
 
     init?(route: OrbitRoute, pet: BuddyPet) {
-        guard let shell = pet.flightArtwork(housing: true),
-              let expression = pet.flightArtwork(housing: false) else { return nil }
+        guard let artwork = pet.flightArtwork() else { return nil }
         self.route = route
         let window = NSPanel(contentRect: route.bounds, styleMask: [.borderless, .nonactivatingPanel],
                              backing: .buffered, defer: false)
@@ -136,13 +133,7 @@ final class OrbitFlight {
         window.contentView?.layer = canvas
         window.contentView?.wantsLayer = true
         sprite.bounds = pet.bounds
-        housing.contents = shell
-        housing.frame = pet.bounds
-        sprite.addSublayer(housing)
-        let face = CALayer()
-        face.contents = expression
-        face.frame = pet.bounds
-        sprite.addSublayer(face)
+        sprite.contents = artwork
         canvas.addSublayer(sprite)
     }
 
@@ -153,10 +144,8 @@ final class OrbitFlight {
         let token = generation
         let travel = CAKeyframeAnimation(keyPath: "position")
         let tilt = CAKeyframeAnimation(keyPath: "transform")
-        let rim = CAKeyframeAnimation(keyPath: "opacity")
         var points = [NSValue]()
         var poses = [NSValue]()
-        var opacity = [CGFloat]()
         let lean = min(1, max(-1, (route.destination.midX - route.home.midX) / 160))
         for i in 0...40 {
             let u = leg.progress(at: leg.start + leg.duration * Double(i) / 40)
@@ -165,12 +154,10 @@ final class OrbitFlight {
             let scale = route.scale(u)
             let bank = -lean * 0.12 * sin(.pi * u)
             poses.append(NSValue(caTransform3D: CATransform3DRotate(CATransform3DMakeScale(scale, scale, 1), bank, 0, 0, 1)))
-            opacity.append(max(0, min(1, (u - 0.18) / 0.63)))
         }
         travel.values = points
         tilt.values = poses
-        rim.values = opacity
-        for animation in [travel, tilt, rim] {
+        for animation in [travel, tilt] {
             animation.duration = leg.duration
             animation.beginTime = leg.start
         }
@@ -185,10 +172,8 @@ final class OrbitFlight {
         }
         sprite.position = points[40].pointValue
         sprite.transform = poses[40].caTransform3DValue
-        housing.opacity = home ? 0 : 1
         sprite.add(travel, forKey: "flight")
         sprite.add(tilt, forKey: "tilt")
-        housing.add(rim, forKey: "rim")
         carrier.orderFrontRegardless()
         CATransaction.commit()
     }
@@ -196,7 +181,6 @@ final class OrbitFlight {
     func cancel() {
         generation += 1
         current = nil
-        housing.removeAllAnimations()
         sprite.removeAllAnimations()
         carrier.orderOut(nil)
     }

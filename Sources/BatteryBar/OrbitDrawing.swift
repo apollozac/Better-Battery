@@ -2,7 +2,6 @@
 import AppKit
 
 struct OrbitDrawing {
-    static let dockScale: CGFloat = 0.59
     let context: CGContext
     private let center = CGPoint(x: 56, y: 56)
     private static let rgb = CGColorSpace(name: CGColorSpace.sRGB)!
@@ -17,21 +16,32 @@ struct OrbitDrawing {
     }
 
     private static let rim = gradient([
-        (0, color(0x929da7)), (0.20, color(0xffffff)), (0.48, color(0xcbd2d9)),
-        (0.77, color(0x6b737d)), (1, color(0xc6cdd5))
+        (0, color(0x546171)), (0.14, color(0xf8fcff)), (0.24, color(0xdbe8f1)),
+        (0.47, color(0x7d8b9a)), (0.62, color(0x414b58)),
+        (0.83, color(0xe4edf4)), (1, color(0x788391))
     ])
     private static let night = gradient([
-        (0, color(0x344044)), (0.55, color(0x1b2428)), (1, color(0x090e11))
+        (0, color(0x4f5c65)), (0.32, color(0x202a34)), (0.78, color(0x08121c)), (1, color(0x151e27))
+    ])
+    private static let dome = gradient([
+        (0, color(0xffffff, 0.33)), (0.55, color(0xffffff, 0.08)), (1, color(0xffffff, 0))
+    ])
+    private static let glint = gradient([
+        (0, color(0xffffff, 0.98)), (0.55, color(0xffffff, 0.88)), (1, color(0xffffff, 0.04))
+    ])
+    private static let edgeLight = gradient([
+        (0, color(0xffffff, 0)), (0.8, color(0xffffff, 0)),
+        (0.95, color(0xffffff, 0.25)), (1, color(0xffffff, 0.03))
     ])
     private static let glow = gradient([
         (0, color(0xffffff)), (0.24, color(0xf5fffc, 0.94)), (1, color(0xabffef, 0))
     ])
     private static let blush = gradient([
-        (0, color(0xff8779, 0.82)), (0.4, color(0xff927b, 0.54)), (1, color(0xffaa8d, 0))
+        (0, color(0xff7768, 0.88)), (0.44, color(0xff8976, 0.58)), (1, color(0xff9b82, 0))
     ])
     private static let ink = color(0x0b2024)
     private static let eye = gradient([
-        (0, color(0x050f17)), (0.65, ink), (1, color(0x25433e))
+        (0, color(0x21394b)), (0.35, color(0x030d18)), (0.74, ink), (1, color(0x345260))
     ])
 
     // The same glass and emitter are used for the character and the tiny
@@ -43,7 +53,8 @@ struct OrbitDrawing {
         let accent: NSColor
 
         init(_ hot: Int, _ mid: Int, _ edge: Int, ink: Int) {
-            glass = gradient([(0, color(0xf6fff7)), (0.40, color(hot)), (0.77, color(mid)), (1, color(edge))])
+            glass = gradient([(0, color(0xfffffa)), (0.34, color(hot)), (0.63, color(mid)),
+                              (0.9, color(edge)), (1, color(ink))])
             track = gradient([(0, color(0xffffff)), (0.40, color(hot)), (1, color(mid))])
             halo = gradient([(0, color(mid, 0.8)), (0.66, color(mid, 0.42)), (1, color(mid, 0))])
             // The lit glass reads well on graphite; white paper needs a deeper shade.
@@ -69,6 +80,33 @@ struct OrbitDrawing {
     }
 
     static func accent(for mood: BuddyMood) -> NSColor { Lamp.forMood(mood).accent }
+
+    // The menu already shows the exact charge. At 18 pt, use that space for
+    // larger features instead of shrinking the ring, plug and meter into it.
+    @MainActor private static var menuPortraits: [BuddyMood: NSImage] = [:]
+
+    @MainActor static func menuPortrait(for mood: BuddyMood) -> NSImage {
+        if let portrait = menuPortraits[mood] { return portrait }
+        let portrait = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
+            guard let context = NSGraphicsContext.current?.cgContext else { return false }
+            context.saveGState()
+            defer { context.restoreGState() }
+            Spacewalk(context: context).drawPortrait(side: rect.width, mood: mood)
+            return true
+        }
+        menuPortraits[mood] = portrait
+        return portrait
+    }
+
+    func drawCompactFace(_ mood: BuddyMood) {
+        context.saveGState()
+        defer { context.restoreGState() }
+        context.translateBy(x: 56, y: 58)
+        context.scaleBy(x: 1.37, y: 1.37)
+        context.translateBy(x: -56.5, y: -58)
+        drawFace(mood)
+        drawEyes(mood)
+    }
 
     private func circle(_ radius: CGFloat) -> CGRect {
         CGRect(x: 56 - radius, y: 56 - radius, width: 2 * radius, height: 2 * radius)
@@ -104,13 +142,19 @@ struct OrbitDrawing {
         context.saveGState()
         context.addEllipse(in: circle(52.8))
         context.clip()
-        linear(Self.rim, from: .init(x: 19, y: 3), to: .init(x: 88, y: 109))
+        linear(Self.rim, from: .init(x: 29, y: 10), to: .init(x: 83, y: 102))
+        context.setLineWidth(0.9)
+        context.setStrokeColor(Self.color(0x071421, 0.75))
+        context.strokeEllipse(in: circle(52.4))
         context.addEllipse(in: circle(50.2))
         context.clip()
-        radial(Self.night, at: .init(x: 41, y: 26), radius: 87)
-        context.setLineWidth(1)
-        context.setStrokeColor(Self.color(0x93a9f7, 0.16))
-        context.strokeEllipse(in: circle(49.5))
+        radial(Self.night, at: .init(x: 31, y: 13), radius: 96)
+        context.setLineWidth(1.3)
+        context.setStrokeColor(Self.color(0x040812, 0.68))
+        context.strokeEllipse(in: circle(49.6))
+        context.setLineWidth(0.7)
+        context.setStrokeColor(Self.color(0xd8f4ff, 0.32))
+        context.strokeEllipse(in: circle(40.2))
         context.restoreGState()
     }
 
@@ -122,7 +166,11 @@ struct OrbitDrawing {
         let start = plugged ? gap : -.pi / 2
         let sweep = 2 * (CGFloat.pi - gap)
         let radius = 45.7
-        context.setStrokeColor(Self.color(0x98b5ff, dock ? 0.28 : 0.23))
+        context.setStrokeColor(Self.color(0x020713, 0.74))
+        context.setLineWidth(dock ? 6.5 : 5)
+        context.addArc(center: center, radius: radius, startAngle: start, endAngle: start + sweep, clockwise: false)
+        context.strokePath()
+        context.setStrokeColor(Self.color(0xb4d5ed, dock ? 0.31 : 0.23))
         context.setLineWidth(dock ? 4 : 2.6)
         context.addArc(center: center, radius: radius, startAngle: start, endAngle: start + sweep, clockwise: false)
         context.strokePath()
@@ -174,20 +222,36 @@ struct OrbitDrawing {
 
     func drawLamp(_ mood: BuddyMood) {
         let lamp = Lamp.forMood(mood)
-        spot(lamp.halo, x: 56, y: 56, width: 112, height: 112, alpha: 0.56)
+        spot(lamp.halo, x: 56, y: 56, width: 107, height: 107, alpha: 0.48)
         context.saveGState()
         defer { context.restoreGState() }
         context.addEllipse(in: circle(38.5))
         context.clip()
-        radial(lamp.glass, at: center, radius: 38.5)
-        // A single oblong reflection follows the one on the app icon.
-        context.setFillColor(Self.color(0xffffff, 0.80))
-        context.fillEllipse(in: CGRect(x: 37, y: 29, width: 26, height: 10))
-        context.setStrokeColor(Self.color(0xffffff, 0.43))
-        context.setLineWidth(1.5)
-        context.setLineCap(.round)
-        context.addArc(center: center, radius: 35, startAngle: 0.62, endAngle: 1.42, clockwise: false)
-        context.strokePath()
+        // Offset the emitter under the lens; the darker lip stays concentric.
+        context.drawRadialGradient(lamp.glass, startCenter: .init(x: 53, y: 61), startRadius: 0,
+                                   endCenter: center, endRadius: 39, options: [.drawsAfterEndLocation])
+        radial(Self.edgeLight, at: center, radius: 38.5)
+        context.saveGState()
+        context.addEllipse(in: .init(x: 22, y: 19, width: 68, height: 48))
+        context.clip()
+        linear(Self.dome, from: .init(x: 44, y: 21), to: .init(x: 53, y: 64))
+        context.restoreGState()
+        // A softbox reflection, a pin light and a thin reflected crescent.
+        context.saveGState()
+        context.translateBy(x: 45, y: 31)
+        context.rotate(by: -0.28)
+        context.addEllipse(in: .init(x: -13, y: -4.7, width: 26, height: 9.4))
+        context.clip()
+        linear(Self.glint, from: .init(x: -6, y: -3), to: .init(x: 7, y: 6))
+        context.restoreGState()
+        context.setFillColor(Self.color(0xffffff, 0.87))
+        context.fillEllipse(in: .init(x: 28, y: 38, width: 4, height: 4))
+        context.move(to: .init(x: 54, y: 89))
+        context.addCurve(to: .init(x: 89, y: 57), control1: .init(x: 75, y: 92), control2: .init(x: 89, y: 73))
+        context.addCurve(to: .init(x: 54, y: 89), control1: .init(x: 85, y: 76), control2: .init(x: 69, y: 86))
+        context.clip()
+        context.setAlpha(0.74)
+        linear(Self.glint, from: .init(x: 84, y: 81), to: .init(x: 58, y: 61))
     }
 
     func drawEyes(_ mood: BuddyMood) {
@@ -213,39 +277,61 @@ struct OrbitDrawing {
                 }
                 context.fillPath()
             } else if dreamy || happy {
-                context.setLineWidth(3.6)
+                context.setLineWidth(3.9)
                 context.setStrokeColor(Self.ink)
                 context.move(to: .init(x: x - 5, y: 54))
                 context.addQuadCurve(to: .init(x: x + 5, y: 54), control: .init(x: x, y: happy ? 43 : 62))
                 context.strokePath()
             } else {
                 let y: CGFloat = 53.5 + (x < 56 ? tilt : -tilt)
-                let height: CGFloat = mood == .quiet ? 10 : 14
-                let rect = CGRect(x: x - 3.65, y: y - height/2, width: 7.3, height: height)
+                let height: CGFloat = mood == .quiet ? 10.5 : 14.5
+                let rect = CGRect(x: x - 4.15, y: y - height / 2, width: 8.3, height: height)
+                let eye = CGPath(roundedRect: rect, cornerWidth: 4.15, cornerHeight: 4.15, transform: nil)
                 context.saveGState()
-                context.addPath(CGPath(roundedRect: rect, cornerWidth: 3.65, cornerHeight: 3.65, transform: nil))
+                context.addPath(eye)
                 context.clip()
                 linear(Self.eye, from: .init(x: x, y: rect.minY), to: .init(x: x, y: rect.maxY))
+                context.setFillColor(Self.color(0xffffff, 0.95))
+                context.fillEllipse(in: .init(x: x - 2.65, y: rect.minY + 1.45, width: 2.9, height: 2.9))
+                context.setFillColor(Self.color(0xadf5ff, 0.6))
+                context.fillEllipse(in: .init(x: x + 0.95, y: rect.maxY - 3.2, width: 1.55, height: 1.55))
                 context.restoreGState()
             }
         }
     }
 
     func drawFace(_ mood: BuddyMood) {
+        context.saveGState()
+        defer { context.restoreGState() }
         let dreamy = mood == .sleepy
         let happy = mood == .full
         context.setLineCap(.round)
         for x: CGFloat in [37, 76] {
-            spot(Self.blush, x: x, y: 64, width: 16, height: 9)
+            spot(Self.blush, x: x, y: 64, width: 17, height: 10)
+            context.setFillColor(Self.color(0xfff4e2, 0.62))
+            context.fillEllipse(in: .init(x: x - 3, y: 62, width: 3, height: 1.5))
         }
         if dreamy || mood == .curious {
             context.setFillColor(Self.ink)
             context.fillEllipse(in: .init(x: 54, y: 62, width: 5, height: 6))
+        } else if happy || mood == .charging {
+            // The smile opens slightly while charging, then broadens at full.
+            let half: CGFloat = happy ? 7 : 5.5
+            let chin: CGFloat = happy ? 74 : 72
+            context.move(to: .init(x: 56.5 - half, y: 62))
+            context.addQuadCurve(to: .init(x: 56.5 + half, y: 62), control: .init(x: 56.5, y: 64.5))
+            context.addCurve(to: .init(x: 56.5 - half, y: 62), control1: .init(x: 56.5 + half, y: chin),
+                             control2: .init(x: 56.5 - half, y: chin))
+            context.clip()
+            context.setFillColor(Self.ink)
+            context.fill(context.boundingBoxOfClipPath)
+            context.setFillColor(Self.color(0xff927b))
+            context.fillEllipse(in: .init(x: 51.5, y: happy ? 67 : 66, width: 10, height: 7))
         } else {
             context.setStrokeColor(Self.ink)
-            context.setLineWidth(3.0)
+            context.setLineWidth(3.3)
             context.move(to: .init(x: 51, y: 64))
-            context.addQuadCurve(to: .init(x: 62, y: 64), control: .init(x: 56.5, y: happy ? 74 : 71.5))
+            context.addQuadCurve(to: .init(x: 62, y: 64), control: .init(x: 56.5, y: 71.5))
             context.strokePath()
         }
     }

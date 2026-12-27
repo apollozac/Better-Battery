@@ -1,15 +1,32 @@
 #if !APP_STORE
 import AppKit
 
+// AppKit owns (and may reset) the backing layer's anchorPoint. Compensate
+// inside the keyframes so a gesture never changes the view's hit frame.
+private extension CALayer {
+    func aroundCenter(_ transform: CATransform3D) -> CATransform3D {
+        let x = bounds.width * (0.5 - anchorPoint.x)
+        let y = bounds.height * (0.5 - anchorPoint.y)
+        var result = transform
+        result.m41 += x - (x * transform.m11 + y * transform.m21)
+        result.m42 += y - (x * transform.m12 + y * transform.m22)
+        return result
+    }
+}
+
 /// The desktop artwork stays still between finite reactions.
 @MainActor
 final class BuddyPet: NSButton {
     static let name = "B.B."
+    static let side: CGFloat = 132
+    static let visorHeight = side * (1 - Spacewalk.visor.y / Spacewalk.grid)
+    override var isFlipped: Bool { true }
     private(set) var percentage: Int?
     private var mood: BuddyMood = .quiet
     private var expression: BuddyMood = .quiet
     private var external = false
     private let eyes = OrbitEyes()
+    private let hand = SpacewalkHand()
     private var lastReaction: TimeInterval = -.infinity
     private var lowPower = false
     private var grab: (point: NSPoint, origin: NSPoint)?
@@ -36,6 +53,8 @@ final class BuddyPet: NSButton {
         external = plugged
         self.expression = face
         eyes.mood = face
+        hand.isHidden = mood == .sleepy
+        if hand.isHidden { hand.layer?.removeAnimation(forKey: "buddy.wave") }
         setAccessibilityValue(insights.status)
         needsDisplay = true
         if fresh && ProcessInfo.processInfo.systemUptime - lastReaction > 12 {
@@ -44,16 +63,22 @@ final class BuddyPet: NSButton {
     }
 
     init() {
-        super.init(frame: NSRect(x: 0, y: 0, width: 96, height: 96))
+        super.init(frame: NSRect(x: 0, y: 0, width: Self.side, height: Self.side))
         title = ""
         isBordered = false
         wantsLayer = true
+        addSubview(hand)
         addSubview(eyes)
         addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeAlways, .mouseEnteredAndExited, .inVisibleRect],
                                        owner: self, userInfo: nil))
         setDockHelp(false)
         setAccessibilityLabel(Self.name)
         setAccessibilityValue(L10n.tr("No reading"))
+    }
+
+    static func toggleTitle(visible: Bool, inDock: Bool) -> String {
+        guard visible else { return L10n.tr("Show Battery Buddy") }
+        return inDock ? L10n.tr("Return to Dock") : L10n.tr("Hide Battery Buddy")
     }
 
     static func gestureHelp(inDock enabled: Bool) -> String {
@@ -104,86 +129,120 @@ final class BuddyPet: NSButton {
         guard allowsMotion else { return }
         lastReaction = ProcessInfo.processInfo.systemUptime
         eyes.play(event)
-        if event == .listen || event == .answer {
+        if event == .welcome || event == .reading {
+            let drift = CAKeyframeAnimation(keyPath: "transform.translation.y")
+            drift.values = [0, -2, 0]
+            drift.duration = 1.55
+            drift.timingFunctions = Array(repeating: .init(name: .easeInEaseOut), count: 2)
+            layer?.add(drift, forKey: "buddy.drift")
+        }
+        if event == .welcome || event == .left { hand.wave() }
+        if let layer, event == .listen || event == .answer {
             // Glance toward the bubble, then settle. A result gets a tiny nod.
             let nod = event == .answer
-            let key = nod ? "transform.translation.y" : "transform.rotation.z"
+            let key = nod ? "transform.translation.y" : "transform"
             let gesture = CAKeyframeAnimation(keyPath: key)
-            let pose = layer?.presentation()?.transform ?? CATransform3DIdentity
+            let pose = layer.presentation()?.transform ?? CATransform3DIdentity
             let initial = nod ? pose.m42 : atan2(pose.m12, pose.m11)
             let amount: CGFloat = nod ? (isFlipped ? 1.7 : -1.7) : (isFlipped ? -0.075 : 0.075)
-            gesture.values = [initial, amount, nod ? -0.55 * amount : amount, 0]
+            if nod {
+                gesture.values = [initial, amount, -0.55 * amount, 0]
+            } else {
+                gesture.values = [initial, amount, amount, 0].map {
+                    NSValue(caTransform3D: layer.aroundCenter(CATransform3DMakeRotation($0, 0, 0, 1)))
+                }
+            }
             gesture.keyTimes = [0, 0.26, 0.62, 1]
             gesture.duration = nod ? 0.36 : 0.60
             gesture.timingFunctions = Array(repeating: .init(name: .easeInEaseOut), count: 3)
-            layer?.add(gesture, forKey: nod ? "buddy.nod" : "buddy.tilt")
+            layer.add(gesture, forKey: nod ? "buddy.nod" : "buddy.tilt")
         }
     }
 
     func land() {
-        // Compress slightly on contact, then spring back to the round shape.
+        guard allowsMotion, let layer else { return }
+        // Compress slightly on contact, then settle into a greeting.
         let settle = CAKeyframeAnimation(keyPath: "transform")
         settle.values = [CGFloat(1), 0.935, 1.025, 1].map { height in
             var pose = CATransform3DMakeScale(1 + (1 - height) * 0.6, height, 1)
             pose.m42 = (height - 1) * (isFlipped ? -34 : 34)
-            return NSValue(caTransform3D: pose)
+            return NSValue(caTransform3D: layer.aroundCenter(pose))
         }
         settle.keyTimes = [0, 0.2, 0.57, 1]
         settle.duration = 0.23
         settle.calculationMode = .cubic
-        layer?.add(settle, forKey: "orbit.settle")
+        layer.add(settle, forKey: "orbit.settle")
         lastReaction = ProcessInfo.processInfo.systemUptime
         eyes.play(.welcome)
+        hand.wave()
     }
 
     func stopMotion() {
+        hand.layer?.removeAnimation(forKey: "buddy.wave")
+        layer?.removeAnimation(forKey: "buddy.drift")
         layer?.removeAnimation(forKey: "buddy.nod")
         layer?.removeAnimation(forKey: "buddy.tilt")
         layer?.removeAnimation(forKey: "orbit.settle")
         eyes.layer?.removeAnimation(forKey: "orbit.gaze")
     }
 
-    /// Split the chrome and face once per trip. The face can leave the
-    /// charge ring in the Dock, then pick up its desktop housing in flight.
-    func flightArtwork(housing: Bool) -> CGImage? {
+    /// A single snapshot for the entire flight, including reversals.
+    func flightArtwork() -> CGImage? {
         let pixels = Int(bounds.width * (window?.backingScaleFactor ?? 2))
         guard let context = CGContext(data: nil, width: pixels, height: pixels, bitsPerComponent: 8,
                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
         context.translateBy(x: 0, y: CGFloat(pixels))
-        context.scaleBy(x: CGFloat(pixels) / 112, y: -CGFloat(pixels) / 112)
-        let art = OrbitDrawing(context: context)
-        if housing {
-            art.drawHousing()
-            art.drawCharge(percentage, plugged: external, mood: mood)
-        } else {
-            art.drawLamp(mood)
-            art.drawFace(eyes.mood)
-            art.drawEyes(eyes.mood)
-        }
+        context.scaleBy(x: 1, y: -1)
+        Spacewalk(context: context).draw(side: CGFloat(pixels), level: percentage, plugged: external,
+                                        mood: mood, expression: expression)
         return context.makeImage()
     }
 
     override func draw(_ dirtyRect: NSRect) {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
-        context.saveGState()
-        defer { context.restoreGState() }
-        // The artwork uses a top-down 112-unit grid at every backing scale.
-        if !isFlipped {
-            context.translateBy(x: 0, y: bounds.height)
-            context.scaleBy(x: 1, y: -1)
-        }
-        context.scaleBy(x: bounds.width / 112, y: bounds.height / 112)
-        let art = OrbitDrawing(context: context)
-        art.drawHousing()
-        art.drawCharge(percentage, plugged: external, mood: mood)
-        art.drawLamp(mood)
-        art.drawFace(expression)
+        Spacewalk(context: context).draw(side: bounds.width, level: percentage, plugged: external,
+                                        mood: mood, expression: expression, separateLayers: true)
     }
 }
 
-/// A small transparent layer centered on the eyes, never a display link or timer.
-/// The system composites a finite sequence and removes it at rest.
+/// Small transparent layers pivot around their centers. No display link or
+/// timer: the system composites a finite sequence and removes it at rest.
+@MainActor
+private final class SpacewalkHand: NSView {
+    override var isFlipped: Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    init() {
+        let scale = BuddyPet.side / Spacewalk.grid
+        super.init(frame: .init(x: Spacewalk.elbow.x * scale - 28, y: Spacewalk.elbow.y * scale - 14,
+                                width: 56, height: 28))
+        wantsLayer = true
+        setAccessibilityElement(false)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let context = NSGraphicsContext.current?.cgContext else { return }
+        context.saveGState()
+        context.translateBy(x: -frame.minX, y: -frame.minY)
+        Spacewalk(context: context).drawHand(side: BuddyPet.side)
+        context.restoreGState()
+    }
+
+    func wave() {
+        guard !isHidden, let layer else { return }
+        let wave = CAKeyframeAnimation(keyPath: "transform")
+        wave.values = [CGFloat(0), 0.32, 0.08, 0.26, 0].map {
+            NSValue(caTransform3D: layer.aroundCenter(CATransform3DMakeRotation($0, 0, 0, 1)))
+        }
+        wave.duration = 1.04
+        wave.timingFunctions = Array(repeating: .init(name: .easeInEaseOut), count: 4)
+        layer.add(wave, forKey: "buddy.wave")
+    }
+}
+
 @MainActor
 final class OrbitEyes: NSView {
     override var isFlipped: Bool { true }
@@ -193,7 +252,9 @@ final class OrbitEyes: NSView {
     }
 
     init() {
-        super.init(frame: NSRect(x: 22, y: 27, width: 52, height: 38))
+        let scale = BuddyPet.side / Spacewalk.grid
+        super.init(frame: NSRect(x: Spacewalk.eyeCenter.x * scale - 19, y: Spacewalk.eyeCenter.y * scale - 13,
+                                 width: 38, height: 26))
         wantsLayer = true
         setAccessibilityElement(false)
     }
@@ -205,11 +266,11 @@ final class OrbitEyes: NSView {
         context.saveGState()
         defer { context.restoreGState() }
         context.translateBy(x: -frame.minX, y: -frame.minY)
-        context.scaleBy(x: 96.0 / 112, y: 96.0 / 112)
-        OrbitDrawing(context: context).drawEyes(mood)
+        Spacewalk(context: context).drawEyes(side: BuddyPet.side, expression: mood)
     }
 
     func play(_ event: BuddyPet.Reaction) {
+        guard let layer else { return }
         let glance: CGFloat
         switch event {
         case .left, .welcome, .listen, .answer: glance = -2.8
@@ -218,10 +279,15 @@ final class OrbitEyes: NSView {
         }
         let long = event == .welcome || event == .reading
         let blink = CAKeyframeAnimation(keyPath: "transform.scale.y")
-        let pose = layer?.presentation()?.transform ?? CATransform3DIdentity
-        blink.values = [pose.m22, 1, 0.12, 0.12, 1]
+        let pose = layer.presentation()?.transform ?? CATransform3DIdentity
+        let heights: [CGFloat] = [pose.m22, 1, 0.12, 0.12, 1]
+        blink.values = heights
         blink.keyTimes = [0, 0.22, 0.48, 0.59, 1]
         blink.duration = 0.24
+        let center = CAKeyframeAnimation(keyPath: "transform.translation.y")
+        center.values = heights.map { layer.aroundCenter(CATransform3DMakeScale(1, $0, 1)).m42 }
+        center.keyTimes = blink.keyTimes
+        center.duration = blink.duration
         let gaze = CAKeyframeAnimation(keyPath: "transform.translation.x")
         gaze.values = long ? [pose.m41, 0, glance, glance, -glance * 0.68, -glance * 0.68, 0] : [pose.m41, glance, glance, 0]
         gaze.keyTimes = long ? [0, 0.09, 0.19, 0.43, 0.55, 0.8, 1] : [0, 0.2, 0.68, 1]
@@ -230,9 +296,9 @@ final class OrbitEyes: NSView {
                                      count: (gaze.values?.count ?? 1) - 1)
         let group = CAAnimationGroup()
         let shouldBlink = mood != .sleepy && mood != .full && event != .listen
-        group.animations = shouldBlink ? [blink, gaze] : [gaze]
+        group.animations = shouldBlink ? [blink, center, gaze] : [gaze]
         group.duration = gaze.duration
-        layer?.add(group, forKey: "orbit.gaze")
+        layer.add(group, forKey: "orbit.gaze")
     }
 }
 #endif

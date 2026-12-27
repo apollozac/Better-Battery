@@ -48,13 +48,17 @@ final class BuddyPanel: NSPanel {
     var onSwipe: ((BuddySwipe.Target, BuddySwipe.Direction) -> Void)?
     var onCancel: (() -> Void)?
 
+    // B.B. stays in the lower-right corner, even when the bubble changes size.
+    private var petRect: NSRect {
+        NSRect(x: frame.width - BuddyPet.side, y: 0, width: BuddyPet.side, height: BuddyPet.side)
+    }
+
     override func cancelOperation(_ sender: Any?) { onCancel?() }
 
     override func sendEvent(_ event: NSEvent) {
-        // Keep event handling local to Orbit, including swipes over labels and buttons.
+        // Keep event handling local to B.B., including swipes over labels and buttons.
         if event.type == .swipe || (event.type == .scrollWheel && event.hasPreciseScrollingDeltas) {
-            let point = event.locationInWindow
-            let over: BuddySwipe.Target = point.x >= frame.width - 96 && point.y <= 96 ? .orbit : .bubble
+            let over: BuddySwipe.Target = petRect.contains(event.locationInWindow) ? .orbit : .bubble
             if event.type == .swipe {
                 if event.deltaX != 0, event.deltaY == 0 {
                     onSwipe?(over, event.deltaX > 0 ? .left : .right)
@@ -75,7 +79,7 @@ final class BuddyPanel: NSPanel {
     }
 
     init() {
-        super.init(contentRect: NSRect(x: 0, y: 0, width: 96, height: 96),
+        super.init(contentRect: NSRect(x: 0, y: 0, width: BuddyPet.side, height: BuddyPet.side),
                    styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         title = BuddyPet.name
         isFloatingPanel = true
@@ -94,7 +98,8 @@ final class BuddyPanel: NSPanel {
 
     func keepOnScreen() {
         let screens = NSScreen.screens
-        let anchor = NSPoint(x: frame.maxX - 48, y: frame.minY + 48)
+        let pet = convertToScreen(petRect)
+        let anchor = NSPoint(x: pet.midX, y: pet.midY)
         guard let area = (screens.first { $0.frame.contains(anchor) } ?? screen ?? NSScreen.main)?.visibleFrame else { return }
         let x = max(area.minX, min(frame.minX, area.maxX - frame.width))
         let y = max(area.minY, min(frame.minY, area.maxY - frame.height))
@@ -109,13 +114,14 @@ private final class SpeechBubble: NSView {
     }
     override var isFlipped: Bool { true }
     override var mouseDownCanMoveWindow: Bool { true }
+    private var tailTipY: CGFloat { bounds.maxY - BuddyPet.visorHeight }
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         needsDisplay = true
     }
 
     func reveal() {
-        // Expand away from the tail, keeping the point next to Orbit still.
+        // Expand away from the tail, keeping the point next to B.B.'s visor still.
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = 0
         fade.toValue = 1
@@ -123,7 +129,7 @@ private final class SpeechBubble: NSView {
         let open = CABasicAnimation(keyPath: "transform")
         var tucked = CATransform3DMakeScale(0.94, 0.94, 1)
         tucked.m41 = bounds.midX * 0.06
-        tucked.m42 = (bounds.midY - 48) * 0.06
+        tucked.m42 = (tailTipY - bounds.midY) * 0.06
         open.fromValue = NSValue(caTransform3D: tucked)
         open.toValue = NSValue(caTransform3D: CATransform3DIdentity)
         open.duration = 0.19
@@ -136,10 +142,10 @@ private final class SpeechBubble: NSView {
     override func draw(_ dirtyRect: NSRect) {
         let dark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 9, dy: 9), xRadius: 21, yRadius: 21)
-        let right = bounds.maxX - 9, mid = bounds.maxY - 48
+        let right = bounds.maxX - 9, mid = tailTipY - 6
         let tail = NSBezierPath()
         tail.move(to: NSPoint(x: right - 1, y: mid - 11))
-        tail.curve(to: NSPoint(x: right + 9, y: mid + 6), controlPoint1: NSPoint(x: right, y: mid - 2),
+        tail.curve(to: NSPoint(x: right + 9, y: tailTipY), controlPoint1: NSPoint(x: right, y: mid - 2),
                    controlPoint2: NSPoint(x: right + 4, y: mid + 3))
         tail.curve(to: NSPoint(x: right - 1, y: mid + 4), controlPoint1: NSPoint(x: right + 5, y: mid + 7),
                    controlPoint2: NSPoint(x: right + 2, y: mid + 6))
@@ -900,7 +906,7 @@ final class BatteryBuddyController: NSObject {
             if current { highlight.frame = button.frame.insetBy(dx: 1, dy: 0) }
         }
         bubble.frame = NSRect(x: 0, y: 0, width: width, height: ceil(y) + 60)
-        resize(NSSize(width: width + pet.frame.width, height: bubble.frame.height))
+        resize(NSSize(width: width + pet.frame.width, height: max(bubble.frame.height, pet.frame.height)))
     }
 
     private func resize(_ size: NSSize) {

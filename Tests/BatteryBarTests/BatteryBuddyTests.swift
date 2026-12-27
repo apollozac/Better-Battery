@@ -54,7 +54,7 @@ final class BatteryBuddyTests: XCTestCase {
         XCTAssertEqual(eyes.mood, .inspired)
         buddy.toggleFold()
         XCTAssertEqual(eyes.mood, .happy)
-        for (event, count) in [(BuddyPet.Reaction.listen, 1), (.answer, 2)] {
+        for (event, count) in [(BuddyPet.Reaction.listen, 1), (.answer, 3)] {
             eyes.play(event)
             let group = try XCTUnwrap(eyes.layer?.animation(forKey: "orbit.gaze") as? CAAnimationGroup)
             XCTAssertEqual(group.animations?.count, count)
@@ -167,8 +167,7 @@ final class BatteryBuddyTests: XCTestCase {
             XCTAssertEqual(route.center(0).y, expected.y, accuracy: 0.001)
             XCTAssertEqual(route.center(1).x, pet.midX, accuracy: 0.001)
             XCTAssertEqual(route.center(1).y, pet.midY, accuracy: 0.001)
-            XCTAssertEqual(route.scale(0) * pet.width * 77 / 112,
-                           anchor.side * 77 * OrbitDrawing.dockScale / 128, accuracy: 0.001)
+            XCTAssertEqual(route.scale(0) * pet.width, anchor.side * Spacewalk.dockSide / 128, accuracy: 0.001)
             XCTAssertEqual(route.scale(1), 1, accuracy: 0.001)
             XCTAssertGreaterThan(route.center(0.5).y, (expected.y + pet.midY)/2)
             for i in 0...100 { XCTAssertTrue(route.bounds.contains(route.center(CGFloat(i)/100))) }
@@ -239,6 +238,29 @@ final class BatteryBuddyTests: XCTestCase {
         if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { XCTAssertFalse(buddy.panel.isVisible) }
         try await Task.sleep(for: .milliseconds(650))
         XCTAssertTrue(buddy.panel.isVisible)
+        let pet = try XCTUnwrap(buddy.panel.contentView?.subviews.compactMap { $0 as? BuddyPet }.first)
+        if pet.allowsMotion {
+            pet.react(.welcome)
+            let hand = try XCTUnwrap(pet.subviews.compactMap(\.layer).first { $0.animation(forKey: "buddy.wave") != nil })
+            let wave = try XCTUnwrap(hand.animation(forKey: "buddy.wave") as? CAKeyframeAnimation)
+            let poses = try XCTUnwrap(wave.values as? [NSValue])
+            let pivot = CGPoint(x: hand.bounds.width * (0.5 - hand.anchorPoint.x),
+                                y: hand.bounds.height * (0.5 - hand.anchorPoint.y))
+            for pose in poses {
+                let fixed = pivot.applying(CATransform3DGetAffineTransform(pose.caTransform3DValue))
+                XCTAssertEqual(fixed.x, pivot.x, accuracy: 0.001)
+                XCTAssertEqual(fixed.y, pivot.y, accuracy: 0.001)
+            }
+            for animation in [wave, pet.layer?.animation(forKey: "buddy.drift")] {
+                let gesture = try XCTUnwrap(animation)
+                XCTAssertLessThan(gesture.duration, 2)
+                XCTAssertEqual(gesture.repeatCount, 0)
+                XCTAssertTrue(gesture.isRemovedOnCompletion)
+            }
+            buddy.stopMotion()
+            XCTAssertNil(pet.layer?.animation(forKey: "buddy.drift"))
+            XCTAssertFalse(pet.subviews.contains { $0.layer?.animation(forKey: "buddy.wave") != nil })
+        }
         try preview(buddy, "buddy-dock-open")
         buddy.select(.tips)
         buddy.panel.onSwipe?(.orbit, .right)
@@ -278,12 +300,18 @@ final class BatteryBuddyTests: XCTestCase {
         let eyes = try XCTUnwrap(pet.subviews.compactMap { $0 as? OrbitEyes }.first)
         eyes.play(.welcome)
         let group = try XCTUnwrap(eyes.layer?.animation(forKey: "orbit.gaze") as? CAAnimationGroup)
-        XCTAssertEqual(group.animations?.count, 2)
+        XCTAssertEqual(group.animations?.count, 3)
         XCTAssertLessThan(group.duration, 2)
         XCTAssertTrue(group.isRemovedOnCompletion)
         XCTAssertEqual(group.repeatCount, 0)
         let keys = group.animations?.compactMap { ($0 as? CAKeyframeAnimation)?.keyPath }
-        XCTAssertEqual(keys, ["transform.scale.y", "transform.translation.x"])
+        XCTAssertEqual(keys, ["transform.scale.y", "transform.translation.y", "transform.translation.x"])
+        let heights = try XCTUnwrap((group.animations?[0] as? CAKeyframeAnimation)?.values as? [CGFloat])
+        let shifts = try XCTUnwrap((group.animations?[1] as? CAKeyframeAnimation)?.values as? [CGFloat])
+        let pivot = eyes.bounds.height * (0.5 - (try XCTUnwrap(eyes.layer)).anchorPoint.y)
+        for (height, shift) in zip(heights, shifts) {
+            XCTAssertEqual(pivot * height + shift, pivot, accuracy: 0.001)
+        }
         buddy.update(history())
         XCTAssertFalse(pet.allowsMotion)
         XCTAssertNil(eyes.layer?.animation(forKey: "orbit.gaze"))
@@ -427,20 +455,68 @@ final class BatteryBuddyTests: XCTestCase {
         }
     }
 
-    func testBuddyMenuAndLocalPanel() async throws {
+    func testBuddyMenuReflectsVisibilityDockAndMood() async throws {
         _ = NSApplication.shared
-        let target = NSObject()
+        let target = BuddyMenuTarget()
         let menu = BatteryStatusController.makeMenu(summaryItem: NSMenuItem(), target: target)
-        for key in ["Show Battery Buddy", "Hide Battery Buddy", "Return to Dock", "Show Battery Buddy in Dock"] {
-            XCTAssertNil(menu.item(withTitle: L10n.tr(key)))
+        let action = #selector(BuddyMenuTarget.toggleBatteryBuddy)
+        let index = try XCTUnwrap(menu.items.firstIndex { $0.action == action })
+        let item = menu.items[index]
+        XCTAssertEqual(menu.items.firstIndex { $0.action == NSSelectorFromString("openSettings") }, index + 1)
+        XCTAssertEqual(item.title, L10n.tr("Show Battery Buddy"))
+        XCTAssertTrue(item.target === target)
+        XCTAssertTrue(item.isEnabled)
+        XCTAssertTrue(item.keyEquivalent.isEmpty)
+        XCTAssertNil(item.submenu)
+        XCTAssertNotNil(item.image)
+        XCTAssertEqual(item.preferredImageVisibility, .visible)
+
+        var portraits = Set<Data>()
+        for (visible, inDock, mood, title) in [
+            (false, false, BuddyMood.happy, "Show Battery Buddy"),
+            (true, false, .sleepy, "Hide Battery Buddy"),
+            (true, true, .charging, "Return to Dock"),
+            (false, true, .quiet, "Show Battery Buddy"),
+            (false, true, .full, "Show Battery Buddy")
+        ] {
+            BatteryStatusController.updateBuddyMenuItem(item, visible: visible, inDock: inDock, mood: mood)
+            XCTAssertEqual(item.title, L10n.tr(title))
+            XCTAssertEqual(menu.items.filter { $0.action == action }.count, 1)
+            XCTAssertNil(menu.item(withTitle: L10n.tr("Show Battery Buddy in Dock")))
+            let portrait = try XCTUnwrap(item.image)
+            XCTAssertEqual(portrait.size, NSSize(width: 18, height: 18))
+            XCTAssertFalse(portrait.isTemplate)
+            XCTAssertTrue(portrait === OrbitDrawing.menuPortrait(for: mood))
+            let bitmap = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(portrait.tiffRepresentation)))
+            XCTAssertLessThan(try XCTUnwrap(bitmap.colorAt(x: 0, y: 0)).alphaComponent, 0.05)
+            XCTAssertEqual(try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)).alphaComponent, 1)
+            let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
+            portraits.insert(data)
+            if let path = ProcessInfo.processInfo.environment["BETTER_BATTERY_RENDER_PREVIEWS"] {
+                let directory = URL(fileURLWithPath: path, isDirectory: true)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                try data.write(to: directory.appendingPathComponent("buddy-menu-" + mood.rawValue + ".png"))
+            }
         }
-        XCTAssertTrue(menu.item(withTitle: L10n.tr("Settings…"))?.target === target)
+        XCTAssertEqual(portraits.count, 5, "Each battery state should render a different portrait")
+        XCTAssertEqual(target.toggles, 0, "Refreshing the menu must not launch the companion")
+        menu.performActionForItem(at: index)
+        XCTAssertEqual(target.toggles, 1)
+    }
+
+    private final class BuddyMenuTarget: NSObject {
+        var toggles = 0
+        @objc func toggleBatteryBuddy() { toggles += 1 }
+    }
+
+    func testBuddyLocalPanelAndExpressions() async throws {
+        _ = NSApplication.shared
         let buddy = BatteryBuddyController(insights: sample())
         defer { buddy.dismiss() }
         let original = buddy.panel.frame
         try preview(buddy, "buddy")
         buddy.toggleFold()
-        XCTAssertEqual(buddy.panel.frame.size, NSSize(width: 96, height: 96))
+        XCTAssertEqual(buddy.panel.frame.size, NSSize(width: BuddyPet.side, height: BuddyPet.side))
         XCTAssertEqual(original.maxX, buddy.panel.frame.maxX, accuracy: 1)
         buddy.toggleFold()
         XCTAssertEqual(original.size, buddy.panel.frame.size)
@@ -490,10 +566,13 @@ final class BatteryBuddyTests: XCTestCase {
         XCTAssertEqual(orbit.accessibilityValue() as? String, sample(75).status)
         XCTAssertNotEqual(quarter.representation(using: .png, properties: [:]),
                           threeQuarters.representation(using: .png, properties: [:]))
-        let radius = threeQuarters.pixelsWide / 2
+        XCTAssertNotNil(Spacewalk.suit)
+        let scale = CGFloat(threeQuarters.pixelsWide) / Spacewalk.grid
+        let radius = Int(250 * scale)
+        let centerX = Int(Spacewalk.visor.x * scale), centerY = Int(Spacewalk.visor.y * scale)
         for y in stride(from: -radius, to: radius, by: 4) {
             for x in stride(from: -radius, to: radius, by: 4) where hypot(Double(x), Double(y)) < Double(radius) * 0.91 {
-                let color = try XCTUnwrap(threeQuarters.colorAt(x: radius + x, y: radius + y))
+                let color = try XCTUnwrap(threeQuarters.colorAt(x: centerX + x, y: centerY + y))
                 XCTAssertEqual(color.alphaComponent, 1, accuracy: 0.005)
             }
         }

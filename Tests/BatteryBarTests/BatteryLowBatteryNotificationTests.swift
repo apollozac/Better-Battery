@@ -15,6 +15,57 @@ final class BatteryLowBatteryNotificationTests: XCTestCase {
         return result
     }
 
+    func testTwentyPercentWarningClearsOnlyAfterChargingPastTwentyAndRearms() throws {
+        var coordinator = BatteryNotificationCoordinator()
+        func read(_ level: Int, power: Bool = false) -> [BatteryNotificationCommand] {
+            coordinator.process(snapshot: snapshot(level, power: power),
+                                chargingThresholds: [20, 80], dischargingThresholds: [20])
+        }
+        XCTAssertTrue(read(22).isEmpty)
+        XCTAssertEqual(try delivery(read(20)).request.identifier, "battery-discharging-20")
+        XCTAssertTrue(read(21).isEmpty, "An unplugged estimate can bounce above 20%")
+        XCTAssertTrue(read(19, power: true).isEmpty)
+        XCTAssertEqual(try delivery(read(20, power: true)).request.identifier, "battery-charging-20")
+        XCTAssertEqual(read(21, power: true), [.clearDischarging(20)])
+        XCTAssertTrue(read(21, power: true).isEmpty)
+        XCTAssertTrue(read(27, power: true).isEmpty)
+        XCTAssertTrue(read(25).isEmpty)
+        XCTAssertEqual(try delivery(read(18)).identifier, "battery-discharging-20")
+        coordinator.resetForSleep()
+        XCTAssertEqual(read(27, power: true), [.clearDischarging(20)])
+        XCTAssertEqual(try delivery(read(80, power: true)).identifier, "battery-charging-80")
+    }
+
+    func testTwentyPercentWarningFromPreviousRunClearsOnceOnPoweredRecovery() {
+        var coordinator = BatteryNotificationCoordinator(mayHaveTwentyPercentWarning: true)
+        func read(_ value: BatterySnapshot) -> [BatteryNotificationCommand] {
+            coordinator.process(snapshot: value, chargingThresholds: [], dischargingThresholds: [])
+        }
+        XCTAssertEqual(read(snapshot(27, power: true)), [.clearDischarging(20)])
+        XCTAssertTrue(read(snapshot(28, power: true)).isEmpty)
+        coordinator = BatteryNotificationCoordinator(mayHaveTwentyPercentWarning: true)
+        XCTAssertTrue(read(snapshot(20, power: true)).isEmpty)
+        XCTAssertEqual(read(.init(percentage: 100, isCharging: false, isConnectedToPower: true,
+                                  minutesRemaining: nil)), [.clearDischarging(20)])
+    }
+
+    func testOneTimeTwentyPercentRecoveryDoesNotSuppressChargeTarget() throws {
+        var coordinator = BatteryNotificationCoordinator()
+        let start = snapshot(23)
+        coordinator.oneTimeAlert = OneTimeBatteryAlert(threshold: 20, snapshot: start)
+        func read(_ value: BatterySnapshot) -> [BatteryNotificationCommand] {
+            coordinator.process(snapshot: value, chargingThresholds: [25], dischargingThresholds: [])
+        }
+        XCTAssertTrue(read(start).isEmpty)
+        let warning = try delivery(read(snapshot(19)))
+        XCTAssertEqual(warning.identifier, BatteryNotificationDirection.discharging.notificationIdentifier(for: 20))
+        XCTAssertNil(coordinator.oneTimeAlert)
+        XCTAssertTrue(read(snapshot(19, power: true)).isEmpty)
+        let recovery = read(snapshot(27, power: true))
+        XCTAssertEqual(recovery.first, .clearDischarging(20))
+        XCTAssertEqual(try delivery(Array(recovery.dropFirst())).identifier, "battery-charging-25")
+    }
+
     func testFivePercentUpdatesOneWarningSilentlyThenSoundsAtOne() throws {
         var coordinator = BatteryNotificationCoordinator()
         func process(_ level: Int) -> [BatteryNotificationCommand] {

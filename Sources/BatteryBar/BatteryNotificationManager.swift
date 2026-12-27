@@ -9,6 +9,10 @@ enum BatteryNotificationDirection: Equatable, Sendable {
     var validLevels: ClosedRange<Int> { self == .charging ? 2...100 : 1...99 }
     var suggestedLevel: Int { self == .charging ? 90 : 30 }
 
+    func notificationIdentifier(for threshold: Int) -> String {
+        self == .charging ? "battery-charging-\(threshold)" : "battery-discharging-\(threshold)"
+    }
+
     func nextLevel(excluding used: Set<Int>) -> Int? {
         if !used.contains(suggestedLevel) { return suggestedLevel }
         return validLevels.filter { !used.contains($0) }.min { abs($0 - suggestedLevel) < abs($1 - suggestedLevel) }
@@ -134,7 +138,8 @@ final class BatteryNotificationManager: NSObject,
     UNUserNotificationCenterDelegate
 {
     private let center: UNUserNotificationCenter
-    private var coordinator = BatteryNotificationCoordinator()
+    // Notification Center can still hold a warning from an earlier run.
+    private var coordinator = BatteryNotificationCoordinator(mayHaveTwentyPercentWarning: true)
     var oneTimeAlert: OneTimeBatteryAlert? {
         get { coordinator.oneTimeAlert }
         set { coordinator.oneTimeAlert = newValue }
@@ -193,6 +198,9 @@ final class BatteryNotificationManager: NSObject,
                 switch command {
                 case .clearLowBattery:
                     self.center.removeDeliveredNotifications(withIdentifiers: [BatteryNotificationDelivery.lowBatteryIdentifier])
+                case .clearDischarging(let threshold):
+                    let id = BatteryNotificationDirection.discharging.notificationIdentifier(for: threshold)
+                    self.center.removeDeliveredNotifications(withIdentifiers: [id])
                 case .post(let delivery):
                     await self.deliver(delivery)
                 }
@@ -346,6 +354,7 @@ struct BatteryNotificationDelivery: Equatable, Sendable {
 enum BatteryNotificationCommand: Equatable, Sendable {
     case post(BatteryNotificationDelivery)
     case clearLowBattery
+    case clearDischarging(Int)
 }
 
 /// One live warning at 5% and below, using existing power-source callbacks.
@@ -356,6 +365,11 @@ struct BatteryNotificationCoordinator {
     private var lowBatteryPercentage: Int?
     private var rules = BatteryAlertRules()
     private var hasRepeat = false
+    private var mayHaveTwentyPercentWarning: Bool
+
+    init(mayHaveTwentyPercentWarning: Bool = false) {
+        self.mayHaveTwentyPercentWarning = mayHaveTwentyPercentWarning
+    }
 
     mutating func resetForSleep() {
         rules.resetForSleep()
@@ -389,6 +403,11 @@ struct BatteryNotificationCoordinator {
         if extra == .repeatLow { hasRepeat = true }
         let inLowBatteryRange = critical && (dischargingThresholds.contains(5) || hasRepeat)
         var commands: [BatteryNotificationCommand] = []
+        // A wake or relaunch may skip 21% and even resume at full charge.
+        if mayHaveTwentyPercentWarning, snapshot.isConnectedToPower, snapshot.percentage > 20 {
+            commands.append(.clearDischarging(20))
+            mayHaveTwentyPercentWarning = false
+        }
         if !inLowBatteryRange, lowBatteryPercentage != nil {
             lowBatteryPercentage = nil
             commands.append(.clearLowBattery)
@@ -424,10 +443,11 @@ struct BatteryNotificationCoordinator {
                 playSound: false, onlyIfDelivered: true
             )))
         } else if let event {
-            let direction = event.direction == .charging ? "charging" : "discharging"
-            commands.append(.post(BatteryNotificationDelivery(
-                identifier: "battery-\(direction)-\(event.threshold)", event: event
-            )))
+            if event.direction == .discharging, event.threshold == 20 {
+                mayHaveTwentyPercentWarning = true
+            }
+            let id = event.direction.notificationIdentifier(for: event.threshold)
+            commands.append(.post(BatteryNotificationDelivery(identifier: id, event: event)))
         }
         return commands
     }

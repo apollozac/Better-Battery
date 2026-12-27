@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.3
+
+- B.B. has a space suit! Choose **Show Battery Buddy** from the menu bar. The helmet ring shows your charge, the tether lights up while charging, and B.B. gets sleepy when your battery is low.
+- B.B.’s brief gestures use existing battery updates and interactions. There’s no extra polling or continuous animation. Low Power Mode and Reduce Motion keep B.B. still.
+- The 20% low battery notification now clears automatically once your Mac is plugged in and charged above 20%.
+
 ## 2.3.2
 
 - In Settings → General, scroll below Presets or Customize to replay setup, hide Apple’s battery, change Open at Login, check for updates, or leave a tip. There’s no separate App tab anymore.

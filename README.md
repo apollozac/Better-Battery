@@ -109,7 +109,8 @@ signed with Developer ID and notarized by Apple.
   days, a local journal compares capacity and cycles with the first reading.
   Monthly cycles count from the first available reading this month.
 - Offers independent charging and draining alerts at preset or custom battery
-  levels.
+  levels. The 20% low battery warning clears from Notification Center once
+  the battery is above 20% on external power.
 - Choose **Settings → Notifications → More alerts → One-Time Alert** for a single charging or draining
   target, including **Custom…**. Full Charge waits for charging to finish.
   The target clears when reached, when the power source changes, or when the
@@ -136,11 +137,17 @@ control your Mac's power settings.
 
 ## Try Battery Buddy
 
-In **Settings → Experimental**, choose **Show Battery Buddy** to meet B.B.
+Click the menu bar indicator and choose **Show Battery Buddy** to meet B.B.
+Use the same menu to hide B.B. or return the companion to the Dock.
 Check how fast the battery is draining compared with recent days or use
 **Will I make it?** to see whether a charge might last until a time you pick.
-**Usage → Check Power & Apps** runs only when you ask. You can also give
-B.B. a Dock icon and click it to show or tuck away the companion.
+**Usage → Check Power & Apps** runs only when you ask. In **Settings → Experimental**,
+you can also give B.B. a Dock icon and click it to show or tuck away the companion.
+
+B.B.’s helmet ring shows your charge. The tether lights up amber while charging
+and green when full. The suit uses a single illustration; brief gestures respond
+to interactions and existing battery updates, with no animation loop or extra
+polling. Low Power Mode and Reduce Motion keep B.B. still.
 
 Battery Buddy is off by default, still in development, and may change.
 **Send Feedback…** in Experimental opens a draft in your email app.
@@ -190,7 +197,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.3.2
+./script/generate_appcast.sh 2.3.3
 ```
 
 ## Privacy

@@ -4,7 +4,7 @@ import XCTest
 
 @MainActor
 final class SmartIndicatorTests: XCTestCase {
-    func testMenuKeepsOnlySummarySettingsAndQuit() {
+    func testMenuKeepsSummaryAndOnlyPrimaryCommands() {
         _ = NSApplication.shared
         let target = NSObject()
         let summary = NSMenuItem()
@@ -13,7 +13,11 @@ final class SmartIndicatorTests: XCTestCase {
         XCTAssertFalse(summary.isEnabled)
         XCTAssertEqual(menu.items.filter(\.isSeparatorItem).count, 2)
         let commands = menu.items.dropFirst().filter { !$0.isSeparatorItem }
-        XCTAssertEqual(commands.map(\.action), ["openSettings", "openSystemBatterySettings", "quit"].map(NSSelectorFromString))
+        var actions = ["openSettings", "openSystemBatterySettings", "quit"]
+#if !APP_STORE
+        actions.insert("toggleBatteryBuddy", at: 0)
+#endif
+        XCTAssertEqual(commands.map(\.action), actions.map(NSSelectorFromString))
         XCTAssertTrue(commands.allSatisfy { $0.submenu == nil && $0.target === target })
     }
 
