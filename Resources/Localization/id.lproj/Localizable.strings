@@ -115,6 +115,8 @@
 "Reverse Battery" = "Balik Baterai";
 "Show Percentage Only" = "Tampilkan Persentase Saja";
 "Sound & Delivery" = "Bunyi & Pemberitahuan";
+"Clear alerts from Notification Center after 10 seconds" = "Hapus peringatan dari Pusat Pemberitahuan setelah 10 detik";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "Peringatan hilang setelah 10 detik, termasuk peringatan 5%. Anda tetap menerima peringatan pada level yang dipilih.";
 "Start at 5%" = "Mulai pada 5%";
 "Test Notification" = "Uji Pemberitahuan";
 "Test notification sound" = "Uji bunyi pemberitahuan";

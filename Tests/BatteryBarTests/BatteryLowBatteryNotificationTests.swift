@@ -2,6 +2,48 @@ import XCTest
 @testable import BatteryBar
 
 final class BatteryLowBatteryNotificationTests: XCTestCase {
+    @MainActor
+    func testAutoClearOnlyRemovesTemporaryAlertsAndProtectsReplacements() async {
+        var removed: [String] = []
+        var posts = 0
+        let expired = expectation(description: "Temporary alert removed")
+        let policy = BatteryAlertAutoClear(delay: .zero) { ids in
+            removed.append(contentsOf: ids)
+            if ids.contains("test") { expired.fulfill() }
+        }
+        await policy.post("normal", temporary: false) { posts += 1 }
+        await policy.post("test", temporary: true) { posts += 1 }
+        await policy.post("test", temporary: true) { posts += 1 }
+        await policy.post("live", temporary: true) { posts += 1 }
+        await policy.post("live", temporary: false) { posts += 1 }
+        XCTAssertEqual(posts, 5)
+        XCTAssertTrue(removed.isEmpty)
+        await fulfillment(of: [expired], timeout: 2)
+        policy.clearPending()
+        XCTAssertEqual(removed, ["test"])
+    }
+
+    @MainActor
+    func testAutoClearHandlesFailedDeliveryEarlyRemovalAndQuit() async {
+        struct Failure: Error {}
+        var removed: [String] = []
+        let policy = BatteryAlertAutoClear { removed.append(contentsOf: $0) }
+        await policy.post("test", temporary: true) {}
+        await policy.post("live", temporary: true) {}
+        await policy.post("normal", temporary: false) {}
+        for id in ["test", "failed"] {
+            do {
+                try await policy.post(id, temporary: true) { throw Failure() }
+                XCTFail("Expected delivery to fail")
+            } catch {}
+        }
+        policy.clear("live")
+        XCTAssertEqual(removed, ["live"])
+        policy.clearPending()
+        policy.clearPending()
+        XCTAssertEqual(removed, ["live", "test"])
+    }
+
     private func snapshot(_ percentage: Int, power: Bool = false) -> BatterySnapshot {
         BatterySnapshot(percentage: percentage, isCharging: power, isConnectedToPower: power, minutesRemaining: nil)
     }

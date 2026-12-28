@@ -329,6 +329,11 @@ enum AppPreferences {
     static let defaultDischargingNotificationThresholds: Set<Int> = [20]
     static let defaultChargingNotificationThresholds: Set<Int> = [80]
 
+    static var autoClearNotifications: Bool {
+        get { UserDefaults.standard.bool(forKey: "Alert.AutoClear") }
+        set { UserDefaults.standard.set(newValue, forKey: "Alert.AutoClear") }
+    }
+
     static let displayModeDidChangeNotification = Notification.Name(
         "BetterBatteryDisplayModeDidChange"
     )

@@ -1098,8 +1098,15 @@ final class SettingsWindowController:
         let alert = NSAlert()
         alert.messageText = L10n.tr("Low Battery Alerts")
         alert.informativeText = L10n.tr("5% → 4% → 3% → 2% → 1%\nOne warning updates as the battery drops. Dismiss it to stop quiet updates, or plug in to clear it. Sound plays only at selected levels; 1% has its own tone.\n\nFor an onscreen alert that stays until dismissed, choose Alerts/Persistent in macOS notification settings. This applies to all Better Battery notifications. Sound and banners follow your notification and Focus settings.")
+        if AppPreferences.autoClearNotifications {
+            alert.informativeText = L10n.tr("Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you.")
+        }
         alert.addButton(withTitle: L10n.tr("OK"))
         if let window { alert.beginSheetModal(for: window) }
+    }
+
+    @objc private func toggleAutoClear(_ sender: NSButton) {
+        AppPreferences.autoClearNotifications = sender.state == .on
     }
 
     private static func separator() -> NSView {
@@ -1181,10 +1188,16 @@ final class SettingsWindowController:
         let deliveryActions = actionRow([testButton, settingsButton])
         testButton.setContentHuggingPriority(.required, for: .horizontal)
         settingsButton.setContentHuggingPriority(.required, for: .horizontal)
-        let deliveryControls = NSStackView(views: [deliveryActions, notificationStatusSlot])
+        let autoClear = NSButton(checkboxWithTitle: L10n.tr("Clear alerts from Notification Center after 10 seconds"),
+                                 target: self, action: #selector(toggleAutoClear(_:)))
+        autoClear.identifier = .init("alerts.autoClear")
+        autoClear.state = AppPreferences.autoClearNotifications ? .on : .off
+        autoClear.toolTip = L10n.tr("Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you.")
+        let deliveryControls = NSStackView(views: [autoClear, deliveryActions, notificationStatusSlot])
         deliveryControls.orientation = .vertical
         deliveryControls.alignment = .leading
         deliveryControls.spacing = 4
+        deliveryControls.setCustomSpacing(SettingsVisuals.Space.related, after: autoClear)
         deliveryActions.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.widthAnchor.constraint(equalTo: deliveryControls.widthAnchor).isActive = true
         notificationStatusSlot.show(nil)

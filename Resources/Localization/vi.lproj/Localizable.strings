@@ -115,6 +115,8 @@
 "Reverse Battery" = "Đảo chiều pin";
 "Show Percentage Only" = "Chỉ hiển thị phần trăm";
 "Sound & Delivery" = "Âm thanh & thông báo";
+"Clear alerts from Notification Center after 10 seconds" = "Xóa cảnh báo khỏi Trung tâm thông báo sau 10 giây";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "Cảnh báo sẽ biến mất sau 10 giây, kể cả cảnh báo ở mức 5%. Bạn vẫn sẽ nhận được cảnh báo ở các mức pin đã chọn.";
 "Start at 5%" = "Bắt đầu ở mức 5%";
 "Test Notification" = "Thử thông báo";
 "Test notification sound" = "Thử âm thanh thông báo";

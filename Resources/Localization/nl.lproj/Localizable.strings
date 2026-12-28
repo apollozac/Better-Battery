@@ -115,6 +115,8 @@
 "Reverse Battery" = "Draai batterij om";
 "Show Percentage Only" = "Toon alleen percentage";
 "Sound & Delivery" = "Geluid en weergave";
+"Clear alerts from Notification Center after 10 seconds" = "Verwijder meldingen na 10 seconden uit het meldingencentrum";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "Meldingen verdwijnen na 10 seconden, ook de waarschuwing bij 5%. Je krijgt nog steeds een melding bij de gekozen niveaus.";
 "Start at 5%" = "Start bij 5%";
 "Test Notification" = "Test melding";
 "Test notification sound" = "Test meldingsgeluid";

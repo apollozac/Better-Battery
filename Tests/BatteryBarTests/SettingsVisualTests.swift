@@ -31,20 +31,25 @@ final class SettingsVisualTests: XCTestCase {
 
     func testBuddyFeedbackShowsAddressIfMailCannotOpen() throws {
         _ = NSApplication.shared
-        let pane = BuddySettingsPane(toggleBuddy: {}, toggleDock: {}, openURL: { _ in false })
         let window = NSWindow(contentRect: NSRect(origin: .zero, size: SettingsWindowController.contentSize),
                               styleMask: [.titled], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
+        // Presenting a real sheet orders even a hidden parent window onscreen.
+        var captured: NSAlert?
+        let pane = BuddySettingsPane(toggleBuddy: {}, toggleDock: {}, openURL: { _ in false },
+                                     presentMailError: { alert, parent in
+            XCTAssertTrue(parent === window)
+            captured = alert
+        })
         window.contentView = pane.view
         defer { window.close() }
         let button = try control(NSButton.self, "experimental.feedback", in: pane.view)
         button.performClick(nil)
-        let sheet = try XCTUnwrap(window.attachedSheet)
-        defer { window.endSheet(sheet) }
-        let content = try XCTUnwrap(sheet.contentView)
-        XCTAssertTrue(descendants(in: content, of: NSTextField.self).contains {
-            $0.stringValue.contains("support@apollozac.com")
-        })
+        let alert = try XCTUnwrap(captured)
+        XCTAssertEqual(alert.messageText, L10n.tr("Couldn’t Open Mail"))
+        XCTAssertEqual(alert.informativeText, L10n.tr("Email your feedback to %@.", "support@apollozac.com"))
+        XCTAssertNil(window.attachedSheet)
+        XCTAssertFalse(window.isVisible)
     }
 
     func testExperimentalBuddyControlsFollowHostAndDockWithoutStartingEither() throws {
@@ -433,7 +438,7 @@ final class SettingsVisualTests: XCTestCase {
     func testAlertOptionsExpandPersistAndFit() throws {
         _ = NSApplication.shared
         let defaults = UserDefaults.standard
-        let keys = ["NotificationToneVolume", "NotificationToneSubtle", "Alert.PowerDisconnect",
+        let keys = ["NotificationToneVolume", "NotificationToneSubtle", "Alert.AutoClear", "Alert.PowerDisconnect",
                     "Alert.SlowCharge", "Alert.TimeLeft", "Alert.RepeatLow"]
         let saved = keys.map { defaults.object(forKey: $0) }
         defer { for (key, value) in zip(keys, saved) { defaults.set(value, forKey: key) } }
@@ -448,6 +453,12 @@ final class SettingsVisualTests: XCTestCase {
         root.layoutSubtreeIfNeeded()
         let volume = try control(NSSlider.self, "alerts.volume", in: root)
         let style = try control(NSPopUpButton.self, "alerts.style", in: root)
+        let autoClear = try control(NSButton.self, "alerts.autoClear", in: root)
+        XCTAssertFalse(autoClear.isHiddenOrHasHiddenAncestor)
+        XCTAssertEqual(autoClear.state, .off)
+        autoClear.performClick(nil)
+        XCTAssertTrue(AppPreferences.autoClearNotifications)
+        XCTAssertFalse(BatteryAlertOptions.load().enabled)
         XCTAssertFalse(volume.isHiddenOrHasHiddenAncestor)
         XCTAssertEqual(volume.integerValue, 100)
         XCTAssertEqual(style.indexOfSelectedItem, 1)
@@ -480,6 +491,9 @@ final class SettingsVisualTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(toggle.bounds.width + 1, toggle.intrinsicContentSize.width)
         }
         XCTAssertEqual(BatteryTonePreferences.load(), .init(volume: 60, subtle: true))
+        XCTAssertTrue(AppPreferences.autoClearNotifications)
+        autoClear.performClick(nil)
+        XCTAssertFalse(AppPreferences.autoClearNotifications)
         XCTAssertEqual(BatteryAlertOptions.load(), .init(disconnect: true, slowCharge: true, minutes: 30, repeatLow: true))
         controller.presentAuthorization(.authorized)
         root.layoutSubtreeIfNeeded()

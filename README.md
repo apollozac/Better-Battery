@@ -122,6 +122,11 @@ signed with Developer ID and notarized by Apple.
   (silent) to 100% and choose Prominent (default) or Subtle tones. Use
   **Test Notification** to hear the result. Expand **More alerts** for other triggers.
   The Mac's volume, notification permissions and Focus still apply.
+- Turn on **Clear alerts from Notification Center after 10 seconds** in
+  **Settings → Notifications → Sound & Delivery** to automatically dismiss new
+  alerts, including tests and the updating 5% warning. It's off by default.
+  Alerts may appear briefly in Notification Center. This doesn't change macOS
+  settings or erase older alerts. Selected levels and repeat reminders still fire.
 - Optional alerts cover disconnecting from power, crossing 15, 30 or 60
   minutes remaining, and gaining fewer than five percentage points during
   30 minutes of active charging below 80%. Critical reminders repeat about
@@ -198,7 +203,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.3.4
+./script/generate_appcast.sh 2.3.5
 ```
 
 ## Privacy

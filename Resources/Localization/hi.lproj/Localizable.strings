@@ -115,6 +115,8 @@
 "Reverse Battery" = "बैटरी उलटें";
 "Show Percentage Only" = "सिर्फ़ प्रतिशत दिखाएँ";
 "Sound & Delivery" = "ध्वनि और सूचनाएँ";
+"Clear alerts from Notification Center after 10 seconds" = "10 सेकंड बाद सूचना केंद्र से अलर्ट हटाएँ";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "5% की चेतावनी समेत सभी अलर्ट 10 सेकंड बाद हट जाते हैं। चुने गए स्तरों पर आपको अब भी अलर्ट मिलेंगे।";
 "Start at 5%" = "5% से शुरू करें";
 "Test Notification" = "सूचना का परीक्षण";
 "Test notification sound" = "सूचना की ध्वनि का परीक्षण";

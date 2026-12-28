@@ -115,6 +115,8 @@
 "Reverse Battery" = "Розвернути акумулятор";
 "Show Percentage Only" = "Показувати лише відсоток";
 "Sound & Delivery" = "Звук і сповіщення";
+"Clear alerts from Notification Center after 10 seconds" = "Вилучати сповіщення з Центру сповіщень через 10 секунд";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "Сповіщення зникають через 10 секунд, зокрема й попередження про заряд 5 %. Ви й надалі отримуватимете сповіщення за вибраних рівнів заряду.";
 "Start at 5%" = "Почати з 5 %";
 "Test Notification" = "Перевірити сповіщення";
 "Test notification sound" = "Перевірити звук сповіщення";

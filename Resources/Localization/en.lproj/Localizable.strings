@@ -115,6 +115,8 @@
 "Reverse Battery" = "Reverse Battery";
 "Show Percentage Only" = "Show Percentage Only";
 "Sound & Delivery" = "Sound & Delivery";
+"Clear alerts from Notification Center after 10 seconds" = "Clear alerts from Notification Center after 10 seconds";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you.";
 "Start at 5%" = "Start at 5%";
 "Test Notification" = "Test Notification";
 "Test notification sound" = "Test notification sound";

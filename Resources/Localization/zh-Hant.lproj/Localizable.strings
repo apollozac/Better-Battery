@@ -115,6 +115,8 @@
 "Reverse Battery" = "反轉電池方向";
 "Show Percentage Only" = "只顯示百分比";
 "Sound & Delivery" = "音效與通知";
+"Clear alerts from Notification Center after 10 seconds" = "10 秒後從通知中心清除提醒";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "提醒會在 10 秒後消失，包括 5% 低電量警告。電量達到所選的百分比時，仍會收到提醒。";
 "Start at 5%" = "從 5% 開始";
 "Test Notification" = "測試通知";
 "Test notification sound" = "測試通知音效";

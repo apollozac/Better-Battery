@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.5
+
+- Better Battery can now clear new alerts from Notification Center after 10 seconds. Turn it on in **Settings → Notifications → Sound & Delivery**. This includes the updating 5% warning. Alerts at selected levels and repeat reminders still work as before.
+
 ## 2.3.4
 
 - Moved Battery Buddy out of the menu bar menu. Choose **Settings → Experimental → Show Battery Buddy** to meet B.B. If you’ve already enabled the Dock icon, it still works as before.

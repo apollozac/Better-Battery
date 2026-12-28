@@ -424,6 +424,7 @@ final class BatteryStatusController: NSObject, NSMenuDelegate {
     }
 
     @objc private func willTerminate() {
+        notificationManager.clearTemporaryAlerts()
 #if !APP_STORE
         buddyDock?.stop()
 #endif

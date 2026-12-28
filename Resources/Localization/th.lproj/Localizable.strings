@@ -115,6 +115,8 @@
 "Reverse Battery" = "กลับด้านแบตเตอรี่";
 "Show Percentage Only" = "แสดงเฉพาะเปอร์เซ็นต์";
 "Sound & Delivery" = "เสียงและการแจ้งเตือน";
+"Clear alerts from Notification Center after 10 seconds" = "ล้างการเตือนจากศูนย์การแจ้งเตือนหลังจาก 10 วินาที";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "การเตือนจะหายไปหลังจาก 10 วินาที รวมถึงการเตือนที่ 5% คุณจะยังได้รับการเตือนเมื่อแบตเตอรี่ถึงระดับที่เลือก";
 "Start at 5%" = "เริ่มที่ 5%";
 "Test Notification" = "ทดสอบการแจ้งเตือน";
 "Test notification sound" = "ทดสอบเสียงการแจ้งเตือน";

@@ -8,16 +8,19 @@ final class BuddySettingsPane: NSObject {
     private let toggleBuddy: () -> Void
     private let toggleDock: () -> Void
     private let openURL: (URL) -> Bool
+    private let presentMailError: @MainActor (NSAlert, NSWindow) -> Void
     static let feedbackAddress = "support@apollozac.com"
     private let show = NSButton()
     private let dock = NSButton(checkboxWithTitle: L10n.tr("Show Battery Buddy in Dock"), target: nil, action: nil)
     lazy var view = makeView()
 
     init(toggleBuddy: @escaping () -> Void, toggleDock: @escaping () -> Void,
-         openURL: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) }) {
+         openURL: @escaping (URL) -> Bool = { NSWorkspace.shared.open($0) },
+         presentMailError: @escaping @MainActor (NSAlert, NSWindow) -> Void = { $0.beginSheetModal(for: $1) }) {
         self.toggleBuddy = toggleBuddy
         self.toggleDock = toggleDock
         self.openURL = openURL
+        self.presentMailError = presentMailError
     }
 
     func update(visible: Bool, inDock: Bool) {
@@ -41,7 +44,7 @@ final class BuddySettingsPane: NSObject {
         let alert = NSAlert()
         alert.messageText = L10n.tr("Couldn’t Open Mail")
         alert.informativeText = L10n.tr("Email your feedback to %@.", Self.feedbackAddress)
-        alert.beginSheetModal(for: window)
+        presentMailError(alert, window)
     }
 
     private func makeView() -> NSView {

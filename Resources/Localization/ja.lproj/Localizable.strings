@@ -114,6 +114,8 @@
 "Reverse Battery" = "バッテリーの向きを反転";
 "Show Percentage Only" = "残量（%）のみ表示";
 "Sound & Delivery" = "サウンドと通知";
+"Clear alerts from Notification Center after 10 seconds" = "10秒後に通知センターから通知を消去";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "5%の警告を含め、通知は10秒後に消えます。選択した残量に達すると、引き続き通知が届きます。";
 "Start at 5%" = "5%で開始";
 "Test Notification" = "テスト通知";
 "Test notification sound" = "通知サウンドをテスト";

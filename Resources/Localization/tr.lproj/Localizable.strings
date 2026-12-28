@@ -115,6 +115,8 @@
 "Reverse Battery" = "Pili Ters Çevir";
 "Show Percentage Only" = "Yalnızca Yüzdeyi Göster";
 "Sound & Delivery" = "Ses ve Bildirimler";
+"Clear alerts from Notification Center after 10 seconds" = "Uyarıları 10 saniye sonra Bildirim Merkezi’nden kaldır";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "%5 uyarısı dahil tüm uyarılar 10 saniye sonra kaybolur. Seçtiğiniz düzeylerde uyarı almaya devam edersiniz.";
 "Start at 5%" = "%5 ile Başlat";
 "Test Notification" = "Bildirim Testi";
 "Test notification sound" = "Bildirim sesini dene";

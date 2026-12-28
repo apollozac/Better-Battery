@@ -133,11 +133,66 @@ enum BatteryNotificationPolicy {
     }
 }
 
+/// One deadline per temporary alert. Reposting the same identifier replaces
+/// the banner, so its old deadline must never remove the replacement.
+@MainActor
+final class BatteryAlertAutoClear {
+    private var deadlines: [String: Task<Void, Never>] = [:]
+    private let delay: Duration
+    private let remove: ([String]) -> Void
+
+    init(delay: Duration = .seconds(10), remove: @escaping ([String]) -> Void) {
+        self.delay = delay
+        self.remove = remove
+    }
+
+    /// Suspend the previous deadline while macOS accepts the replacement.
+    /// A failed replacement leaves the original notification in place.
+    func post(_ id: String, temporary: Bool, send: () async throws -> Void) async rethrows {
+        let replacingTemporary = cancel(id)
+        do {
+            try await send()
+        } catch {
+            if replacingTemporary { schedule(id) }
+            throw error
+        }
+        if temporary { schedule(id) }
+    }
+
+    private func schedule(_ id: String) {
+        deadlines[id] = Task { [weak self, delay] in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            self?.clear(id)
+        }
+    }
+
+    @discardableResult
+    private func cancel(_ id: String) -> Bool {
+        guard let task = deadlines.removeValue(forKey: id) else { return false }
+        task.cancel()
+        return true
+    }
+
+    func clear(_ id: String) {
+        cancel(id)
+        remove([id])
+    }
+
+    func clearPending() {
+        guard !deadlines.isEmpty else { return }
+        let ids = Array(deadlines.keys)
+        for id in ids { cancel(id) }
+        remove(ids)
+    }
+}
+
 @MainActor
 final class BatteryNotificationManager: NSObject,
     UNUserNotificationCenterDelegate
 {
     private let center: UNUserNotificationCenter
+    private let autoClear: BatteryAlertAutoClear
     // Notification Center can still hold a warning from an earlier run.
     private var coordinator = BatteryNotificationCoordinator(mayHaveTwentyPercentWarning: true)
     var oneTimeAlert: OneTimeBatteryAlert? {
@@ -151,6 +206,7 @@ final class BatteryNotificationManager: NSObject,
 
     init(center: UNUserNotificationCenter = .current()) {
         self.center = center
+        autoClear = BatteryAlertAutoClear { center.removeDeliveredNotifications(withIdentifiers: $0) }
         super.init()
     }
 
@@ -180,6 +236,21 @@ final class BatteryNotificationManager: NSObject,
         coordinator.resetForSleep()
     }
 
+    func clearTemporaryAlerts() {
+        autoClear.clearPending()
+    }
+
+    /// Called on the serialized delivery queue. Do not wait for a banner to
+    /// expire here: the next alert or a power-source change can arrive first.
+    @discardableResult
+    private func post(_ request: UNNotificationRequest) async throws -> Bool {
+        let temporary = AppPreferences.autoClearNotifications
+        try await autoClear.post(request.identifier, temporary: temporary) {
+            try await center.add(request)
+        }
+        return temporary
+    }
+
     func process(snapshot: BatterySnapshot) {
         let commands = coordinator.process(
             snapshot: snapshot,
@@ -197,10 +268,10 @@ final class BatteryNotificationManager: NSObject,
             for command in commands {
                 switch command {
                 case .clearLowBattery:
-                    self.center.removeDeliveredNotifications(withIdentifiers: [BatteryNotificationDelivery.lowBatteryIdentifier])
+                    self.autoClear.clear(BatteryNotificationDelivery.lowBatteryIdentifier)
                 case .clearDischarging(let threshold):
                     let id = BatteryNotificationDirection.discharging.notificationIdentifier(for: threshold)
-                    self.center.removeDeliveredNotifications(withIdentifiers: [id])
+                    self.autoClear.clear(id)
                 case .post(let delivery):
                     await self.deliver(delivery)
                 }
@@ -233,12 +304,19 @@ final class BatteryNotificationManager: NSObject,
             content.body = L10n.tr("This is the %@ sound. Your selected battery levels will notify you here.", sound.displayName)
             let soundsReady = self.prepareSounds()
             content.sound = sound.configuredSound()
-            self.center.add(UNNotificationRequest(identifier: "battery-test-\(sound.notificationFilename)", content: content, trigger: nil)) { error in
-                let message = error.map { L10n.tr("Could not send notification: %@", $0.localizedDescription) }
-                    ?? (soundsReady
+            let request = UNNotificationRequest(identifier: "battery-test-\(sound.notificationFilename)", content: content, trigger: nil)
+            let previous = self.pendingDelivery
+            self.pendingDelivery = Task { @MainActor [weak self] in
+                await previous?.value
+                guard let self else { return }
+                do {
+                    try await self.post(request)
+                    completion(soundsReady
                         ? L10n.tr("%@ test sent. Banner visibility and sound follow your macOS notification and Focus settings.", sound.displayName)
                         : L10n.tr("Test sent, but custom sound setup failed. macOS may use its default tone."))
-                DispatchQueue.main.async { completion(message) }
+                } catch {
+                    completion(L10n.tr("Could not send notification: %@", error.localizedDescription))
+                }
             }
         }
     }
@@ -263,7 +341,7 @@ final class BatteryNotificationManager: NSObject,
             await previous?.value
             guard let self else { return }
             if percentage == 0 {
-                self.center.removeDeliveredNotifications(withIdentifiers: [identifier])
+                self.autoClear.clear(identifier)
                 completion(L10n.tr("Low-battery preview cleared."))
                 return
             }
@@ -287,8 +365,10 @@ final class BatteryNotificationManager: NSObject,
                 content.title = L10n.tr("%d%% Battery Remaining — Preview", percentage)
                 content.body = L10n.tr("Simulated battery level. Your actual battery level and alerts are unchanged.")
                 content.sound = percentage == 4 ? nil : BatteryNotificationSound.selection(for: event).configuredSound()
-                try await self.center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
-                completion(L10n.tr("%d%% preview sent. Choose Alerts/Persistent in macOS notification settings to keep it onscreen.", percentage))
+                let temporary = try await self.post(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+                completion(temporary
+                    ? L10n.tr("Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you.")
+                    : L10n.tr("%d%% preview sent. Choose Alerts/Persistent in macOS notification settings to keep it onscreen.", percentage))
             } catch {
                 completion(L10n.tr("Could not send preview: %@", error.localizedDescription))
             }
@@ -306,7 +386,7 @@ final class BatteryNotificationManager: NSObject,
         }
         if delivery.playSound { prepareSounds() }
         do {
-            try await center.add(delivery.request)
+            try await post(delivery.request)
         } catch {
             soundLogger.error("Could not deliver battery notification: \(error.localizedDescription, privacy: .private)")
         }

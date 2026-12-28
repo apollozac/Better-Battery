@@ -11,6 +11,8 @@ export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$ROOT_DIR/.build/modu
 export SWIFT_MODULE_CACHE_PATH="${SWIFT_MODULE_CACHE_PATH:-$ROOT_DIR/.build/module-cache}"
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$ROOT_DIR/.build/cache}"
 export BETTER_BATTERY_LOCALIZATION_RESOURCES="$ROOT_DIR/Resources/Localization"
+# Never inherit the opt-in interactive Dock animation test for a locale sweep.
+export BETTER_BATTERY_TEST_FLIGHT=0
 
 # Compile once, then run the catalog, argument and source-coverage tests.
 BETTER_BATTERY_PREVIEW_LANGUAGE=en swift test --disable-sandbox --filter LocalizationTests >&2
@@ -26,6 +28,7 @@ fi
 
 checks=(
     SettingsVisualTests/testBuddyFeedbackOffersOnlyAnEmailDraft
+    SettingsVisualTests/testBuddyFeedbackShowsAddressIfMailCannotOpen
     SettingsVisualTests/testExperimentalBuddyControlsFollowHostAndDockWithoutStartingEither
     BatteryAppearancePresetTests/testPresetDefinitionsAreCompleteAndIndependent
     SettingsVisualTests/testComparisonRowsApplyCompleteAppearanceAndKeepIndividualChoices
@@ -62,6 +65,8 @@ checks=(
     BatteryAlertRulesTests/testSlowChargeNeedsThirtyMinutesBelowFivePointsAndOnlyFiresOncePerConnection
     BatteryAlertRulesTests/testTimeWarningRequiresDownwardCrossingAndIgnoresEstimateJitter
     BatteryLowBatteryNotificationTests/testTimeWarningAndLivePercentageShareOneSoundAndResetReminder
+    BatteryLowBatteryNotificationTests/testAutoClearOnlyRemovesTemporaryAlertsAndProtectsReplacements
+    BatteryLowBatteryNotificationTests/testAutoClearHandlesFailedDeliveryEarlyRemovalAndQuit
     BatteryLowBatteryNotificationTests/testTwentyPercentWarningClearsOnlyAfterChargingPastTwentyAndRearms
     OneTimeBatteryAlertTests/testSettingsOfferApplicableLevelsAndExplainUnavailableTargets
     OneTimeBatteryAlertTests/testOneTimeLevelsOnlyOfferFutureTargetsIncludingTrueFull

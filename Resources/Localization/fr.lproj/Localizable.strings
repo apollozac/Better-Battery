@@ -114,6 +114,8 @@
 "Reverse Battery" = "Inverser la batterie";
 "Show Percentage Only" = "Afficher le pourcentage seul";
 "Sound & Delivery" = "Son et affichage";
+"Clear alerts from Notification Center after 10 seconds" = "Effacer les alertes du centre de notifications après 10 secondes";
+"Alerts clear after 10 seconds, including the 5% warning. Selected levels still alert you." = "Les alertes disparaissent au bout de 10 secondes, y compris celle à 5 %. Vous recevrez toujours une alerte aux niveaux sélectionnés.";
 "Start at 5%" = "Commencer à 5 %";
 "Test Notification" = "Tester une notification";
 "Test notification sound" = "Tester le son de notification";
