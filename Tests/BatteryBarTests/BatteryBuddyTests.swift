@@ -455,60 +455,6 @@ final class BatteryBuddyTests: XCTestCase {
         }
     }
 
-    func testBuddyMenuReflectsVisibilityDockAndMood() async throws {
-        _ = NSApplication.shared
-        let target = BuddyMenuTarget()
-        let menu = BatteryStatusController.makeMenu(summaryItem: NSMenuItem(), target: target)
-        let action = #selector(BuddyMenuTarget.toggleBatteryBuddy)
-        let index = try XCTUnwrap(menu.items.firstIndex { $0.action == action })
-        let item = menu.items[index]
-        XCTAssertEqual(menu.items.firstIndex { $0.action == NSSelectorFromString("openSettings") }, index + 1)
-        XCTAssertEqual(item.title, L10n.tr("Show Battery Buddy"))
-        XCTAssertTrue(item.target === target)
-        XCTAssertTrue(item.isEnabled)
-        XCTAssertTrue(item.keyEquivalent.isEmpty)
-        XCTAssertNil(item.submenu)
-        XCTAssertNotNil(item.image)
-        XCTAssertEqual(item.preferredImageVisibility, .visible)
-
-        var portraits = Set<Data>()
-        for (visible, inDock, mood, title) in [
-            (false, false, BuddyMood.happy, "Show Battery Buddy"),
-            (true, false, .sleepy, "Hide Battery Buddy"),
-            (true, true, .charging, "Return to Dock"),
-            (false, true, .quiet, "Show Battery Buddy"),
-            (false, true, .full, "Show Battery Buddy")
-        ] {
-            BatteryStatusController.updateBuddyMenuItem(item, visible: visible, inDock: inDock, mood: mood)
-            XCTAssertEqual(item.title, L10n.tr(title))
-            XCTAssertEqual(menu.items.filter { $0.action == action }.count, 1)
-            XCTAssertNil(menu.item(withTitle: L10n.tr("Show Battery Buddy in Dock")))
-            let portrait = try XCTUnwrap(item.image)
-            XCTAssertEqual(portrait.size, NSSize(width: 18, height: 18))
-            XCTAssertFalse(portrait.isTemplate)
-            XCTAssertTrue(portrait === OrbitDrawing.menuPortrait(for: mood))
-            let bitmap = try XCTUnwrap(NSBitmapImageRep(data: try XCTUnwrap(portrait.tiffRepresentation)))
-            XCTAssertLessThan(try XCTUnwrap(bitmap.colorAt(x: 0, y: 0)).alphaComponent, 0.05)
-            XCTAssertEqual(try XCTUnwrap(bitmap.colorAt(x: bitmap.pixelsWide / 2, y: bitmap.pixelsHigh / 2)).alphaComponent, 1)
-            let data = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
-            portraits.insert(data)
-            if let path = ProcessInfo.processInfo.environment["BETTER_BATTERY_RENDER_PREVIEWS"] {
-                let directory = URL(fileURLWithPath: path, isDirectory: true)
-                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-                try data.write(to: directory.appendingPathComponent("buddy-menu-" + mood.rawValue + ".png"))
-            }
-        }
-        XCTAssertEqual(portraits.count, 5, "Each battery state should render a different portrait")
-        XCTAssertEqual(target.toggles, 0, "Refreshing the menu must not launch the companion")
-        menu.performActionForItem(at: index)
-        XCTAssertEqual(target.toggles, 1)
-    }
-
-    private final class BuddyMenuTarget: NSObject {
-        var toggles = 0
-        @objc func toggleBatteryBuddy() { toggles += 1 }
-    }
-
     func testBuddyLocalPanelAndExpressions() async throws {
         _ = NSApplication.shared
         let buddy = BatteryBuddyController(insights: sample())

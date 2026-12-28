@@ -13,10 +13,7 @@ final class SmartIndicatorTests: XCTestCase {
         XCTAssertFalse(summary.isEnabled)
         XCTAssertEqual(menu.items.filter(\.isSeparatorItem).count, 2)
         let commands = menu.items.dropFirst().filter { !$0.isSeparatorItem }
-        var actions = ["openSettings", "openSystemBatterySettings", "quit"]
-#if !APP_STORE
-        actions.insert("toggleBatteryBuddy", at: 0)
-#endif
+        let actions = ["openSettings", "openSystemBatterySettings", "quit"]
         XCTAssertEqual(commands.map(\.action), actions.map(NSSelectorFromString))
         XCTAssertTrue(commands.allSatisfy { $0.submenu == nil && $0.target === target })
     }

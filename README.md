@@ -137,12 +137,13 @@ control your Mac's power settings.
 
 ## Try Battery Buddy
 
-Click the menu bar indicator and choose **Show Battery Buddy** to meet B.B.
-Use the same menu to hide B.B. or return the companion to the Dock.
+Open **Settings → Experimental** and choose **Show Battery Buddy** to meet B.B.
+Return there to hide B.B. or turn on **Show Battery Buddy in Dock**.
+Click the Dock icon to bring B.B. out or send B.B. back.
+
 Check how fast the battery is draining compared with recent days or use
 **Will I make it?** to see whether a charge might last until a time you pick.
-**Usage → Check Power & Apps** runs only when you ask. In **Settings → Experimental**,
-you can also give B.B. a Dock icon and click it to show or tuck away the companion.
+**Usage → Check Power & Apps** runs only when you ask.
 
 B.B.’s helmet ring shows your charge. The tether lights up amber while charging
 and green when full. The suit uses a single illustration; brief gestures respond
@@ -197,7 +198,7 @@ uploading the ZIP to a GitHub release, generate the signed Sparkle feed
 with the notes embedded in the update dialog:
 
 ```sh
-./script/generate_appcast.sh 2.3.3
+./script/generate_appcast.sh 2.3.4
 ```
 
 ## Privacy

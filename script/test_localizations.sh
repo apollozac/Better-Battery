@@ -76,7 +76,7 @@ checks=(
     IndicatorFormatTests/testDurationAndCompactTimeUseTheCurrentPowerSource
     SmartIndicatorTests/testMenuLayout
     SmartIndicatorTests/testMenuKeepsSummaryAndOnlyPrimaryCommands
-    BatteryBuddyTests/testBuddyMenuReflectsVisibilityDockAndMood
+    BatteryBuddyTests/testDockArtworkOnlyChangesWithDisplayedState
     BatteryBuddyTests/testBuddyLocalPanelAndExpressions
     BatteryBuddyTests/testOrbitUpdatesWhileFoldedAndShieldsTheFaceFromText
     SmartIndicatorTests/testMenuUsesOnlyTheNextAlertInTheCurrentDirection

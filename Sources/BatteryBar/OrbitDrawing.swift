@@ -81,33 +81,6 @@ struct OrbitDrawing {
 
     static func accent(for mood: BuddyMood) -> NSColor { Lamp.forMood(mood).accent }
 
-    // The menu already shows the exact charge. At 18 pt, use that space for
-    // larger features instead of shrinking the ring, plug and meter into it.
-    @MainActor private static var menuPortraits: [BuddyMood: NSImage] = [:]
-
-    @MainActor static func menuPortrait(for mood: BuddyMood) -> NSImage {
-        if let portrait = menuPortraits[mood] { return portrait }
-        let portrait = NSImage(size: NSSize(width: 18, height: 18), flipped: true) { rect in
-            guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            context.saveGState()
-            defer { context.restoreGState() }
-            Spacewalk(context: context).drawPortrait(side: rect.width, mood: mood)
-            return true
-        }
-        menuPortraits[mood] = portrait
-        return portrait
-    }
-
-    func drawCompactFace(_ mood: BuddyMood) {
-        context.saveGState()
-        defer { context.restoreGState() }
-        context.translateBy(x: 56, y: 58)
-        context.scaleBy(x: 1.37, y: 1.37)
-        context.translateBy(x: -56.5, y: -58)
-        drawFace(mood)
-        drawEyes(mood)
-    }
-
     private func circle(_ radius: CGFloat) -> CGRect {
         CGRect(x: 56 - radius, y: 56 - radius, width: 2 * radius, height: 2 * radius)
     }

@@ -12,8 +12,7 @@ struct Spacewalk {
     static let eyeCenter = CGPoint(x: 536, y: 406)
     static let elbow = CGPoint(x: 320, y: 751)
 
-    // Decode lazily, once per process. Even at 2x the suit is only 264 px
-    // across. Keep a little extra detail for the tighter helmet crop.
+    // Decode lazily, once per process, for the companion and its previews.
     static let suit: CGImage? = {
         let bundle = Bundle.main
         var url = bundle.url(forResource: "Spacewalk", withExtension: "png")
@@ -164,33 +163,6 @@ struct Spacewalk {
         alignFace()
         art.drawFace(expression)
         if !separateLayers { art.drawEyes(expression) }
-    }
-
-    // At 18pt, crop to the helmet and omit the redundant meter. Keep the
-    // expression legible even on a non-Retina menu bar.
-    func drawPortrait(side: CGFloat, mood: BuddyMood) {
-        context.saveGState()
-        defer { context.restoreGState() }
-        context.scaleBy(x: side / 760, y: side / 760)
-        context.translateBy(x: -93, y: 12)
-        if let suit = Self.suit {
-            let helmet = CGMutablePath()
-            helmet.addEllipse(in: CGRect(x: 122, y: 70, width: 703, height: 628))
-            helmet.addRect(CGRect(x: 165, y: 10, width: 150, height: 180))
-            context.saveGState()
-            context.addPath(helmet)
-            context.clip()
-            paint(suit)
-            context.restoreGState()
-        }
-        alignVisor()
-        let art = OrbitDrawing(context: context)
-        art.drawSocket()
-        context.translateBy(x: 56, y: 56)
-        context.scaleBy(x: 1.25, y: 1.25)
-        context.translateBy(x: -56, y: -56)
-        art.drawLamp(mood)
-        art.drawCompactFace(mood)
     }
 }
 #endif

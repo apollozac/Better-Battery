@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.4
+
+- Moved Battery Buddy out of the menu bar menu. Choose **Settings → Experimental → Show Battery Buddy** to meet B.B. If you’ve already enabled the Dock icon, it still works as before.
+
 ## 2.3.3
 
 - B.B. has a space suit! Choose **Show Battery Buddy** from the menu bar. The helmet ring shows your charge, the tether lights up while charging, and B.B. gets sleepy when your battery is low.
