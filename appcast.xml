@@ -3,6 +3,18 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.3.5</title>
+            <pubDate>Mon, 28 Dec 2026 15:26:12 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>71</sparkle:version>
+            <sparkle:shortVersionString>2.3.5</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Want battery alerts without the clutter? Go to <strong>Settings → Notifications → Sound &amp; Delivery</strong> and turn on <strong>Clear alerts from Notification Center after 10 seconds</strong>.</p>
+<p>This also clears the updating 5% warning. You’ll still get alerts at the levels you choose, and repeat reminders still work. The option is off by default.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.5/Better-Battery.zip" length="6041476" type="application/octet-stream" sparkle:edSignature="9+gmlQX17VzhIdjnDv36OiFs+lx6fKEagW9HNbsdzdHad7z79CrbRSBYA8MptwxFW9PwfAgsacE+9FNBuyVmBQ=="/>
+        </item>
+        <item>
             <title>2.3.4</title>
             <pubDate>Sun, 27 Dec 2026 18:35:03 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -26,17 +38,6 @@
 <p>The <strong>20% low battery alert</strong> now clears itself once your Mac is plugged in and charged above 20%.</p>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.3/Better-Battery.zip" length="6037446" type="application/octet-stream" sparkle:edSignature="+CBw3FlcYUa75IlS5QBwt+ztUjmluXOwcvLQPvIi826CJXKPPpPWMrWn+HnVs8FpcjA5Sr2HjBor3R8vcCGQBQ=="/>
-        </item>
-        <item>
-            <title>2.3.2</title>
-            <pubDate>Sat, 26 Dec 2026 01:27:57 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>68</sparkle:version>
-            <sparkle:shortVersionString>2.3.2</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<p>Setup and app settings are easier to find. In <strong>Settings → General</strong>, scroll below <strong>Presets</strong> or <strong>Customize</strong> to run setup again, hide Apple’s battery, change Open at Login, check for updates, or leave a tip. No extra tab needed.</p>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.2/Better-Battery.zip" length="4665559" type="application/octet-stream" sparkle:edSignature="YKQoW+V7tPiQyFbzw06TlPpPnq9cJKHuCBmcFXAOq/GSoj7Hw1BIPiFQ9D7CWDM2GmY1e5YYGWpaQI6mpounAg=="/>
         </item>
     </channel>
 </rss>
