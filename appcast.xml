@@ -3,6 +3,18 @@
     <channel>
         <title>Better Battery</title>
         <item>
+            <title>2.3.4</title>
+            <pubDate>Sun, 27 Dec 2026 18:35:03 -0600</pubDate>
+            <link>https://apollozac.com/better-battery</link>
+            <sparkle:version>70</sparkle:version>
+            <sparkle:shortVersionString>2.3.4</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<p>Battery Buddy has moved out of the menu bar menu. To try B.B., go to <strong>Settings → Experimental → Show Battery Buddy</strong>.</p>
+<p>You can also turn on <strong>Show Battery Buddy in Dock</strong> there. If you already have B.B. in your Dock, nothing changes.</p>
+]]></description>
+            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.4/Better-Battery.zip" length="6030415" type="application/octet-stream" sparkle:edSignature="iGnbJj6x1V6AQI5BAazb5ec9+cD01Y7MSmyvNn2lGOoXwYhiCmnePHb3/1KOhDQWgC1VcpqXVltQdjFnei5eBw=="/>
+        </item>
+        <item>
             <title>2.3.3</title>
             <pubDate>Sun, 27 Dec 2026 16:07:34 -0600</pubDate>
             <link>https://apollozac.com/better-battery</link>
@@ -25,19 +37,6 @@
             <description><![CDATA[<p>Setup and app settings are easier to find. In <strong>Settings → General</strong>, scroll below <strong>Presets</strong> or <strong>Customize</strong> to run setup again, hide Apple’s battery, change Open at Login, check for updates, or leave a tip. No extra tab needed.</p>
 ]]></description>
             <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.2/Better-Battery.zip" length="4665559" type="application/octet-stream" sparkle:edSignature="YKQoW+V7tPiQyFbzw06TlPpPnq9cJKHuCBmcFXAOq/GSoj7Hw1BIPiFQ9D7CWDM2GmY1e5YYGWpaQI6mpounAg=="/>
-        </item>
-        <item>
-            <title>2.3.1</title>
-            <pubDate>Sat, 26 Dec 2026 01:13:52 -0600</pubDate>
-            <link>https://apollozac.com/better-battery</link>
-            <sparkle:version>67</sparkle:version>
-            <sparkle:shortVersionString>2.3.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>27.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[<p>Will your battery last until your next meeting? Meet <strong>Battery Buddy</strong> in <strong>Settings → Experimental</strong>. B.B. can help you plan your next charge, compare today’s usage with recent days, and check which apps are busy when you ask.</p>
-<p>B.B. is off by default and still in development. Features may change. If you try it, choose <strong>Send Feedback…</strong> in Experimental to let me know what you think.</p>
-<p>The menu bar menu is simpler, too. Choose <strong>Settings → General</strong> for presets and customization, <strong>History</strong> for battery charts, and <strong>Notifications → More alerts</strong> for a one-time alert.</p>
-]]></description>
-            <enclosure url="https://github.com/apollozac/Better-Battery/releases/download/v2.3.1/Better-Battery.zip" length="4665986" type="application/octet-stream" sparkle:edSignature="eMv1qxGgQvgcjppGIDZXgSinwHF8SWJziDRfnI1yhhUpEVN0/u3zBRaWaJOA06b8eDzcldXaMmi7Vmf3+FJ6Dw=="/>
         </item>
     </channel>
 </rss>
